@@ -43,6 +43,8 @@ message UserMessage {
   // because Session.knowledge_pins changed since the last message. Clients
   // show them as compact pills, not their text.
   repeated PinnedKnowledge pinned = 4;
+  // The Codex turn Tether submitted, used to deduplicate native history sync.
+  string native_codex_turn_id = 5;
 }
 
 message PinnedKnowledge {

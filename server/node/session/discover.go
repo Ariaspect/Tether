@@ -111,12 +111,13 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 	var (
 		items   []*nodev1.Item
 		native  *nodev1.NativeSession
+		turns   codexRolloutTurns
 		title   string
 		updated *timestamppb.Timestamp
 	)
 	switch agent {
 	case "claude", "codex":
-		items, native, err = readTranscript(ctx, agent, wsDir, nativeID, imported)
+		items, native, err = readTranscript(ctx, agent, wsDir, nativeID, imported, &turns)
 		if err == nil {
 			title, updated = native.Title, native.UpdateTime
 		}
@@ -148,25 +149,14 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 			if sess.data.State == nodev1.SessionState_SESSION_STATE_RUNNING {
 				return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The session is running, so its native record can't be refreshed"))
 			}
-			var upserts []*nodev1.Item
-			for _, it := range items {
-				if _, exists := sess.index[it.Id]; exists {
-					continue
+			if agent == "codex" {
+				if sess.data.LocalCodexRollout != native.FilePath {
+					sess.data.LocalCodexRollout = native.FilePath
+					sess.publish()
 				}
-				sess.index[it.Id] = len(sess.items)
-				sess.items = append(sess.items, it)
-				sess.mgr.persistItem(sess.id, it)
-				upserts = append(upserts, proto.Clone(it).(*nodev1.Item))
-				added++
-			}
-			if len(upserts) > 0 {
-				sess.data.Rev++
-				sess.mgr.publish(&nodev1.Event{Kind: &nodev1.Event_Items{Items: &nodev1.ItemsChanged{
-					Session: sess.data.Name,
-					Rev:     sess.data.Rev,
-					Upsert:  upserts,
-				}}})
-				sess.changed()
+				added = sess.syncCodexRollout(items, turns)
+			} else {
+				added = sess.appendNativeItems(items)
 			}
 			snap = proto.Clone(sess.data).(*nodev1.Session)
 			return nil
@@ -213,6 +203,9 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 		CreateTime: now,
 		UpdateTime: now,
 	}
+	if agent == "codex" {
+		data.LocalCodexRollout = native.FilePath
+	}
 	if err := m.store.PutSession(newID, data, nativeID); err != nil {
 		return nil, 0, err
 	}
@@ -233,7 +226,7 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 }
 
 // readTranscript reads the selected native transcript and its discovery metadata.
-func readTranscript(ctx context.Context, agent, wsDir, nativeID string, imported map[string]string) ([]*nodev1.Item, *nodev1.NativeSession, error) {
+func readTranscript(ctx context.Context, agent, wsDir, nativeID string, imported map[string]string, turns *codexRolloutTurns) ([]*nodev1.Item, *nodev1.NativeSession, error) {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
 		return nil, nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("Can't find the home directory"))
@@ -260,7 +253,14 @@ func readTranscript(ctx context.Context, agent, wsDir, nativeID string, imported
 		}
 		return nil, nil, connect.Errorf(connect.CodeNotFound, l10n.T("Native %s session %s not found in this workspace"), agent, nativeID)
 	}
-	items, title, err := parseNativeTranscript(agent, target.FilePath)
+	var items []*nodev1.Item
+	var title string
+	if agent == "codex" {
+		items, title, err = parseCodexTranscript(target.FilePath, turns)
+		items = liveCodexItems(items, *turns)
+	} else {
+		items, title, err = parseClaudeTranscript(target.FilePath)
+	}
 	if err != nil {
 		return nil, nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't parse the native session record: %v"), err)
 	}
@@ -746,17 +746,6 @@ func peekCodexJSONL(path string) nativePeek {
 	return out
 }
 
-func parseNativeTranscript(agent, path string) ([]*nodev1.Item, string, error) {
-	switch agent {
-	case "claude":
-		return parseClaudeTranscript(path)
-	case "codex":
-		return parseCodexTranscript(path)
-	default:
-		return nil, "", connect.Errorf(connect.CodeInvalidArgument, "unsupported agent %q", agent)
-	}
-}
-
 func parseClaudeTranscript(path string) ([]*nodev1.Item, string, error) {
 	var (
 		items []*nodev1.Item
@@ -882,14 +871,28 @@ func parseClaudeTranscript(path string) ([]*nodev1.Item, string, error) {
 	return items, title, nil
 }
 
-func parseCodexTranscript(path string) ([]*nodev1.Item, string, error) {
+type codexRolloutTurns struct {
+	nativeIDs map[string]string // imported turn ID → Codex turn ID
+	finished  map[string]bool   // Codex turn ID → terminal event exists
+}
+
+func parseCodexTranscript(path string, turns *codexRolloutTurns) ([]*nodev1.Item, string, error) {
 	var (
-		items  []*nodev1.Item
-		title  string
-		turn   string
-		seq    int
-		sawEvt bool
+		items      []*nodev1.Item
+		title      string
+		turn       string
+		seq        int
+		sawEvt     bool
+		nativeTurn string
 	)
+	*turns = codexRolloutTurns{nativeIDs: make(map[string]string), finished: make(map[string]bool)}
+	openTurn := func() {
+		seq++
+		turn = "imp-cx-" + itoa(seq)
+		if nativeTurn != "" {
+			turns.nativeIDs[turn] = nativeTurn
+		}
+	}
 	closeTurn := func(ts *timestamppb.Timestamp) {
 		if turn == "" {
 			return
@@ -919,6 +922,7 @@ func parseCodexTranscript(path string) ([]*nodev1.Item, string, error) {
 		case "event_msg":
 			var p struct {
 				Type    string `json:"type"`
+				TurnID  string `json:"turn_id"`
 				Message string `json:"message"`
 				Text    string `json:"text"`
 			}
@@ -926,6 +930,10 @@ func parseCodexTranscript(path string) ([]*nodev1.Item, string, error) {
 				return
 			}
 			switch p.Type {
+			case "task_started":
+				nativeTurn = p.TurnID
+			case "task_complete", "turn_aborted":
+				turns.finished[p.TurnID] = true
 			case "user_message":
 				txt := strings.TrimSpace(p.Message)
 				if txt == "" {
@@ -933,8 +941,7 @@ func parseCodexTranscript(path string) ([]*nodev1.Item, string, error) {
 				}
 				sawEvt = true
 				closeTurn(ts)
-				seq++
-				turn = "imp-cx-" + itoa(seq)
+				openTurn()
 				if title == "" {
 					title = txt
 				}
@@ -954,8 +961,7 @@ func parseCodexTranscript(path string) ([]*nodev1.Item, string, error) {
 				}
 				sawEvt = true
 				if turn == "" {
-					seq++
-					turn = "imp-cx-" + itoa(seq)
+					openTurn()
 				}
 				seq++
 				items = append(items, &nodev1.Item{
@@ -970,8 +976,7 @@ func parseCodexTranscript(path string) ([]*nodev1.Item, string, error) {
 					return
 				}
 				if turn == "" {
-					seq++
-					turn = "imp-cx-" + itoa(seq)
+					openTurn()
 				}
 				seq++
 				items = append(items, &nodev1.Item{
@@ -1012,8 +1017,7 @@ func parseCodexTranscript(path string) ([]*nodev1.Item, string, error) {
 				}
 				if p.Role == "user" {
 					closeTurn(ts)
-					seq++
-					turn = "imp-cx-" + itoa(seq)
+					openTurn()
 					if title == "" {
 						title = txt
 					}
@@ -1025,8 +1029,7 @@ func parseCodexTranscript(path string) ([]*nodev1.Item, string, error) {
 					})
 				} else if p.Role == "assistant" {
 					if turn == "" {
-						seq++
-						turn = "imp-cx-" + itoa(seq)
+						openTurn()
 					}
 					seq++
 					items = append(items, &nodev1.Item{
@@ -1038,8 +1041,7 @@ func parseCodexTranscript(path string) ([]*nodev1.Item, string, error) {
 				}
 			case "function_call", "custom_tool_call":
 				if turn == "" {
-					seq++
-					turn = "imp-cx-" + itoa(seq)
+					openTurn()
 				}
 				seq++
 				id := "imp-tool-" + itoa(seq)

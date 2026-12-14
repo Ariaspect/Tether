@@ -137,6 +137,8 @@ message Session {
   ClaudeRemoteControl claude_remote_control = 36;
   string codex_cloud_error = 37;
   bool codex_cloud_waiting = 38;
+  // The original rollout of an imported Codex session on this node.
+  string local_codex_rollout = 39;
 }
 
 message ClaudeRemoteControl {

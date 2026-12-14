@@ -479,6 +479,9 @@ func (c *conn) Notification(method string, params json.RawMessage) error {
 			return err
 		}
 		c.setTurn(n.Turn.ID)
+		if c.spec.TrackNativeTurns && n.Turn.ID != "" {
+			c.emit(driver.NativeTurnStarted{ID: n.Turn.ID})
+		}
 	case "turn/completed":
 		var n turnNotification
 		if err := json.Unmarshal(params, &n); err != nil {

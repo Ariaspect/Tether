@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -104,6 +105,9 @@ type Session struct {
 	streamed []*streamedText
 	flushDue *time.Timer
 
+	codexLookupDone  bool
+	codexRolloutStat os.FileInfo
+
 	// T3code-style automatic title generation state (owned by run goroutine).
 	titleLocked      bool
 	titleAutoRan     bool
@@ -147,6 +151,7 @@ func (s *Session) wake() error {
 		for i, it := range items {
 			s.index[it.Id] = i
 		}
+		s.recoverCodexRollout()
 	}
 	s.idle.Reset(timelineIdle)
 	s.agentIdle.Reset(agentIdle)
@@ -265,7 +270,23 @@ func (s *Session) lastUnclosedTurn() string {
 
 func (s *Session) run() {
 	defer close(s.stopped)
+	var codexPoll *time.Ticker
+	defer func() {
+		if codexPoll != nil {
+			codexPoll.Stop()
+		}
+	}()
 	for {
+		var nativeChanged <-chan time.Time
+		if s.data.LocalCodexRollout != "" && s.data.ArchiveTime == nil {
+			if codexPoll == nil {
+				codexPoll = time.NewTicker(codexLocalSyncInterval)
+			}
+			nativeChanged = codexPoll.C
+		} else if codexPoll != nil {
+			codexPoll.Stop()
+			codexPoll = nil
+		}
 		var events <-chan driver.Event
 		if s.conn != nil {
 			events = s.conn.Events()
@@ -284,6 +305,8 @@ func (s *Session) run() {
 			agentIdled = s.agentIdle.C
 		}
 		select {
+		case <-nativeChanged:
+			s.pollCodexRollout()
 		case c := <-s.cmds:
 			s.flushStreamed()
 			if !c.light {
@@ -1037,15 +1060,16 @@ func (s *Session) startConn(ctx context.Context) error {
 		}
 	}
 	conn, err := s.mgr.driver(s.data.Agent).Start(ctx, driver.Spec{
-		Cwd:             cwd,
-		Resume:          cmp.Or(s.handle, s.forkFrom),
-		Fork:            s.handle == "" && s.forkFrom != "",
-		ReadOnly:        s.data.ReadOnly,
-		Settings:        effective(agent, settings(s.data)),
-		Env:             s.mgr.sessionEnv(s.data.Name, int(s.data.GetParent().GetHopCount())),
-		ExtraMCPServers: s.mgr.extraMCP(),
-		Remote:          remote,
-		Network:         network,
+		Cwd:              cwd,
+		Resume:           cmp.Or(s.handle, s.forkFrom),
+		Fork:             s.handle == "" && s.forkFrom != "",
+		ReadOnly:         s.data.ReadOnly,
+		Settings:         effective(agent, settings(s.data)),
+		Env:              s.mgr.sessionEnv(s.data.Name, int(s.data.GetParent().GetHopCount())),
+		ExtraMCPServers:  s.mgr.extraMCP(),
+		TrackNativeTurns: s.data.LocalCodexRollout != "",
+		Remote:           remote,
+		Network:          network,
 	})
 	if err != nil {
 		return err
@@ -1381,6 +1405,8 @@ func (s *Session) flushGenBurst() {
 
 func (s *Session) apply(ev driver.Event) {
 	switch ev := ev.(type) {
+	case driver.NativeTurnStarted:
+		s.noteNativeCodexTurn(ev.ID)
 	case driver.ExternalUserMessage:
 		s.recordExternalUser(ev)
 	case driver.ClaudeRemoteControl:
