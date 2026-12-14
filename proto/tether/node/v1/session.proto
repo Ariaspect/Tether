@@ -64,6 +64,7 @@ service SessionService {
   rpc DeleteDiscussionMode(DeleteDiscussionModeRequest) returns (DeleteDiscussionModeResponse);
   // Regenerates a concise session title from its conversation history.
   rpc RegenerateSessionTitle(RegenerateSessionTitleRequest) returns (RegenerateSessionTitleResponse);
+  rpc SetClaudeRemoteControl(SetClaudeRemoteControlRequest) returns (SetClaudeRemoteControlResponse);
 }
 
 message Session {
@@ -130,6 +131,28 @@ message Session {
   // Set while state is SESSION_STATE_FAILED because the agent's account
   // usage limit was reached. Cleared when the next turn starts.
   UsageLimit usage_limit = 34;
+  // The original Codex Cloud thread. Its files and execution live in Cloud.
+  string codex_cloud_thread_id = 35;
+  // State of the connection offered by the running Claude Code process.
+  ClaudeRemoteControl claude_remote_control = 36;
+  string codex_cloud_error = 37;
+  bool codex_cloud_waiting = 38;
+}
+
+message ClaudeRemoteControl {
+  bool enabled = 1;
+  bool pending = 2;
+  string session_url = 3;
+  string error = 4;
+}
+
+message SetClaudeRemoteControlRequest {
+  string session = 1;
+  bool enabled = 2;
+}
+
+message SetClaudeRemoteControlResponse {
+  Session session = 1;
 }
 
 // UsageLimit tells that a turn failed on the agent account's usage limit.
@@ -753,10 +776,13 @@ message NativeSession {
   // True when the transcript file was modified within the last few seconds.
   bool active_write = 10;
   string file_path = 11;
+  bool codex_cloud = 12;
 }
 
 message DiscoverNativeSessionsRequest {
   string workspace = 1;
+  // List Codex Cloud conversations in the node's signed-in account.
+  bool codex_cloud = 2;
 }
 
 message DiscoverNativeSessionsResponse {
@@ -769,6 +795,7 @@ message ImportNativeSessionRequest {
   string native_id = 3;
   // When true and already imported, re-reads new turns from disk into the idle session.
   bool refresh = 4;
+  bool codex_cloud = 5;
 }
 
 message ImportNativeSessionResponse {

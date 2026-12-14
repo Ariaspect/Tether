@@ -41,6 +41,9 @@ func (m *Manager) Fork(ctx context.Context, req *nodev1.ForkSessionRequest) (*no
 		forker        driver.Forker
 	)
 	if err := src.do(ctx, func() error {
+		if src.data.CodexCloudThreadId != "" {
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Fork the Cloud thread in the Codex app"))
+		}
 		if src.data.Agent == DiscussionAgentID {
 			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Discussion rooms can't be forked"))
 		}
@@ -195,6 +198,9 @@ func (s *Session) Rewind(ctx context.Context, toTurn int32) (*nodev1.Session, in
 		droppedTurns int32
 	)
 	err := s.do(ctx, func() error {
+		if s.data.CodexCloudThreadId != "" {
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Manage Cloud thread history in the Codex app"))
+		}
 		if s.data.Agent == DiscussionAgentID {
 			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Discussion rooms can't be rolled back"))
 		}

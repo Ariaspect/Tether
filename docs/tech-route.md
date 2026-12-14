@@ -372,6 +372,8 @@ Qwen Code（`qwen --acp`）、Grok（`grok agent stdio`）等也说 ACP，但还
 
 ### 5.3 原生会话发现与导入
 
+**云端和外部客户端会话**：Codex Cloud 通过原生 ThreadService 枚举、提交、停止和读取由 Cloud 执行的原会话，绑定 Node 的 Codex 文件凭据及 ChatGPT 工作区。`Attach` 通知驱动分页历史同步，断线时仍定期读取。Tether 以服务端提供的轮次和条目 ID 更新时间线。Claude 则通过正在运行的 stream-json 进程启停 Remote Control，按用户消息 UUID 去除本地回显。桥接启用时保留空闲进程，进程退出后重新开启才会建立新的桥接。
+
 当前没有实时旁观面板外会话的 `observe` 模式，实现的是发现与导入（`DiscoverNativeSessions` / `ImportNativeSession`），把在面板外启动的原生会话导入成面板里可续聊的会话：
 
 - **Claude Code 与 Codex**：借鉴 Moshi 读取本地 transcript 的思路，`DiscoverNativeSessions` 只读扫描 `~/.claude/projects/**/*.jsonl` 与 `~/.codex/sessions/**` 中属于该工作区的记录，不起子进程；`ImportNativeSession` 把选中的会话按各自 reducer 归一化成 items 导入（或刷新），之后用原生句柄 resume。

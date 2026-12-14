@@ -107,6 +107,9 @@ const (
 	// SessionServiceRegenerateSessionTitleProcedure is the procedure name of the SessionService's
 	// RegenerateSessionTitle RPC.
 	SessionServiceRegenerateSessionTitleProcedure = "/tether.node.v1.SessionService/RegenerateSessionTitle"
+	// SessionServiceSetClaudeRemoteControlProcedure is the procedure name of the SessionService's
+	// SetClaudeRemoteControl RPC.
+	SessionServiceSetClaudeRemoteControlProcedure = "/tether.node.v1.SessionService/SetClaudeRemoteControl"
 )
 
 var (
@@ -320,6 +323,13 @@ var (
 			Procedure:  SessionServiceRegenerateSessionTitleProcedure,
 		}
 	})
+	sessionServiceSetClaudeRemoteControlSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_node_v1_session_proto.Services().ByName("SessionService").Methods().ByName("SetClaudeRemoteControl"),
+			Procedure:  SessionServiceSetClaudeRemoteControlProcedure,
+		}
+	})
 )
 
 // SessionServiceClient is a client for the tether.node.v1.SessionService service.
@@ -377,6 +387,7 @@ type SessionServiceClient interface {
 	DeleteDiscussionMode(context.Context, *v1.DeleteDiscussionModeRequest) (*v1.DeleteDiscussionModeResponse, error)
 	// Regenerates a concise session title from its conversation history.
 	RegenerateSessionTitle(context.Context, *v1.RegenerateSessionTitleRequest) (*v1.RegenerateSessionTitleResponse, error)
+	SetClaudeRemoteControl(context.Context, *v1.SetClaudeRemoteControlRequest) (*v1.SetClaudeRemoteControlResponse, error)
 }
 
 // NewSessionServiceClient constructs a client for the tether.node.v1.SessionService service.
@@ -440,6 +451,7 @@ type SessionServiceHandler interface {
 	DeleteDiscussionMode(context.Context, *v1.DeleteDiscussionModeRequest) (*v1.DeleteDiscussionModeResponse, error)
 	// Regenerates a concise session title from its conversation history.
 	RegenerateSessionTitle(context.Context, *v1.RegenerateSessionTitleRequest) (*v1.RegenerateSessionTitleResponse, error)
+	SetClaudeRemoteControl(context.Context, *v1.SetClaudeRemoteControlRequest) (*v1.SetClaudeRemoteControlResponse, error)
 }
 
 // RegisterSessionServiceHandler registers svc as the tether.node.v1.SessionService implementation
@@ -477,6 +489,7 @@ func RegisterSessionServiceHandler(server *connect.Server, svc SessionServiceHan
 		connect.Method{Spec: sessionServiceCreateDiscussionModeSpec(), Handler: adapter.createDiscussionMode},
 		connect.Method{Spec: sessionServiceDeleteDiscussionModeSpec(), Handler: adapter.deleteDiscussionMode},
 		connect.Method{Spec: sessionServiceRegenerateSessionTitleSpec(), Handler: adapter.regenerateSessionTitle},
+		connect.Method{Spec: sessionServiceSetClaudeRemoteControlSpec(), Handler: adapter.setClaudeRemoteControl},
 	)
 }
 
@@ -601,6 +614,10 @@ func (UnimplementedSessionServiceHandler) DeleteDiscussionMode(context.Context, 
 
 func (UnimplementedSessionServiceHandler) RegenerateSessionTitle(context.Context, *v1.RegenerateSessionTitleRequest) (*v1.RegenerateSessionTitleResponse, error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, "tether.node.v1.SessionService.RegenerateSessionTitle is not implemented")
+}
+
+func (UnimplementedSessionServiceHandler) SetClaudeRemoteControl(context.Context, *v1.SetClaudeRemoteControlRequest) (*v1.SetClaudeRemoteControlResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.node.v1.SessionService.SetClaudeRemoteControl is not implemented")
 }
 
 type sessionServiceClient struct {
@@ -842,6 +859,14 @@ func (c *sessionServiceClient) DeleteDiscussionMode(ctx context.Context, req *v1
 func (c *sessionServiceClient) RegenerateSessionTitle(ctx context.Context, req *v1.RegenerateSessionTitleRequest) (*v1.RegenerateSessionTitleResponse, error) {
 	var res v1.RegenerateSessionTitleResponse
 	if err := c.client.CallUnary(ctx, sessionServiceRegenerateSessionTitleSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *sessionServiceClient) SetClaudeRemoteControl(ctx context.Context, req *v1.SetClaudeRemoteControlRequest) (*v1.SetClaudeRemoteControlResponse, error) {
+	var res v1.SetClaudeRemoteControlResponse
+	if err := c.client.CallUnary(ctx, sessionServiceSetClaudeRemoteControlSpec(), req, &res); err != nil {
 		return nil, err
 	}
 	return &res, nil
@@ -1203,6 +1228,18 @@ func (h sessionServiceHandler) regenerateSessionTitle(ctx context.Context, _ con
 		return err
 	}
 	res, err := h.svc.RegenerateSessionTitle(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h sessionServiceHandler) setClaudeRemoteControl(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SetClaudeRemoteControlRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SetClaudeRemoteControl(ctx, &req)
 	if err != nil {
 		return err
 	}

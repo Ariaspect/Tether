@@ -18,6 +18,7 @@ import (
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/internal/ids"
 	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/driver/codex/cloud"
 	"github.com/kheesu/tether/server/node/driver/proc"
 	"github.com/kheesu/tether/server/node/driver/rpc"
 
@@ -33,6 +34,12 @@ type Driver struct {
 func New(command string) *Driver { return &Driver{Bin: cmp.Or(command, "codex")} }
 
 func (d *Driver) Interactive() []string { return []string{d.Bin} }
+
+func (d *Driver) CloudConversations(ctx context.Context) ([]driver.CloudConversation, error) {
+	return cloud.Conversations(ctx)
+}
+
+func (d *Driver) ConnectCloud(handle string) (driver.Conn, error) { return cloud.Connect(handle) }
 
 func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 	agent := &nodev1.Agent{Id: "codex", Title: "Codex", Modes: modes, DefaultMode: "default"}

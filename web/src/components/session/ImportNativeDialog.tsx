@@ -1,7 +1,7 @@
 import { timestampMs } from "@bufbuild/protobuf/wkt";
 import { useNavigate } from "@tanstack/react-router";
 import { DownloadIcon, ExternalLinkIcon, RefreshCwIcon, TerminalSquareIcon } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { NativeSession } from "@tether/proto/node/v1/session";
 
@@ -50,18 +50,23 @@ export function ImportNativeDialog({
   const [list, setList] = useState<NativeSession[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string>();
+  const [codexCloud, setCodexCloud] = useState(false);
+  const scanId = useRef(0);
 
   const scan = useCallback(async () => {
+    const id = ++scanId.current;
     setLoading(true);
     const res = await attempt(tr("Couldn't scan native sessions"), () =>
-      nodeApi(nodeId).sessions.discoverNativeSessions({ workspace: workspaceName }),
+      nodeApi(nodeId).sessions.discoverNativeSessions({ workspace: workspaceName, codexCloud }),
     );
+    if (id !== scanId.current) return;
     setLoading(false);
     if (res) setList(res.sessions);
-  }, [nodeId, workspaceName]);
+  }, [nodeId, workspaceName, codexCloud]);
 
   useEffect(() => {
     if (open) void scan();
+    return () => { scanId.current += 1; };
   }, [open, scan]);
 
   const doImport = async (ns: NativeSession, refresh = false) => {
@@ -72,13 +77,16 @@ export function ImportNativeDialog({
         workspace: workspaceName,
         agent: ns.agent,
         nativeId: ns.nativeId,
+        codexCloud: ns.codexCloud,
         refresh,
       }),
     );
     setBusyId(undefined);
     if (!res?.session) return;
     putSession(nodeId, res.session);
-    if (refresh) {
+    if (ns.codexCloud) {
+      toast(tr("Codex Cloud thread connected"), undefined, { tone: "success", duration: 2500 });
+    } else if (refresh) {
       void loadTimeline(nodeId, res.session.name);
       toast(tr("Native session synced"), tr("{0} new records", res.importedItems), { tone: "success", duration: 2500 });
     } else {
@@ -93,12 +101,25 @@ export function ImportNativeDialog({
       <DialogPopup className="max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <TerminalSquareIcon className="size-4 text-clay" />{tr("Find and import local CLI sessions")}</DialogTitle>
-          <DialogDescription>{trx("Scans workspace \"{0}\" for native sessions: Claude Code and Codex local records are read only; ACP agents such as OpenCode and Antigravity list their own. Imported sessions can be continued directly.", workspaceTitle)}</DialogDescription>
+            <TerminalSquareIcon className="size-4 text-clay" />{tr("Find existing sessions")}</DialogTitle>
+          <DialogDescription>{codexCloud
+            ? tr("Browse Cloud threads from the ChatGPT account signed in on this node. Follow-ups run in the original Cloud environment.")
+            : trx("Scans workspace \"{0}\" for native sessions: Claude Code and Codex local records are read only; ACP agents such as OpenCode and Antigravity list their own. Imported sessions can be continued directly.", workspaceTitle)}</DialogDescription>
         </DialogHeader>
         <DialogPanel className="flex flex-col gap-3">
+          <div className="flex gap-2">
+            {[false, true].map((cloud) => (
+              <Button key={String(cloud)} size="xs" variant={codexCloud === cloud ? "default" : "outline"} aria-pressed={codexCloud === cloud} disabled={busyId !== undefined} onClick={() => {
+                if (cloud === codexCloud) return;
+                scanId.current += 1;
+                setList([]);
+                setLoading(true);
+                setCodexCloud(cloud);
+              }}>{cloud ? tr("Codex Cloud") : tr("Local CLI sessions")}</Button>
+            ))}
+          </div>
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>{trx("Found {0} native local sessions", list.length)}</span>
+            <span>{codexCloud ? trx("Found {0} Cloud threads", list.length) : trx("Found {0} native local sessions", list.length)}</span>
             <Button variant="ghost" size="xs" disabled={loading} onClick={() => void scan()}>
               <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} />{tr("Scan again")}</Button>
           </div>
@@ -107,7 +128,7 @@ export function ImportNativeDialog({
               <Spinner />
             </div>
           ) : list.length === 0 ? (
-            <div className="rounded-xl border border-border bg-muted/35 px-4 py-8 text-center text-muted-foreground text-xs">{tr("No native agent sessions found in this workspace.")}</div>
+            <div className="rounded-xl border border-border bg-muted/35 px-4 py-8 text-center text-muted-foreground text-xs">{codexCloud ? tr("No Codex Cloud threads found.") : tr("No native agent sessions found in this workspace.")}</div>
           ) : (
             <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto pe-0.5">
               {list.map((ns) => {
@@ -125,14 +146,15 @@ export function ImportNativeDialog({
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="truncate font-medium text-foreground text-sm">{ns.title || ns.nativeId}</span>
                           {ns.activeWrite && (
-                            <span className="rounded-full bg-warning-surface px-1.5 py-0.5 text-[10px] font-medium text-warning-foreground">{tr("Writing")}</span>
+                            <span className="rounded-full bg-warning-surface px-1.5 py-0.5 text-[10px] font-medium text-warning-foreground">{ns.codexCloud ? tr("Running") : tr("Writing")}</span>
                           )}
                           {ns.alreadyImported && (
-                            <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">{tr("Imported")}</span>
+                            <span className="rounded-full bg-accent px-1.5 py-0.5 text-[10px] text-muted-foreground">{ns.codexCloud ? tr("Connected") : tr("Imported")}</span>
                           )}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground tabular-nums">
                           <span>{agents?.find((a) => a.id === ns.agent)?.title ?? ns.agent}</span>
+                          {ns.codexCloud && ns.workspacePath && <span className="truncate">{ns.workspacePath}</span>}
                           {ns.turnCount > 0 && <span>{trx("· {0} turns", ns.turnCount)}</span>}
                           {ns.sizeBytes > 0n && <span>· {formatBytes(Number(ns.sizeBytes))}</span>}
                           {updatedMs > 0 && <span>· {relativeTime(updatedMs)}</span>}
@@ -140,7 +162,12 @@ export function ImportNativeDialog({
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center justify-end gap-1.5">
-                      {ns.alreadyImported && ns.importedSession ? (
+                      {ns.codexCloud ? (
+                        <Button size="xs" disabled={busy} onClick={() => void doImport(ns)}>
+                          <ExternalLinkIcon className="size-3" />
+                          {busy ? tr("Connecting…") : ns.alreadyImported ? tr("Open") : tr("Connect Cloud thread")}
+                        </Button>
+                      ) : ns.alreadyImported && ns.importedSession ? (
                         <>
                           <Button
                             variant="outline"

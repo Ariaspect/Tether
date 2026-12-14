@@ -65,6 +65,10 @@ func (m *Manager) DiscoverNative(ctx context.Context, workspace string) ([]*node
 // ImportNative imports (or refreshes when req.Refresh is true) a discovered
 // native conversation into a resumable Tether session.
 func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSessionRequest) (*nodev1.Session, int32, error) {
+	if req.CodexCloud {
+		sess, err := m.importCloud(ctx, req)
+		return sess, 0, err
+	}
 	wsDir, err := m.workspaces.Path(req.Workspace)
 	if err != nil {
 		return nil, 0, err

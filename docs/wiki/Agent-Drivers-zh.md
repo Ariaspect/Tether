@@ -129,6 +129,10 @@ ACP 驱动实现 Agent Client Protocol v1 客户端，与 `codex` 共用 `server
 
 ## 原生会话发现与导入
 
+Codex Cloud 连接器以节点的 Codex 文件凭据访问 ThreadService，并将保存的会话句柄绑定到原 ChatGPT 工作区。`Attach` 通知触发分页历史同步，断开时仍定期读取。云端拥有对话并执行轮次，节点用云端的条目 ID 维护本地时间线。
+
+Claude 远程控制复用 Claude Code 的 `stream-json` 控制通道。驱动识别外部客户端的用户消息回显，并通过 UUID 抑制自己发送的消息回显。Tether 客户端只收到普通的 Claude 会话地址。桥接随当前 Claude 进程退出而结束。
+
 Tether 允许将节点本机在面板外启动过的历史对话导入为普通的、可继续续聊的 Tether 会话，实现在 `server/node/session/discover.go`：
 
 - **发现（`DiscoverNativeSessions`）**：

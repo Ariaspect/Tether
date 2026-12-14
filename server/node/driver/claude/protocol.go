@@ -10,7 +10,14 @@ type message struct {
 	Type    string `json:"type"`
 	Subtype string `json:"subtype"`
 
-	SessionID string `json:"session_id"`
+	SessionID   string `json:"session_id"`
+	UUID        string `json:"uuid"`
+	IsReplay    bool   `json:"isReplay"`
+	IsSynthetic bool   `json:"isSynthetic"`
+	State       string `json:"state"`
+	BridgeEpoch *int64 `json:"bridge_epoch"`
+	FailureKind string `json:"failure_kind"`
+	Detail      string `json:"detail"`
 	// Set on messages of a subagent, to the Task tool call that runs it.
 	ParentToolUseID *string `json:"parent_tool_use_id"`
 
@@ -368,6 +375,7 @@ type settingsResponse struct {
 
 type userInput struct {
 	Type            string      `json:"type"`
+	UUID            string      `json:"uuid,omitempty"`
 	Message         userMessage `json:"message"`
 	ParentToolUseID *string     `json:"parent_tool_use_id"`
 	SessionID       string      `json:"session_id,omitempty"`

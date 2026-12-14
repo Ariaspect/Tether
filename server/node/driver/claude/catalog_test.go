@@ -143,7 +143,7 @@ func TestPrettyModel(t *testing.T) {
 
 func TestArgs(t *testing.T) {
 	const base = "-p --output-format stream-json --verbose --input-format stream-json --permission-prompt-tool=stdio --include-partial-messages " +
-		"--thinking-display summarized --allow-dangerously-skip-permissions "
+		"--replay-user-messages --thinking-display summarized --allow-dangerously-skip-permissions "
 	for _, tc := range []struct {
 		name string
 		spec driver.Spec
