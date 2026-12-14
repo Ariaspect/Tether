@@ -142,7 +142,7 @@ func (s sessionService) DiscoverNativeSessions(ctx context.Context, req *nodev1.
 		list, err := s.n.sessions.DiscoverCloud(ctx, req.Workspace)
 		return &nodev1.DiscoverNativeSessionsResponse{Sessions: list}, err
 	}
-	list, err := s.n.sessions.DiscoverNative(ctx, req.Workspace)
+	list, err := s.n.sessions.DiscoverNative(ctx, req.Workspace, req.AllLocalCodex)
 	if err != nil {
 		return nil, err
 	}

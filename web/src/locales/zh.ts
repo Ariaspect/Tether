@@ -2,6 +2,10 @@
 
 const zh: Record<string, string> = {
   "Find existing sessions": "查找已有会话",
+  "Find Codex sessions across this node. Importing one registers its original workspace if needed.": "查找此节点上所有目录的 Codex 会话。导入时会按需注册其原工作区。",
+  "Search by title, session ID, or path": "按标题、会话 ID 或路径搜索",
+  "No sessions match your search.": "没有匹配的会话。",
+  "No native agent sessions found.": "未找到智能体的原生会话。",
   "Codex Cloud": "Codex Cloud",
   "Local CLI sessions": "本地 CLI 会话",
   "Browse Cloud threads from the ChatGPT account signed in on this node. Follow-ups run in the original Cloud environment.": "查看此节点所登录 ChatGPT 账号的云端会话。后续消息仍在原云端环境运行。",

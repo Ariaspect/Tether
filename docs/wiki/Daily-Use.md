@@ -127,7 +127,7 @@ When building web apps on a remote host, you do not need to set up manual SSH po
 
 - **Fork**: Want to test a different approach from an earlier point without losing your current thread? Hover a historical reply and click the fork icon (branching a new Session from Turn N). The original Session stays intact. The **Side chat** pane also offers **Fork from current context to ask**.
 - **Rewind**: Click **Roll back** beside a historical Turn to discard all subsequent Turns and reset session state (unavailable while a Turn is actively running; use Fork if you want to keep the original history).
-- **Import local session**: Open **Find existing sessions → Local CLI sessions** in the **New session** header. The Node scans the current Workspace for Claude Code, Codex, and supported ACP sessions. Choose **Import and take over** to load a transcript and continue the conversation.
+- To import a local session, open **Find existing sessions → Local CLI sessions** in the **New session** header. Search by title, session ID, or path. Codex sessions appear from any directory on the selected Node, including those started in Codex Desktop through an SSH connection to that Node. Choose **Import and take over** to load the selected transcript. Tether uses its original working directory and registers the workspace if needed. Claude Code and supported ACP sessions are listed for the selected workspace.
 
 ## Shared Codex Cloud and Claude sessions
 

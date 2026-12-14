@@ -300,7 +300,6 @@ function WorkspaceMenu({
         onOpenChange={setImporting}
         nodeId={nodeId}
         workspaceName={workspace.name}
-        workspaceTitle={workspace.title}
       />
     </>
   );

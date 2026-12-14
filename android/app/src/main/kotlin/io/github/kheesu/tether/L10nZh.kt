@@ -5,6 +5,10 @@ package io.github.kheesu.tether
 /** Chinese for the app's English text. */
 internal val zhText: Map<String, String> = mapOf(
     "Find existing sessions" to "查找已有会话",
+    "Find Codex sessions across this node. Importing one registers its original workspace if needed." to "查找此节点上所有目录的 Codex 会话。导入时会按需注册其原工作区。",
+    "Search by title, session ID, or path" to "按标题、会话 ID 或路径搜索",
+    "No sessions match your search." to "没有匹配的会话。",
+    "No native agent sessions found." to "未找到智能体的原生会话。",
     "Codex Cloud" to "Codex Cloud",
     "Local CLI sessions" to "本地 CLI 会话",
     "Browse Cloud threads from the ChatGPT account signed in on this node. Follow-ups run in the original Cloud environment." to "查看此节点所登录 ChatGPT 账号的云端会话。后续消息仍在原云端环境运行。",

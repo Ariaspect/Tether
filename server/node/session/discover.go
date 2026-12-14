@@ -37,10 +37,14 @@ const (
 // Claude Code's and Codex's transcripts, read from disk without starting
 // anything, and the conversations of agents whose drivers tell them
 // (driver.Importer), which runs those agents.
-func (m *Manager) DiscoverNative(ctx context.Context, workspace string) ([]*nodev1.NativeSession, error) {
-	wsDir, err := m.workspaces.Path(workspace)
-	if err != nil {
-		return nil, err
+func (m *Manager) DiscoverNative(ctx context.Context, workspace string, allLocalCodex bool) ([]*nodev1.NativeSession, error) {
+	var wsDir string
+	if workspace != "" || !allLocalCodex {
+		var err error
+		wsDir, err = m.workspaces.Path(workspace)
+		if err != nil && (!allLocalCodex || connect.CodeOf(err) != connect.CodeFailedPrecondition) {
+			return nil, err
+		}
 	}
 	imported := m.importedHandles()
 	// The agents take a second or so to start; the transcripts are read meanwhile.
@@ -49,12 +53,26 @@ func (m *Manager) DiscoverNative(ctx context.Context, workspace string) ([]*node
 	go func() {
 		defer close(read)
 		if home, err := os.UserHomeDir(); err == nil && home != "" {
-			out = discoverNativeInHome(home, wsDir, imported)
+			codexDir := wsDir
+			if allLocalCodex {
+				codexDir = ""
+			}
+			out = discoverCodexNative(ctx, codexHome(home), codexDir, imported)
+			if wsDir != "" && ctx.Err() == nil {
+				out = append(out, discoverClaudeNative(filepath.Join(home, ".claude", "projects"), canonicalDir(wsDir), imported)...)
+			}
 		}
 	}()
-	kept, err := m.discoverKept(ctx, wsDir, imported)
+	var kept []*nodev1.NativeSession
+	var err error
+	if wsDir != "" {
+		kept, err = m.discoverKept(ctx, wsDir, imported)
+	}
 	<-read
 	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	out = append(out, kept...)
@@ -69,29 +87,46 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 		sess, err := m.importCloud(ctx, req)
 		return sess, 0, err
 	}
-	wsDir, err := m.workspaces.Path(req.Workspace)
-	if err != nil {
-		return nil, 0, err
-	}
 	agent := strings.TrimSpace(req.Agent)
 	nativeID := strings.TrimSpace(req.NativeId)
 	if nativeID == "" {
 		return nil, 0, connect.NewError(connect.CodeInvalidArgument, l10n.T("No native session given to import"))
 	}
+	autoWorkspace := req.AutoWorkspace && agent == "codex"
+	workspace := req.Workspace
+	var wsDir string
+	var err error
+	if !autoWorkspace {
+		wsDir, err = m.workspaces.Path(workspace)
+		if err != nil {
+			return nil, 0, err
+		}
+	}
 
+	// Serialize imports so two clients selecting the same native conversation
+	// can only register one Tether session for it.
+	m.nativeImportMu.Lock()
+	defer m.nativeImportMu.Unlock()
 	imported := m.importedHandles()
 	var (
 		items   []*nodev1.Item
+		native  *nodev1.NativeSession
 		title   string
 		updated *timestamppb.Timestamp
 	)
 	switch agent {
 	case "claude", "codex":
-		items, title, updated, err = m.readTranscript(agent, wsDir, nativeID, imported)
+		items, native, err = readTranscript(ctx, agent, wsDir, nativeID, imported)
+		if err == nil {
+			title, updated = native.Title, native.UpdateTime
+		}
 	default:
 		items, title, updated, err = m.readKept(ctx, agent, wsDir, nativeID)
 	}
 	if err != nil {
+		return nil, 0, err
+	}
+	if err := ctx.Err(); err != nil {
 		return nil, 0, err
 	}
 	if title == "" {
@@ -146,6 +181,21 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 	if err != nil {
 		return nil, 0, err
 	}
+	if autoWorkspace {
+		registrar, ok := m.workspaces.(interface {
+			EnsureLocalWorkspace(dir string) (string, error)
+		})
+		if !ok {
+			return nil, 0, connect.NewError(connect.CodeUnimplemented, l10n.T("Automatic workspace registration is unavailable"))
+		}
+		workspace, err = registrar.EnsureLocalWorkspace(native.WorkspacePath)
+		if err != nil {
+			return nil, 0, err
+		}
+	}
+	if agent != "codex" {
+		title = trimTitle(title)
+	}
 	now := timestamppb.Now()
 	if updated != nil {
 		now = updated
@@ -153,11 +203,11 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 	newID := ids.New()
 	data := &nodev1.Session{
 		Name:       "sessions/" + newID,
-		Workspace:  req.Workspace,
+		Workspace:  workspace,
 		Agent:      agent,
 		Model:      a.DefaultModel,
 		Mode:       a.DefaultMode,
-		Title:      trimTitle(title),
+		Title:      title,
 		State:      nodev1.SessionState_SESSION_STATE_IDLE,
 		Rev:        uint64(len(items)),
 		CreateTime: now,
@@ -182,27 +232,44 @@ func (m *Manager) ImportNative(ctx context.Context, req *nodev1.ImportNativeSess
 	return snap, int32(len(items)), nil
 }
 
-// readTranscript reads a Claude Code or Codex transcript of the workspace.
-func (m *Manager) readTranscript(agent, wsDir, nativeID string, imported map[string]string) ([]*nodev1.Item, string, *timestamppb.Timestamp, error) {
+// readTranscript reads the selected native transcript and its discovery metadata.
+func readTranscript(ctx context.Context, agent, wsDir, nativeID string, imported map[string]string) ([]*nodev1.Item, *nodev1.NativeSession, error) {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {
-		return nil, "", nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("Can't find the home directory"))
+		return nil, nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("Can't find the home directory"))
+	}
+	var choices []*nodev1.NativeSession
+	if agent == "codex" {
+		choices = discoverCodexNative(ctx, codexHome(home), wsDir, imported)
+	} else {
+		choices = discoverClaudeNative(filepath.Join(home, ".claude", "projects"), canonicalDir(wsDir), imported)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err
 	}
 	var target *nodev1.NativeSession
-	for _, c := range discoverNativeInHome(home, wsDir, imported) {
-		if c.Agent == agent && c.NativeId == nativeID {
+	for _, c := range choices {
+		if c.NativeId == nativeID {
 			target = c
 			break
 		}
 	}
 	if target == nil {
-		return nil, "", nil, connect.Errorf(connect.CodeNotFound, l10n.T("Native %s session %s not found in this workspace"), agent, nativeID)
+		if wsDir == "" {
+			return nil, nil, connect.Errorf(connect.CodeNotFound, l10n.T("Native Codex session %s not found on this node"), nativeID)
+		}
+		return nil, nil, connect.Errorf(connect.CodeNotFound, l10n.T("Native %s session %s not found in this workspace"), agent, nativeID)
 	}
 	items, title, err := parseNativeTranscript(agent, target.FilePath)
 	if err != nil {
-		return nil, "", nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't parse the native session record: %v"), err)
+		return nil, nil, connect.Errorf(connect.CodeInternal, l10n.T("Couldn't parse the native session record: %v"), err)
 	}
-	return items, cmp.Or(title, target.Title), target.UpdateTime, nil
+	if agent == "codex" {
+		target.Title = cmp.Or(target.Title, trimTitle(title))
+	} else {
+		target.Title = cmp.Or(title, target.Title)
+	}
+	return items, target, nil
 }
 
 // importer is the driver of an agent that tells the conversations it keeps.
@@ -358,14 +425,6 @@ func (m *Manager) importedHandles() map[string]string {
 	return out
 }
 
-func discoverNativeInHome(home, workspaceDir string, imported map[string]string) []*nodev1.NativeSession {
-	wantDir := canonicalDir(workspaceDir)
-	var out []*nodev1.NativeSession
-	out = append(out, discoverClaudeNative(filepath.Join(home, ".claude", "projects"), wantDir, imported)...)
-	out = append(out, discoverCodexNative(filepath.Join(home, ".codex", "sessions"), wantDir, imported)...)
-	return out
-}
-
 // sortNative puts the conversations updated last first.
 func sortNative(out []*nodev1.NativeSession) {
 	slices.SortFunc(out, func(a, b *nodev1.NativeSession) int {
@@ -449,10 +508,33 @@ func discoverClaudeNative(projectsRoot, wantDir string, imported map[string]stri
 	return out
 }
 
-func discoverCodexNative(sessionsRoot, wantDir string, imported map[string]string) []*nodev1.NativeSession {
+func codexHome(home string) string {
+	return cmp.Or(os.Getenv("CODEX_HOME"), filepath.Join(home, ".codex"))
+}
+
+// Codex stores its Desktop display names separately from the rollout text.
+func codexNativeTitles(home string) map[string]string {
+	titles := make(map[string]string)
+	_ = scanCompleteLines(filepath.Join(home, "session_index.jsonl"), every(func(line []byte) {
+		var entry struct {
+			ID   string `json:"id"`
+			Name string `json:"thread_name"`
+		}
+		if json.Unmarshal(line, &entry) == nil && entry.ID != "" {
+			titles[entry.ID] = strings.TrimSpace(entry.Name)
+		}
+	}))
+	return titles
+}
+
+func discoverCodexNative(ctx context.Context, home, wantDir string, imported map[string]string) []*nodev1.NativeSession {
 	now := time.Now()
-	var out []*nodev1.NativeSession
-	_ = filepath.WalkDir(sessionsRoot, func(path string, d os.DirEntry, err error) error {
+	titles := codexNativeTitles(home)
+	byID := make(map[string]*nodev1.NativeSession)
+	_ = filepath.WalkDir(filepath.Join(home, "sessions"), func(path string, d os.DirEntry, err error) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		if err != nil || d.IsDir() || !strings.HasSuffix(d.Name(), ".jsonl") {
 			return nil
 		}
@@ -461,15 +543,18 @@ func discoverCodexNative(sessionsRoot, wantDir string, imported map[string]strin
 			return nil
 		}
 		meta := peekCodexJSONL(path)
-		if meta.nativeID == "" || !sameWorkspace(meta.cwd, wantDir) || meta.turns == 0 {
+		if meta.nativeID == "" || meta.turns == 0 || !filepath.IsAbs(meta.cwd) || (wantDir != "" && !sameWorkspace(meta.cwd, wantDir)) {
+			return nil
+		}
+		if existing := byID[meta.nativeID]; existing != nil && !info.ModTime().After(existing.UpdateTime.AsTime()) {
 			return nil
 		}
 		impName, already := imported["codex:"+meta.nativeID]
-		out = append(out, &nodev1.NativeSession{
+		byID[meta.nativeID] = &nodev1.NativeSession{
 			Agent:           "codex",
 			NativeId:        meta.nativeID,
 			WorkspacePath:   filepath.ToSlash(meta.cwd),
-			Title:           trimTitle(meta.title),
+			Title:           cmp.Or(titles[meta.nativeID], trimTitle(meta.title)),
 			TurnCount:       int32(meta.turns),
 			SizeBytes:       info.Size(),
 			UpdateTime:      timestamppb.New(info.ModTime()),
@@ -477,9 +562,13 @@ func discoverCodexNative(sessionsRoot, wantDir string, imported map[string]strin
 			ImportedSession: impName,
 			ActiveWrite:     now.Sub(info.ModTime()) < activeWriteWindow,
 			FilePath:        filepath.ToSlash(path),
-		})
+		}
 		return nil
 	})
+	out := make([]*nodev1.NativeSession, 0, len(byID))
+	for _, found := range byID {
+		out = append(out, found)
+	}
 	return out
 }
 

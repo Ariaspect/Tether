@@ -4,6 +4,8 @@ package l10n
 
 // zh is the Chinese for the server's English text.
 var zh = map[string]string{
+	"Automatic workspace registration is unavailable":                                     "无法自动注册工作区",
+	"Native Codex session %s not found on this node":                                      "在此节点找不到原生 Codex 会话 %s",
 	"Sign in with ChatGPT using Codex file credential storage on this node":               "请在此节点用 ChatGPT 登录 Codex，并使用文件凭据存储",
 	"Sign in to the original ChatGPT workspace for this Cloud thread":                     "请登录此云端会话所属的 ChatGPT 工作区",
 	"The Codex Cloud message is too large":                                                "Codex Cloud 消息过大",

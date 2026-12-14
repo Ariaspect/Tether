@@ -8,6 +8,7 @@ import type { NativeSession } from "@tether/proto/node/v1/session";
 import { AgentIcon } from "~/components/AgentIcon";
 import { Button } from "~/components/ui/button";
 import { Dialog, DialogDescription, DialogFooter, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "~/components/ui/dialog";
+import { Input } from "~/components/ui/input";
 import { Spinner } from "~/components/ui/spinner";
 import { formatBytes } from "~/lib/format";
 import { cn } from "~/lib/utils";
@@ -31,14 +32,12 @@ export function ImportNativeDialog({
   onOpenChange,
   nodeId,
   workspaceName,
-  workspaceTitle,
   onOpened,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   nodeId: string;
   workspaceName: string;
-  workspaceTitle: string;
   onOpened?: (nodeId: string, sessionName: string) => void;
 }) {
   const navigate = useNavigate();
@@ -51,21 +50,30 @@ export function ImportNativeDialog({
   const [loading, setLoading] = useState(false);
   const [busyId, setBusyId] = useState<string>();
   const [codexCloud, setCodexCloud] = useState(false);
+  const [query, setQuery] = useState("");
   const scanId = useRef(0);
+  const showCloud = codexCloud && Boolean(workspaceName);
+  const needle = query.trim().toLowerCase();
+  const visible = needle
+    ? list.filter((ns) => [ns.title, ns.nativeId, ns.workspacePath].some((value) => value.toLowerCase().includes(needle)))
+    : list;
 
   const scan = useCallback(async () => {
     const id = ++scanId.current;
     setLoading(true);
     const res = await attempt(tr("Couldn't scan native sessions"), () =>
-      nodeApi(nodeId).sessions.discoverNativeSessions({ workspace: workspaceName, codexCloud }),
+      nodeApi(nodeId).sessions.discoverNativeSessions({ workspace: workspaceName, codexCloud: showCloud, allLocalCodex: !showCloud }),
     );
     if (id !== scanId.current) return;
     setLoading(false);
     if (res) setList(res.sessions);
-  }, [nodeId, workspaceName, codexCloud]);
+  }, [nodeId, workspaceName, showCloud]);
 
   useEffect(() => {
-    if (open) void scan();
+    if (open) {
+      setList([]);
+      void scan();
+    }
     return () => { scanId.current += 1; };
   }, [open, scan]);
 
@@ -78,6 +86,7 @@ export function ImportNativeDialog({
         agent: ns.agent,
         nativeId: ns.nativeId,
         codexCloud: ns.codexCloud,
+        autoWorkspace: ns.agent === "codex" && !ns.codexCloud,
         refresh,
       }),
     );
@@ -102,24 +111,31 @@ export function ImportNativeDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <TerminalSquareIcon className="size-4 text-clay" />{tr("Find existing sessions")}</DialogTitle>
-          <DialogDescription>{codexCloud
+          <DialogDescription>{showCloud
             ? tr("Browse Cloud threads from the ChatGPT account signed in on this node. Follow-ups run in the original Cloud environment.")
-            : trx("Scans workspace \"{0}\" for native sessions: Claude Code and Codex local records are read only; ACP agents such as OpenCode and Antigravity list their own. Imported sessions can be continued directly.", workspaceTitle)}</DialogDescription>
+            : tr("Find Codex sessions across this node. Importing one registers its original workspace if needed.")}</DialogDescription>
         </DialogHeader>
         <DialogPanel className="flex flex-col gap-3">
-          <div className="flex gap-2">
+          {workspaceName && <div className="flex gap-2">
             {[false, true].map((cloud) => (
               <Button key={String(cloud)} size="xs" variant={codexCloud === cloud ? "default" : "outline"} aria-pressed={codexCloud === cloud} disabled={busyId !== undefined} onClick={() => {
                 if (cloud === codexCloud) return;
                 scanId.current += 1;
                 setList([]);
                 setLoading(true);
+                setQuery("");
                 setCodexCloud(cloud);
               }}>{cloud ? tr("Codex Cloud") : tr("Local CLI sessions")}</Button>
             ))}
-          </div>
+          </div>}
+          <Input
+            aria-label={tr("Search by title, session ID, or path")}
+            placeholder={tr("Search by title, session ID, or path")}
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+          />
           <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>{codexCloud ? trx("Found {0} Cloud threads", list.length) : trx("Found {0} native local sessions", list.length)}</span>
+            <span>{showCloud ? trx("Found {0} Cloud threads", visible.length) : trx("Found {0} native local sessions", visible.length)}</span>
             <Button variant="ghost" size="xs" disabled={loading} onClick={() => void scan()}>
               <RefreshCwIcon className={cn("size-3.5", loading && "animate-spin")} />{tr("Scan again")}</Button>
           </div>
@@ -127,11 +143,11 @@ export function ImportNativeDialog({
             <div className="flex h-36 items-center justify-center">
               <Spinner />
             </div>
-          ) : list.length === 0 ? (
-            <div className="rounded-xl border border-border bg-muted/35 px-4 py-8 text-center text-muted-foreground text-xs">{codexCloud ? tr("No Codex Cloud threads found.") : tr("No native agent sessions found in this workspace.")}</div>
+          ) : visible.length === 0 ? (
+            <div className="rounded-xl border border-border bg-muted/35 px-4 py-8 text-center text-muted-foreground text-xs">{needle ? tr("No sessions match your search.") : showCloud ? tr("No Codex Cloud threads found.") : tr("No native agent sessions found.")}</div>
           ) : (
             <ul className="flex max-h-80 flex-col gap-2 overflow-y-auto pe-0.5">
-              {list.map((ns) => {
+              {visible.map((ns) => {
                 const key = `${ns.agent}:${ns.nativeId}`;
                 const busy = busyId === key;
                 const updatedMs = ns.updateTime ? timestampMs(ns.updateTime) : 0;
@@ -154,7 +170,7 @@ export function ImportNativeDialog({
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-muted-foreground tabular-nums">
                           <span>{agents?.find((a) => a.id === ns.agent)?.title ?? ns.agent}</span>
-                          {ns.codexCloud && ns.workspacePath && <span className="truncate">{ns.workspacePath}</span>}
+                          {ns.workspacePath && <span className="truncate" title={ns.workspacePath}>{ns.workspacePath}</span>}
                           {ns.turnCount > 0 && <span>{trx("· {0} turns", ns.turnCount)}</span>}
                           {ns.sizeBytes > 0n && <span>· {formatBytes(Number(ns.sizeBytes))}</span>}
                           {updatedMs > 0 && <span>· {relativeTime(updatedMs)}</span>}

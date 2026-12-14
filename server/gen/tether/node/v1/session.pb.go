@@ -5522,7 +5522,10 @@ type DiscoverNativeSessionsRequest struct {
 	state     protoimpl.MessageState `protogen:"open.v1"`
 	Workspace string                 `protobuf:"bytes,1,opt,name=workspace,proto3" json:"workspace,omitempty"`
 	// List Codex Cloud conversations in the node's signed-in account.
-	CodexCloud    bool `protobuf:"varint,2,opt,name=codex_cloud,json=codexCloud,proto3" json:"codex_cloud,omitempty"`
+	CodexCloud bool `protobuf:"varint,2,opt,name=codex_cloud,json=codexCloud,proto3" json:"codex_cloud,omitempty"`
+	// Include local Codex sessions from every directory on this node. Other
+	// agents still use workspace, which may be omitted for a Codex-only list.
+	AllLocalCodex bool `protobuf:"varint,3,opt,name=all_local_codex,json=allLocalCodex,proto3" json:"all_local_codex,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5567,6 +5570,13 @@ func (x *DiscoverNativeSessionsRequest) GetWorkspace() string {
 func (x *DiscoverNativeSessionsRequest) GetCodexCloud() bool {
 	if x != nil {
 		return x.CodexCloud
+	}
+	return false
+}
+
+func (x *DiscoverNativeSessionsRequest) GetAllLocalCodex() bool {
+	if x != nil {
+		return x.AllLocalCodex
 	}
 	return false
 }
@@ -5621,8 +5631,11 @@ type ImportNativeSessionRequest struct {
 	Agent     string                 `protobuf:"bytes,2,opt,name=agent,proto3" json:"agent,omitempty"`
 	NativeId  string                 `protobuf:"bytes,3,opt,name=native_id,json=nativeId,proto3" json:"native_id,omitempty"`
 	// When true and already imported, re-reads new turns from disk into the idle session.
-	Refresh       bool `protobuf:"varint,4,opt,name=refresh,proto3" json:"refresh,omitempty"`
-	CodexCloud    bool `protobuf:"varint,5,opt,name=codex_cloud,json=codexCloud,proto3" json:"codex_cloud,omitempty"`
+	Refresh    bool `protobuf:"varint,4,opt,name=refresh,proto3" json:"refresh,omitempty"`
+	CodexCloud bool `protobuf:"varint,5,opt,name=codex_cloud,json=codexCloud,proto3" json:"codex_cloud,omitempty"`
+	// For a local Codex session, use its original working directory and register
+	// that workspace on this node if it does not already exist.
+	AutoWorkspace bool `protobuf:"varint,6,opt,name=auto_workspace,json=autoWorkspace,proto3" json:"auto_workspace,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5688,6 +5701,13 @@ func (x *ImportNativeSessionRequest) GetRefresh() bool {
 func (x *ImportNativeSessionRequest) GetCodexCloud() bool {
 	if x != nil {
 		return x.CodexCloud
+	}
+	return false
+}
+
+func (x *ImportNativeSessionRequest) GetAutoWorkspace() bool {
+	if x != nil {
+		return x.AutoWorkspace
 	}
 	return false
 }
@@ -6654,20 +6674,22 @@ const file_tether_node_v1_session_proto_rawDesc = "" +
 	" \x01(\bR\vactiveWrite\x12\x1b\n" +
 	"\tfile_path\x18\v \x01(\tR\bfilePath\x12\x1f\n" +
 	"\vcodex_cloud\x18\f \x01(\bR\n" +
-	"codexCloud\"^\n" +
+	"codexCloud\"\x86\x01\n" +
 	"\x1dDiscoverNativeSessionsRequest\x12\x1c\n" +
 	"\tworkspace\x18\x01 \x01(\tR\tworkspace\x12\x1f\n" +
 	"\vcodex_cloud\x18\x02 \x01(\bR\n" +
-	"codexCloud\"[\n" +
+	"codexCloud\x12&\n" +
+	"\x0fall_local_codex\x18\x03 \x01(\bR\rallLocalCodex\"[\n" +
 	"\x1eDiscoverNativeSessionsResponse\x129\n" +
-	"\bsessions\x18\x01 \x03(\v2\x1d.tether.node.v1.NativeSessionR\bsessions\"\xa8\x01\n" +
+	"\bsessions\x18\x01 \x03(\v2\x1d.tether.node.v1.NativeSessionR\bsessions\"\xcf\x01\n" +
 	"\x1aImportNativeSessionRequest\x12\x1c\n" +
 	"\tworkspace\x18\x01 \x01(\tR\tworkspace\x12\x14\n" +
 	"\x05agent\x18\x02 \x01(\tR\x05agent\x12\x1b\n" +
 	"\tnative_id\x18\x03 \x01(\tR\bnativeId\x12\x18\n" +
 	"\arefresh\x18\x04 \x01(\bR\arefresh\x12\x1f\n" +
 	"\vcodex_cloud\x18\x05 \x01(\bR\n" +
-	"codexCloud\"w\n" +
+	"codexCloud\x12%\n" +
+	"\x0eauto_workspace\x18\x06 \x01(\bR\rautoWorkspace\"w\n" +
 	"\x1bImportNativeSessionResponse\x121\n" +
 	"\asession\x18\x01 \x01(\v2\x17.tether.node.v1.SessionR\asession\x12%\n" +
 	"\x0eimported_items\x18\x02 \x01(\x05R\rimportedItems\"e\n" +

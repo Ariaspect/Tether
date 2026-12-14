@@ -95,6 +95,15 @@ func (w *workspaces) Path(name string) (string, error) {
 	return ws.Path, nil
 }
 
+// EnsureLocalWorkspace registers the working directory of a native session.
+func (w *workspaces) EnsureLocalWorkspace(dir string) (string, error) {
+	ws, err := w.create(dir, "", "local")
+	if err != nil {
+		return "", err
+	}
+	return ws.Name, nil
+}
+
 // Location is where the workspace is: its target ("" for this node) and its
 // directory there.
 func (w *workspaces) Location(name string) (targetID, dir string, err error) {

@@ -783,6 +783,9 @@ message DiscoverNativeSessionsRequest {
   string workspace = 1;
   // List Codex Cloud conversations in the node's signed-in account.
   bool codex_cloud = 2;
+  // Include local Codex sessions from every directory on this node. Other
+  // agents still use workspace, which may be omitted for a Codex-only list.
+  bool all_local_codex = 3;
 }
 
 message DiscoverNativeSessionsResponse {
@@ -796,6 +799,9 @@ message ImportNativeSessionRequest {
   // When true and already imported, re-reads new turns from disk into the idle session.
   bool refresh = 4;
   bool codex_cloud = 5;
+  // For a local Codex session, use its original working directory and register
+  // that workspace on this node if it does not already exist.
+  bool auto_workspace = 6;
 }
 
 message ImportNativeSessionResponse {
