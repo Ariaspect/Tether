@@ -4,14 +4,57 @@ import (
 	"context"
 	"os"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"google.golang.org/protobuf/proto"
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/node/driver"
 )
 
-const codexLocalSyncInterval = 2 * time.Second
+const (
+	codexLocalFallbackInterval = 2 * time.Second
+	// Let adjacent notifications share one read after the rollout is flushed.
+	codexLocalEventDelay = 200 * time.Millisecond
+)
+
+type codexLocalObserver struct {
+	cancel  context.CancelFunc
+	live    atomic.Bool
+	updates chan struct{}
+}
+
+func startCodexLocalObserver(watcher driver.LocalThreadWatcher, handle string) *codexLocalObserver {
+	ctx, cancel := context.WithCancel(context.Background())
+	o := &codexLocalObserver{cancel: cancel, updates: make(chan struct{}, 1)}
+	go func() {
+		for ctx.Err() == nil {
+			_ = watcher.WatchLocalThread(ctx, handle, func() {
+				o.live.Store(true)
+				o.notify()
+			}, o.notify)
+			if o.live.Swap(false) {
+				o.notify()
+			}
+			retry := time.NewTimer(5 * time.Second)
+			select {
+			case <-ctx.Done():
+				retry.Stop()
+				return
+			case <-retry.C:
+			}
+		}
+	}()
+	return o
+}
+
+func (o *codexLocalObserver) notify() {
+	select {
+	case o.updates <- struct{}{}:
+	default:
+	}
+}
 
 // Existing imports predate the rollout field. An imported Codex user item
 // identifies them without enabling monitoring for Tether-created sessions.

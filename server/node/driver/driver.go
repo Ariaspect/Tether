@@ -244,6 +244,12 @@ type CloudConnection interface {
 	SendCloud(Input) (turnID string, err error)
 }
 
+// LocalThreadWatcher subscribes to a thread in an already running app server.
+// It does not start a user turn or answer prompts on the thread.
+type LocalThreadWatcher interface {
+	WatchLocalThread(ctx context.Context, handle string, attached, changed func()) error
+}
+
 type CloudConversation struct {
 	ID, Handle, Title, Repository, Model string
 	Updated                              time.Time

@@ -120,6 +120,7 @@ type Session struct {
 func newSession(m *Manager, data *nodev1.Session, handle, pendingContext string, tasks []*nodev1.Task) *Session {
 	// A Claude bridge belongs to the old process and cannot survive a node restart.
 	data.ClaudeRemoteControl = nil
+	data.LocalCodexLive = false
 	s := &Session{
 		mgr:            m,
 		id:             idOf(data.Name),
@@ -270,22 +271,61 @@ func (s *Session) lastUnclosedTurn() string {
 
 func (s *Session) run() {
 	defer close(s.stopped)
+	var codexObserver *codexLocalObserver
 	var codexPoll *time.Ticker
+	var codexSync *time.Timer
 	defer func() {
+		if codexObserver != nil {
+			codexObserver.cancel()
+		}
 		if codexPoll != nil {
 			codexPoll.Stop()
 		}
+		if codexSync != nil {
+			codexSync.Stop()
+		}
 	}()
+	scheduleCodexSync := func() {
+		if codexSync == nil {
+			codexSync = time.NewTimer(codexLocalEventDelay)
+		}
+	}
 	for {
-		var nativeChanged <-chan time.Time
-		if s.data.LocalCodexRollout != "" && s.data.ArchiveTime == nil {
-			if codexPoll == nil {
-				codexPoll = time.NewTicker(codexLocalSyncInterval)
+		var nativeUpdates <-chan struct{}
+		var nativeFallback, nativeSync <-chan time.Time
+		watchCodex := s.data.LocalCodexRollout != "" && s.data.ArchiveTime == nil
+		if watchCodex && codexObserver == nil {
+			if watcher, ok := s.mgr.driver(s.data.Agent).(driver.LocalThreadWatcher); ok {
+				codexObserver = startCodexLocalObserver(watcher, s.handle)
 			}
-			nativeChanged = codexPoll.C
+		} else if !watchCodex && codexObserver != nil {
+			codexObserver.cancel()
+			codexObserver = nil
+		}
+		live := codexObserver != nil && codexObserver.live.Load()
+		if s.data.LocalCodexLive != live {
+			s.data.LocalCodexLive = live
+			s.publish()
+		}
+		if codexObserver != nil {
+			nativeUpdates = codexObserver.updates
+		}
+		if watchCodex && !live {
+			if codexPoll == nil {
+				codexPoll = time.NewTicker(codexLocalFallbackInterval)
+			}
+			nativeFallback = codexPoll.C
 		} else if codexPoll != nil {
 			codexPoll.Stop()
 			codexPoll = nil
+		}
+		if codexSync != nil {
+			if watchCodex {
+				nativeSync = codexSync.C
+			} else {
+				codexSync.Stop()
+				codexSync = nil
+			}
 		}
 		var events <-chan driver.Event
 		if s.conn != nil {
@@ -305,7 +345,12 @@ func (s *Session) run() {
 			agentIdled = s.agentIdle.C
 		}
 		select {
-		case <-nativeChanged:
+		case <-nativeUpdates:
+			scheduleCodexSync()
+		case <-nativeSync:
+			codexSync = nil
+			s.pollCodexRollout()
+		case <-nativeFallback:
 			s.pollCodexRollout()
 		case c := <-s.cmds:
 			s.flushStreamed()
@@ -328,6 +373,9 @@ func (s *Session) run() {
 				s.flushStreamed()
 			}
 			s.apply(ev)
+			if _, ended := ev.(driver.TurnEnded); ended && watchCodex {
+				scheduleCodexSync()
+			}
 		case <-due:
 			s.flushStreamed()
 		case <-idle:

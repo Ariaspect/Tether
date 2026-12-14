@@ -139,6 +139,8 @@ message Session {
   bool codex_cloud_waiting = 38;
   // The original rollout of an imported Codex session on this node.
   string local_codex_rollout = 39;
+  // True while Tether receives updates directly from the local Codex App Server.
+  bool local_codex_live = 40;
 }
 
 message ClaudeRemoteControl {

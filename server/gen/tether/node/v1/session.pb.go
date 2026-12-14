@@ -412,8 +412,10 @@ type Session struct {
 	CodexCloudWaiting   bool                 `protobuf:"varint,38,opt,name=codex_cloud_waiting,json=codexCloudWaiting,proto3" json:"codex_cloud_waiting,omitempty"`
 	// The original rollout of an imported Codex session on this node.
 	LocalCodexRollout string `protobuf:"bytes,39,opt,name=local_codex_rollout,json=localCodexRollout,proto3" json:"local_codex_rollout,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	// True while Tether receives updates directly from the local Codex App Server.
+	LocalCodexLive bool `protobuf:"varint,40,opt,name=local_codex_live,json=localCodexLive,proto3" json:"local_codex_live,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *Session) Reset() {
@@ -710,6 +712,13 @@ func (x *Session) GetLocalCodexRollout() string {
 		return x.LocalCodexRollout
 	}
 	return ""
+}
+
+func (x *Session) GetLocalCodexLive() bool {
+	if x != nil {
+		return x.LocalCodexLive
+	}
+	return false
 }
 
 type ClaudeRemoteControl struct {
@@ -6240,7 +6249,7 @@ var File_tether_node_v1_session_proto protoreflect.FileDescriptor
 
 const file_tether_node_v1_session_proto_rawDesc = "" +
 	"\n" +
-	"\x1ctether/node/v1/session.proto\x12\x0etether.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1atether/node/v1/agent.proto\x1a\x19tether/node/v1/item.proto\"\xc7\r\n" +
+	"\x1ctether/node/v1/session.proto\x12\x0etether.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1atether/node/v1/agent.proto\x1a\x19tether/node/v1/item.proto\"\xf1\r\n" +
 	"\aSession\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1c\n" +
 	"\tworkspace\x18\x02 \x01(\tR\tworkspace\x12\x14\n" +
@@ -6286,7 +6295,8 @@ const file_tether_node_v1_session_proto_rawDesc = "" +
 	"\x15claude_remote_control\x18$ \x01(\v2#.tether.node.v1.ClaudeRemoteControlR\x13claudeRemoteControl\x12*\n" +
 	"\x11codex_cloud_error\x18% \x01(\tR\x0fcodexCloudError\x12.\n" +
 	"\x13codex_cloud_waiting\x18& \x01(\bR\x11codexCloudWaiting\x12.\n" +
-	"\x13local_codex_rollout\x18' \x01(\tR\x11localCodexRollout\x1a:\n" +
+	"\x13local_codex_rollout\x18' \x01(\tR\x11localCodexRollout\x12(\n" +
+	"\x10local_codex_live\x18( \x01(\bR\x0elocalCodexLive\x1a:\n" +
 	"\fOptionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x80\x01\n" +
