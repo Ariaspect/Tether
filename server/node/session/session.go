@@ -114,6 +114,8 @@ type Session struct {
 // newSession makes the session of a stored conversation. It sleeps: its
 // timeline stays in the store until something asks for it.
 func newSession(m *Manager, data *nodev1.Session, handle, pendingContext string, tasks []*nodev1.Task) *Session {
+	// A Claude bridge belongs to the old process and cannot survive a node restart.
+	data.ClaudeRemoteControl = nil
 	s := &Session{
 		mgr:            m,
 		id:             idOf(data.Name),
@@ -181,6 +183,13 @@ func (s *Session) recover() error {
 		s.mgr.persistSession(s.id, s.data, s.handle)
 	}
 	running := s.data.State == nodev1.SessionState_SESSION_STATE_RUNNING
+	if s.data.CodexCloudThreadId != "" {
+		if running || s.data.CodexCloudWaiting {
+			s.data.CodexCloudWaiting = false
+			s.setState(nodev1.SessionState_SESSION_STATE_IDLE, "")
+		}
+		return nil
+	}
 	if !running && !s.data.Attention {
 		return nil
 	}
@@ -271,7 +280,7 @@ func (s *Session) run() {
 		if s.index != nil && s.conn == nil {
 			idle = s.idle.C
 		}
-		if s.conn != nil {
+		if s.conn != nil && s.data.CodexCloudThreadId == "" && !s.data.ClaudeRemoteControl.GetEnabled() && !s.data.ClaudeRemoteControl.GetPending() {
 			agentIdled = s.agentIdle.C
 		}
 		select {
@@ -428,6 +437,11 @@ func (s *Session) pendingQuestionSummariesLocked() []*nodev1.PendingQuestionSumm
 func (s *Session) View(ctx context.Context, lastTurns int) (*nodev1.GetSessionViewResponse, error) {
 	var view *nodev1.GetSessionViewResponse
 	err := s.do(ctx, func() error {
+		if s.data.CodexCloudThreadId != "" && s.conn == nil && s.data.ArchiveTime == nil {
+			if err := s.startConn(ctx); err != nil {
+				s.data.CodexCloudError = err.Error()
+			}
+		}
 		view = &nodev1.GetSessionViewResponse{
 			Session:  proto.Clone(s.data).(*nodev1.Session),
 			Commands: cloneCommands(s.commands),
@@ -685,6 +699,12 @@ func (s *Session) DeleteQueued(ctx context.Context, id string) (*nodev1.Session,
 // 1. Native driver steering (Codex turn/steer, Claude priority="now") when supported.
 // 2. Strict turnID-validated interrupt-and-resend fallback for drivers without native steering.
 func (s *Session) steerLocked(text string, resolved []driver.Attachment) error {
+	if s.data.CodexCloudThreadId != "" {
+		if steerer, ok := s.conn.(driver.Steerer); ok {
+			return steerer.Steer(driver.Input{Text: text, Attachments: resolved})
+		}
+		return driver.ErrSteerQueue
+	}
 	var (
 		pinBlock    string
 		pinnedItems []*nodev1.PinnedKnowledge
@@ -756,6 +776,9 @@ func protoAttachments(resolved []driver.Attachment) []*nodev1.Attachment {
 }
 
 func (s *Session) beginTurnLocked(ctx context.Context, text string, resolved []driver.Attachment, callbacks []*nodev1.WatchCallback, skipMentionRewrite bool) error {
+	if s.data.CodexCloudThreadId != "" {
+		return s.sendCloud(ctx, driver.Input{Text: text, Attachments: resolved})
+	}
 	var (
 		pinBlock    string
 		pinnedItems []*nodev1.PinnedKnowledge
@@ -949,6 +972,17 @@ func (s *Session) readTurnResult(ctx context.Context, turnSeq int64) (discussion
 }
 
 func (s *Session) startConn(ctx context.Context) error {
+	if s.data.CodexCloudThreadId != "" {
+		connector, err := s.mgr.cloudConnector()
+		if err != nil {
+			return err
+		}
+		conn, err := connector.ConnectCloud(s.handle)
+		if err == nil {
+			s.conn = conn
+		}
+		return err
+	}
 	if s.data.Agent == DiscussionAgentID {
 		var existing []*nodev1.DiscussionEntry
 		for _, it := range s.items {
@@ -1028,6 +1062,7 @@ func (s *Session) closeConn() {
 	for range s.conn.Events() {
 	}
 	s.conn = nil
+	s.data.ClaudeRemoteControl = nil
 	s.endTasks()
 }
 
@@ -1142,6 +1177,9 @@ const replyTimeout = 15 * time.Second
 // flowing meanwhile. Pinning and archiving are the node's alone and leave
 // the conversation's update time.
 func (s *Session) Update(ctx context.Context, req *nodev1.UpdateSessionRequest) (*nodev1.Session, error) {
+	if s.data.CodexCloudThreadId != "" {
+		return s.updateCloud(ctx, req)
+	}
 	var nextPins []string
 	if req.KnowledgePins != nil {
 		nextPins = dedupPinNames(req.KnowledgePins.Names)
@@ -1240,6 +1278,11 @@ func (s *Session) Update(ctx context.Context, req *nodev1.UpdateSessionRequest) 
 		// Applied again on top of what the agent reported while it applied,
 		// which may already be the new model.
 		next = withChanges(s.data, agent, from, req)
+		if req.Archived != nil && *req.Archived && (s.data.ClaudeRemoteControl.GetEnabled() || s.data.ClaudeRemoteControl.GetPending()) && s.conn != nil {
+			if err := s.conn.(driver.ClaudeRemoteController).SetRemoteControl(false, ""); err != nil {
+				return err
+			}
+		}
 		s.data.Title, s.data.Model, s.data.Mode = next.Title, next.Model, next.Mode
 		s.data.Plan, s.data.Options = next.Plan, next.Options
 		s.data.Pinned, s.data.ArchiveTime, s.data.KnowledgePins = next.Pinned, next.ArchiveTime, next.KnowledgePins
@@ -1338,6 +1381,18 @@ func (s *Session) flushGenBurst() {
 
 func (s *Session) apply(ev driver.Event) {
 	switch ev := ev.(type) {
+	case driver.ExternalUserMessage:
+		s.recordExternalUser(ev)
+	case driver.ClaudeRemoteControl:
+		s.data.ClaudeRemoteControl = ev.State
+		s.changed()
+	case driver.CloudHistory:
+		s.syncCloud(ev)
+	case driver.CloudStatus:
+		if s.data.CodexCloudError != ev.Error {
+			s.data.CodexCloudError = ev.Error
+			s.publish()
+		}
 	case driver.Upsert:
 		if ev.Item.ParentToolId == "" {
 			switch {
@@ -1550,26 +1605,8 @@ func (s *Session) turnEnded(err error, usage driver.Usage, unconsumedSteers []st
 	}
 
 	// Priority 2: auto-drain server-side queue after a clean COMPLETED turn.
-	if end.Outcome == nodev1.TurnOutcome_TURN_OUTCOME_COMPLETED && len(s.data.QueuedMessages) > 0 {
-		q := s.data.QueuedMessages[0]
-		s.data.QueuedMessages = s.data.QueuedMessages[1:]
-		s.publish()
-		var attIDs []string
-		for _, a := range q.Attachments {
-			attIDs = append(attIDs, a.Id)
-		}
-		resolved, rerr := s.mgr.resolveAttachments(attIDs)
-		if rerr != nil {
-			s.data.QueuedMessages = append([]*nodev1.QueuedMessage{q}, s.data.QueuedMessages...)
-			s.publish()
-			slog.Warn("resolve queued attachments", "session", s.id, "err", rerr)
-		} else if serr := s.beginTurnLocked(context.Background(), q.Text, resolved, nil, false); serr != nil {
-			s.data.QueuedMessages = append([]*nodev1.QueuedMessage{q}, s.data.QueuedMessages...)
-			s.publish()
-			slog.Warn("send queued message", "session", s.id, "err", serr)
-		} else {
-			return
-		}
+	if end.Outcome == nodev1.TurnOutcome_TURN_OUTCOME_COMPLETED && s.drainQueued() {
+		return
 	}
 
 	if s.mgr.watches != nil {
@@ -1578,6 +1615,30 @@ func (s *Session) turnEnded(err error, usage driver.Usage, unconsumedSteers []st
 	if s.data.Agent == DiscussionAgentID && s.conn != nil {
 		s.closeConn()
 	}
+}
+
+func (s *Session) drainQueued() bool {
+	if len(s.data.QueuedMessages) == 0 {
+		return false
+	}
+	q := s.data.QueuedMessages[0]
+	s.data.QueuedMessages = s.data.QueuedMessages[1:]
+	s.publish()
+	var attIDs []string
+	for _, a := range q.Attachments {
+		attIDs = append(attIDs, a.Id)
+	}
+	resolved, err := s.mgr.resolveAttachments(attIDs)
+	if err == nil {
+		err = s.beginTurnLocked(context.Background(), q.Text, resolved, nil, false)
+	}
+	if err == nil {
+		return true
+	}
+	s.data.QueuedMessages = append([]*nodev1.QueuedMessage{q}, s.data.QueuedMessages...)
+	s.publish()
+	slog.Warn("send queued message", "session", s.id, "err", err)
+	return false
 }
 
 // connExited handles the agent process ending. It is started again on the
@@ -1594,6 +1655,10 @@ func (s *Session) taskRunning() bool {
 func (s *Session) connExited() {
 	err := s.conn.Err()
 	s.conn = nil
+	if s.data.ClaudeRemoteControl != nil {
+		s.data.ClaudeRemoteControl = nil
+		s.changed()
+	}
 	s.endTasks()
 	if s.data.State != nodev1.SessionState_SESSION_STATE_RUNNING {
 		if err != nil {
@@ -1797,13 +1862,15 @@ func (s *Session) upsert(it *nodev1.Item) {
 		it.Turn, it.CreateTime = s.items[i].Turn, s.items[i].CreateTime
 		s.items[i] = it
 	} else {
-		turn := s.turn
-		if it.ParentToolId != "" {
-			if pi, ok := s.index[it.ParentToolId]; ok && s.items[pi].Turn != "" {
-				turn = s.items[pi].Turn
+		if s.data.CodexCloudThreadId == "" || it.Turn == "" {
+			turn := s.turn
+			if it.ParentToolId != "" {
+				if pi, ok := s.index[it.ParentToolId]; ok && s.items[pi].Turn != "" {
+					turn = s.items[pi].Turn
+				}
 			}
+			it.Turn, it.CreateTime = turn, timestamppb.New(s.mgr.now())
 		}
-		it.Turn, it.CreateTime = turn, timestamppb.New(s.mgr.now())
 		i = len(s.items)
 		s.index[it.Id] = i
 		s.items = append(s.items, it)

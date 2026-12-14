@@ -356,10 +356,10 @@ export function NewSession({
         {!embedded && (ready || (node && workspace)) && (
           <div className="flex shrink-0 items-center gap-1">
             {ready && (
-              <Hint label={tr("Scan (read-only) and import native CLI sessions under ~/.claude and ~/.codex")} side="bottom">
-                <Button variant="ghost" size="chip" className="text-muted-foreground hover:text-foreground" onClick={() => setImporting(true)}>
+              <Hint label={tr("Find existing sessions")} side="bottom">
+                <Button variant="ghost" size="chip" aria-label={tr("Find existing sessions")} className="text-muted-foreground hover:text-foreground" onClick={() => setImporting(true)}>
                   <DownloadIcon />
-                  <span className="hidden sm:inline">{tr("Import local sessions")}</span>
+                  <span className="hidden sm:inline">{tr("Find existing sessions")}</span>
                 </Button>
               </Hint>
             )}

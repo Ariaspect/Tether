@@ -9,6 +9,7 @@ import {
   ChevronDownIcon,
   Columns2Icon,
   CornerUpLeftIcon,
+  RadioIcon,
   GitBranchIcon,
   GitForkIcon,
   SearchIcon,
@@ -57,6 +58,9 @@ import { useLayout, usePaneViewOf } from "~/state/panes";
 import { sessionKeysInTree, splitSession, useSplitSession } from "~/state/split";
 import { sessionIdOf, useAppStore, type NodeData } from "~/state/store";
 import { tr, trx } from "~/lib/i18n";
+import { nodeApi } from "~/rpc/client";
+import { putSession } from "~/state/sync";
+import { attempt } from "~/state/toast";
 
 const crumbChip =
   "inline-flex shrink-0 items-center gap-1 rounded-full border border-border/80 bg-card/80 px-2 py-0.5 text-[11px] text-muted-foreground";
@@ -71,6 +75,7 @@ export function ChatHeader(props: {
   onSearch: () => void;
 }) {
   const { nodeId, node, session, workspace, scope, onHandoff, onSearch } = props;
+  const cloud = !!session.codexCloudThreadId;
   const pane = useSplitPane();
   const status = useSessionStatus(nodeId, session);
   const elapsed = useTurnElapsed(session.turnStartTime, node.node.state === NodeState.ONLINE && status === "working");
@@ -131,7 +136,7 @@ export function ChatHeader(props: {
               {workspace.title}
             </Link>
           </Hint>
-          <RemoteHostChip workspace={workspace} className="ms-1 self-center" />
+          {!cloud && <RemoteHostChip workspace={workspace} className="ms-1 self-center" />}
         </li>
         <li className="hidden text-muted-foreground/45 @lg/header:block" aria-hidden>
           /
@@ -188,15 +193,15 @@ export function ChatHeader(props: {
             className={status === "working" && elapsed ? "tabular-nums" : undefined}
           />
         )}
-        <div className={cn("contents", pane.isMulti && "hidden @md/header:contents")}>
+        {!cloud && <div className={cn("contents", pane.isMulti && "hidden @md/header:contents")}>
           <GitChangesChip scope={scope} nodeId={nodeId} workspace={session.workspace} worktree={session.worktreePath} />
           <PaneMenu scope={scope} />
-        </div>
-        <div className={cn("contents", pane.isMulti && "hidden @lg/header:contents")}>
+        </div>}
+        {!cloud && <div className={cn("contents", pane.isMulti && "hidden @lg/header:contents")}>
           {!remoteHost(workspace) && <OpenInButton nodeId={nodeId} node={node} workspace={workspace} scope={scope} root={session.worktreePath || workspace.path} />}
           {!isMobile && <IdeButton nodeId={nodeId} workspace={session.workspace} session={session.name} />}
-        </div>
-        {showHeaderToggle && <PaneAreaToggle scope={scope} nodeId={nodeId} session={session} expanded={areaShown} />}
+        </div>}
+        {!cloud && showHeaderToggle && <PaneAreaToggle scope={scope} nodeId={nodeId} session={session} expanded={areaShown} />}
         <SplitPaneMenu />
       </div>
     </header>
@@ -235,6 +240,16 @@ function TitleMenu(props: {
     },
     onHandoff,
   }).filter((a) => a.id !== "split-open");
+  const remote = session.claudeRemoteControl;
+  const [changingRemote, setChangingRemote] = useState(false);
+  const toggleRemote = async () => {
+    setChangingRemote(true);
+    const result = await attempt(tr("Couldn't change Claude Remote Control"), () =>
+      nodeApi(nodeId).sessions.setClaudeRemoteControl({ session: session.name, enabled: !remote?.enabled }),
+    );
+    setChangingRemote(false);
+    if (result?.session) putSession(nodeId, result.session);
+  };
 
   const rename = (title: string) => {
     renamePicked.current = false;
@@ -282,6 +297,11 @@ function TitleMenu(props: {
           <SearchIcon />{tr("Search in session")}<MenuShortcut>{keysLabel(keysOf("session.search"))}</MenuShortcut>
         </MenuItem>
         {!pane.singleOnly && <SplitMenu />}
+        {session.agent === "claude" && !session.archiveTime && !session.readOnly && (
+          <MenuItem disabled={changingRemote || remote?.pending} onClick={() => void toggleRemote()}>
+            <RadioIcon />{remote?.enabled ? tr("Turn off Claude Remote Control") : tr("Turn on Claude Remote Control")}
+          </MenuItem>
+        )}
         <MenuSeparator />
         <SessionActionItems actions={actions} />
       </MenuPopup>

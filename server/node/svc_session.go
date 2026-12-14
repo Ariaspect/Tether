@@ -138,11 +138,24 @@ func (s sessionService) DeleteQueuedMessage(ctx context.Context, req *nodev1.Del
 }
 
 func (s sessionService) DiscoverNativeSessions(ctx context.Context, req *nodev1.DiscoverNativeSessionsRequest) (*nodev1.DiscoverNativeSessionsResponse, error) {
+	if req.CodexCloud {
+		list, err := s.n.sessions.DiscoverCloud(ctx, req.Workspace)
+		return &nodev1.DiscoverNativeSessionsResponse{Sessions: list}, err
+	}
 	list, err := s.n.sessions.DiscoverNative(ctx, req.Workspace)
 	if err != nil {
 		return nil, err
 	}
 	return &nodev1.DiscoverNativeSessionsResponse{Sessions: list}, nil
+}
+
+func (s sessionService) SetClaudeRemoteControl(ctx context.Context, req *nodev1.SetClaudeRemoteControlRequest) (*nodev1.SetClaudeRemoteControlResponse, error) {
+	sess, err := s.n.sessions.Get(req.Session)
+	if err != nil {
+		return nil, err
+	}
+	updated, err := sess.SetClaudeRemoteControl(ctx, req.Enabled)
+	return &nodev1.SetClaudeRemoteControlResponse{Session: updated}, err
 }
 
 func (s sessionService) ImportNativeSession(ctx context.Context, req *nodev1.ImportNativeSessionRequest) (*nodev1.ImportNativeSessionResponse, error) {

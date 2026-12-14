@@ -127,7 +127,12 @@ When building web apps on a remote host, you do not need to set up manual SSH po
 
 - **Fork**: Want to test a different approach from an earlier point without losing your current thread? Hover a historical reply and click the fork icon (branching a new Session from Turn N). The original Session stays intact. The **Side chat** pane also offers **Fork from current context to ask**.
 - **Rewind**: Click **Roll back** beside a historical Turn to discard all subsequent Turns and reset session state (unavailable while a Turn is actively running; use Fork if you want to keep the original history).
-- **Import local session**: Already started a conversation directly in a CLI? Click **Import local sessions** in the **New session** header. The Node scans native sessions in the current Workspace (supporting Claude Code, Codex, and ACP agents such as OpenCode and Antigravity); click **Import and take over** to load its history and continue inside Tether.
+- **Import local session**: Open **Find existing sessions → Local CLI sessions** in the **New session** header. The Node scans the current Workspace for Claude Code, Codex, and supported ACP sessions. Choose **Import and take over** to load a transcript and continue the conversation.
+
+## Shared Codex Cloud and Claude sessions
+
+- For **Codex Cloud**, sign in to Codex with ChatGPT on the Tether node using Codex's file credential storage. Open **Find existing sessions → Codex Cloud**, choose a thread, and select **Connect Cloud thread**. The selected Tether workspace groups the session in the sidebar. Codex runs in the thread's Cloud environment. Send follow-ups from Tether or the Codex app. Handle Cloud approval or input prompts and settings in the Codex app. Archiving the Tether entry disconnects its view. Opening the thread again loads any newer turns.
+- To use **Claude Remote Control**, open a writable Claude Code session's title menu and select **Turn on Claude Remote Control**. **Open in Claude** takes you to the same session and Claude Code continues running on the node. Send messages from either client. Tether keeps this Claude process available during idle time while Remote Control is on. Turning it off, archiving the session, or stopping its process closes the connection. Enable it again after a node restart. Claude Code must be signed in to a Claude account that allows Remote Control.
 
 ---
 

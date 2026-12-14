@@ -28,6 +28,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,6 +40,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -249,7 +251,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
             Text(tr("New session"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
             if (nodeId != null && chosenWorkspace != null) {
                 PillChip(
-                    label = tr("Import local sessions"),
+                    label = tr("Find existing sessions"),
                     onClick = { showImport = true },
                     containerColor = extra.raised,
                     borderColor = extra.ring,
@@ -576,16 +578,24 @@ private fun ImportNativeBottomSheet(
     var list by remember { mutableStateOf<List<NativeSession>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var busyKey by remember { mutableStateOf<String?>(null) }
+    var cloud by remember { mutableStateOf(false) }
+    var scanId by remember { mutableIntStateOf(0) }
 
     fun scan() {
+        val id = ++scanId
+        val fromCloud = cloud
         loading = true
-        attempt(tr("Couldn't scan local CLI sessions")) {
+        attempt(tr("Couldn't scan native sessions")) {
             try {
-                list = hub.node(nodeId).sessions.discoverNativeSessions(
-                    discoverNativeSessionsRequest { workspace = workspaceName },
+                val found = hub.node(nodeId).sessions.discoverNativeSessions(
+                    discoverNativeSessionsRequest {
+                        workspace = workspaceName
+                        codexCloud = fromCloud
+                    },
                 ).getOrThrow().sessionsList
+                if (id == scanId) list = found
             } finally {
-                loading = false
+                if (id == scanId) loading = false
             }
         }
     }
@@ -602,11 +612,28 @@ private fun ImportNativeBottomSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Text(tr("Find and import local CLI sessions"), style = MaterialTheme.typography.titleMedium)
-                    Muted(tr("Scans workspace \"{0}\" for native Claude Code, Codex, OpenCode and other sessions", workspaceTitle))
+                    Text(tr("Find existing sessions"), style = MaterialTheme.typography.titleMedium)
+                    Muted(if (cloud) tr("Browse Cloud threads from the ChatGPT account signed in on this node. Follow-ups run in the original Cloud environment.") else tr("Scans workspace \"{0}\" for native Claude Code, Codex, OpenCode and other sessions", workspaceTitle))
                 }
                 IconButton(onClick = ::scan, enabled = !loading) {
                     Icon(Icons.Filled.Refresh, contentDescription = tr("Scan again"))
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(false, true).forEach { fromCloud ->
+                    FilterChip(
+                        selected = cloud == fromCloud,
+                        enabled = busyKey == null,
+                        label = { Text(if (fromCloud) tr("Codex Cloud") else tr("Local CLI sessions")) },
+                        onClick = {
+                            if (cloud != fromCloud) {
+                                cloud = fromCloud
+                                list = emptyList()
+                                scan()
+                            }
+                        },
+                    )
                 }
             }
 
@@ -615,7 +642,7 @@ private fun ImportNativeBottomSheet(
                     Clawd("walk", unit = ClawdSize.Inline)
                 }
             } else if (list.isEmpty()) {
-                Muted(tr("No native agent sessions found in this workspace."), Modifier.padding(vertical = 24.dp))
+                Muted(if (cloud) tr("No Codex Cloud threads found.") else tr("No native agent sessions found in this workspace."), Modifier.padding(vertical = 24.dp))
             } else {
                 LazyColumn(
                     Modifier.fillMaxWidth().height(360.dp),
@@ -645,8 +672,9 @@ private fun ImportNativeBottomSheet(
                                     add(agentProductName(ns.agent))
                                     if (ns.turnCount > 0) add(tr("{0} turns", ns.turnCount))
                                     if (ns.sizeBytes > 0) add(formatBytes(ns.sizeBytes))
-                                    if (ns.activeWrite) add(tr("Writing"))
-                                    if (ns.alreadyImported) add(tr("Imported"))
+                                    if (ns.codexCloud && ns.workspacePath.isNotBlank()) add(ns.workspacePath)
+                                    if (ns.activeWrite) add(if (ns.codexCloud) tr("Running") else tr("Writing"))
+                                    if (ns.alreadyImported) add(if (ns.codexCloud) tr("Connected") else tr("Imported"))
                                 }.joinToString(" · ")
                                 Muted(meta)
                             }
@@ -662,7 +690,8 @@ private fun ImportNativeBottomSheet(
                                                     workspace = workspaceName
                                                     agent = ns.agent
                                                     nativeId = ns.nativeId
-                                                    refresh = ns.alreadyImported
+                                                    refresh = ns.alreadyImported && !ns.codexCloud
+                                                    codexCloud = ns.codexCloud
                                                 },
                                             ).getOrThrow()
                                             store.putSession(nodeId, res.session)
@@ -673,7 +702,13 @@ private fun ImportNativeBottomSheet(
                                     }
                                 },
                             ) {
-                                Text(if (busy) "…" else if (ns.alreadyImported) tr("Sync") else tr("Import"))
+                                Text(when {
+                                    busy -> "…"
+                                    ns.codexCloud && ns.alreadyImported -> tr("Open")
+                                    ns.codexCloud -> tr("Connect Cloud thread")
+                                    ns.alreadyImported -> tr("Sync")
+                                    else -> tr("Import")
+                                })
                             }
                         }
                     }

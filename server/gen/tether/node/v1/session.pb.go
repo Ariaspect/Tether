@@ -403,9 +403,15 @@ type Session struct {
 	KnowledgePins []string `protobuf:"bytes,33,rep,name=knowledge_pins,json=knowledgePins,proto3" json:"knowledge_pins,omitempty"`
 	// Set while state is SESSION_STATE_FAILED because the agent's account
 	// usage limit was reached. Cleared when the next turn starts.
-	UsageLimit    *UsageLimit `protobuf:"bytes,34,opt,name=usage_limit,json=usageLimit,proto3" json:"usage_limit,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	UsageLimit *UsageLimit `protobuf:"bytes,34,opt,name=usage_limit,json=usageLimit,proto3" json:"usage_limit,omitempty"`
+	// The original Codex Cloud thread. Its files and execution live in Cloud.
+	CodexCloudThreadId string `protobuf:"bytes,35,opt,name=codex_cloud_thread_id,json=codexCloudThreadId,proto3" json:"codex_cloud_thread_id,omitempty"`
+	// State of the connection offered by the running Claude Code process.
+	ClaudeRemoteControl *ClaudeRemoteControl `protobuf:"bytes,36,opt,name=claude_remote_control,json=claudeRemoteControl,proto3" json:"claude_remote_control,omitempty"`
+	CodexCloudError     string               `protobuf:"bytes,37,opt,name=codex_cloud_error,json=codexCloudError,proto3" json:"codex_cloud_error,omitempty"`
+	CodexCloudWaiting   bool                 `protobuf:"varint,38,opt,name=codex_cloud_waiting,json=codexCloudWaiting,proto3" json:"codex_cloud_waiting,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *Session) Reset() {
@@ -669,6 +675,198 @@ func (x *Session) GetUsageLimit() *UsageLimit {
 	return nil
 }
 
+func (x *Session) GetCodexCloudThreadId() string {
+	if x != nil {
+		return x.CodexCloudThreadId
+	}
+	return ""
+}
+
+func (x *Session) GetClaudeRemoteControl() *ClaudeRemoteControl {
+	if x != nil {
+		return x.ClaudeRemoteControl
+	}
+	return nil
+}
+
+func (x *Session) GetCodexCloudError() string {
+	if x != nil {
+		return x.CodexCloudError
+	}
+	return ""
+}
+
+func (x *Session) GetCodexCloudWaiting() bool {
+	if x != nil {
+		return x.CodexCloudWaiting
+	}
+	return false
+}
+
+type ClaudeRemoteControl struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Enabled       bool                   `protobuf:"varint,1,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Pending       bool                   `protobuf:"varint,2,opt,name=pending,proto3" json:"pending,omitempty"`
+	SessionUrl    string                 `protobuf:"bytes,3,opt,name=session_url,json=sessionUrl,proto3" json:"session_url,omitempty"`
+	Error         string                 `protobuf:"bytes,4,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClaudeRemoteControl) Reset() {
+	*x = ClaudeRemoteControl{}
+	mi := &file_tether_node_v1_session_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClaudeRemoteControl) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClaudeRemoteControl) ProtoMessage() {}
+
+func (x *ClaudeRemoteControl) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_session_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClaudeRemoteControl.ProtoReflect.Descriptor instead.
+func (*ClaudeRemoteControl) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ClaudeRemoteControl) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+func (x *ClaudeRemoteControl) GetPending() bool {
+	if x != nil {
+		return x.Pending
+	}
+	return false
+}
+
+func (x *ClaudeRemoteControl) GetSessionUrl() string {
+	if x != nil {
+		return x.SessionUrl
+	}
+	return ""
+}
+
+func (x *ClaudeRemoteControl) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
+type SetClaudeRemoteControlRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Session       string                 `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	Enabled       bool                   `protobuf:"varint,2,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetClaudeRemoteControlRequest) Reset() {
+	*x = SetClaudeRemoteControlRequest{}
+	mi := &file_tether_node_v1_session_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetClaudeRemoteControlRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetClaudeRemoteControlRequest) ProtoMessage() {}
+
+func (x *SetClaudeRemoteControlRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_session_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetClaudeRemoteControlRequest.ProtoReflect.Descriptor instead.
+func (*SetClaudeRemoteControlRequest) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *SetClaudeRemoteControlRequest) GetSession() string {
+	if x != nil {
+		return x.Session
+	}
+	return ""
+}
+
+func (x *SetClaudeRemoteControlRequest) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
+}
+
+type SetClaudeRemoteControlResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Session       *Session               `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetClaudeRemoteControlResponse) Reset() {
+	*x = SetClaudeRemoteControlResponse{}
+	mi := &file_tether_node_v1_session_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetClaudeRemoteControlResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetClaudeRemoteControlResponse) ProtoMessage() {}
+
+func (x *SetClaudeRemoteControlResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_session_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetClaudeRemoteControlResponse.ProtoReflect.Descriptor instead.
+func (*SetClaudeRemoteControlResponse) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *SetClaudeRemoteControlResponse) GetSession() *Session {
+	if x != nil {
+		return x.Session
+	}
+	return nil
+}
+
 // UsageLimit tells that a turn failed on the agent account's usage limit.
 type UsageLimit struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -680,7 +878,7 @@ type UsageLimit struct {
 
 func (x *UsageLimit) Reset() {
 	*x = UsageLimit{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[1]
+	mi := &file_tether_node_v1_session_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -692,7 +890,7 @@ func (x *UsageLimit) String() string {
 func (*UsageLimit) ProtoMessage() {}
 
 func (x *UsageLimit) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[1]
+	mi := &file_tether_node_v1_session_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -705,7 +903,7 @@ func (x *UsageLimit) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UsageLimit.ProtoReflect.Descriptor instead.
 func (*UsageLimit) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{1}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *UsageLimit) GetResetTime() *timestamppb.Timestamp {
@@ -736,7 +934,7 @@ type DiscussionConfig struct {
 
 func (x *DiscussionConfig) Reset() {
 	*x = DiscussionConfig{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[2]
+	mi := &file_tether_node_v1_session_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -748,7 +946,7 @@ func (x *DiscussionConfig) String() string {
 func (*DiscussionConfig) ProtoMessage() {}
 
 func (x *DiscussionConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[2]
+	mi := &file_tether_node_v1_session_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -761,7 +959,7 @@ func (x *DiscussionConfig) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscussionConfig.ProtoReflect.Descriptor instead.
 func (*DiscussionConfig) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{2}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DiscussionConfig) GetPreset() string {
@@ -830,7 +1028,7 @@ type DiscussionMode struct {
 
 func (x *DiscussionMode) Reset() {
 	*x = DiscussionMode{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[3]
+	mi := &file_tether_node_v1_session_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -842,7 +1040,7 @@ func (x *DiscussionMode) String() string {
 func (*DiscussionMode) ProtoMessage() {}
 
 func (x *DiscussionMode) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[3]
+	mi := &file_tether_node_v1_session_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -855,7 +1053,7 @@ func (x *DiscussionMode) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscussionMode.ProtoReflect.Descriptor instead.
 func (*DiscussionMode) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{3}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DiscussionMode) GetId() string {
@@ -923,7 +1121,7 @@ type DiscussionRole struct {
 
 func (x *DiscussionRole) Reset() {
 	*x = DiscussionRole{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[4]
+	mi := &file_tether_node_v1_session_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -935,7 +1133,7 @@ func (x *DiscussionRole) String() string {
 func (*DiscussionRole) ProtoMessage() {}
 
 func (x *DiscussionRole) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[4]
+	mi := &file_tether_node_v1_session_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -948,7 +1146,7 @@ func (x *DiscussionRole) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscussionRole.ProtoReflect.Descriptor instead.
 func (*DiscussionRole) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{4}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *DiscussionRole) GetId() string {
@@ -1011,7 +1209,7 @@ type DiscussionBudget struct {
 
 func (x *DiscussionBudget) Reset() {
 	*x = DiscussionBudget{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[5]
+	mi := &file_tether_node_v1_session_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1023,7 +1221,7 @@ func (x *DiscussionBudget) String() string {
 func (*DiscussionBudget) ProtoMessage() {}
 
 func (x *DiscussionBudget) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[5]
+	mi := &file_tether_node_v1_session_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1036,7 +1234,7 @@ func (x *DiscussionBudget) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscussionBudget.ProtoReflect.Descriptor instead.
 func (*DiscussionBudget) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{5}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *DiscussionBudget) GetMaxRounds() int32 {
@@ -1078,7 +1276,7 @@ type DiscussionModeInfo struct {
 
 func (x *DiscussionModeInfo) Reset() {
 	*x = DiscussionModeInfo{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[6]
+	mi := &file_tether_node_v1_session_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1090,7 +1288,7 @@ func (x *DiscussionModeInfo) String() string {
 func (*DiscussionModeInfo) ProtoMessage() {}
 
 func (x *DiscussionModeInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[6]
+	mi := &file_tether_node_v1_session_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1103,7 +1301,7 @@ func (x *DiscussionModeInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscussionModeInfo.ProtoReflect.Descriptor instead.
 func (*DiscussionModeInfo) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{6}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *DiscussionModeInfo) GetMode() *DiscussionMode {
@@ -1150,7 +1348,7 @@ type ListDiscussionModesRequest struct {
 
 func (x *ListDiscussionModesRequest) Reset() {
 	*x = ListDiscussionModesRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[7]
+	mi := &file_tether_node_v1_session_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1162,7 +1360,7 @@ func (x *ListDiscussionModesRequest) String() string {
 func (*ListDiscussionModesRequest) ProtoMessage() {}
 
 func (x *ListDiscussionModesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[7]
+	mi := &file_tether_node_v1_session_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1175,7 +1373,7 @@ func (x *ListDiscussionModesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDiscussionModesRequest.ProtoReflect.Descriptor instead.
 func (*ListDiscussionModesRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{7}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListDiscussionModesRequest) GetWorkspace() string {
@@ -1194,7 +1392,7 @@ type ListDiscussionModesResponse struct {
 
 func (x *ListDiscussionModesResponse) Reset() {
 	*x = ListDiscussionModesResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[8]
+	mi := &file_tether_node_v1_session_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1206,7 +1404,7 @@ func (x *ListDiscussionModesResponse) String() string {
 func (*ListDiscussionModesResponse) ProtoMessage() {}
 
 func (x *ListDiscussionModesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[8]
+	mi := &file_tether_node_v1_session_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1219,7 +1417,7 @@ func (x *ListDiscussionModesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDiscussionModesResponse.ProtoReflect.Descriptor instead.
 func (*ListDiscussionModesResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{8}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *ListDiscussionModesResponse) GetModes() []*DiscussionModeInfo {
@@ -1240,7 +1438,7 @@ type PreviewDiscussionRequest struct {
 
 func (x *PreviewDiscussionRequest) Reset() {
 	*x = PreviewDiscussionRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[9]
+	mi := &file_tether_node_v1_session_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1252,7 +1450,7 @@ func (x *PreviewDiscussionRequest) String() string {
 func (*PreviewDiscussionRequest) ProtoMessage() {}
 
 func (x *PreviewDiscussionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[9]
+	mi := &file_tether_node_v1_session_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1265,7 +1463,7 @@ func (x *PreviewDiscussionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewDiscussionRequest.ProtoReflect.Descriptor instead.
 func (*PreviewDiscussionRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{9}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *PreviewDiscussionRequest) GetWorkspace() string {
@@ -1291,7 +1489,7 @@ type PreviewDiscussionResponse struct {
 
 func (x *PreviewDiscussionResponse) Reset() {
 	*x = PreviewDiscussionResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[10]
+	mi := &file_tether_node_v1_session_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1303,7 +1501,7 @@ func (x *PreviewDiscussionResponse) String() string {
 func (*PreviewDiscussionResponse) ProtoMessage() {}
 
 func (x *PreviewDiscussionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[10]
+	mi := &file_tether_node_v1_session_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1316,7 +1514,7 @@ func (x *PreviewDiscussionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PreviewDiscussionResponse.ProtoReflect.Descriptor instead.
 func (*PreviewDiscussionResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{10}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *PreviewDiscussionResponse) GetGraph() *DiscussionGraph {
@@ -1343,7 +1541,7 @@ type CreateDiscussionModeRequest struct {
 
 func (x *CreateDiscussionModeRequest) Reset() {
 	*x = CreateDiscussionModeRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[11]
+	mi := &file_tether_node_v1_session_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1355,7 +1553,7 @@ func (x *CreateDiscussionModeRequest) String() string {
 func (*CreateDiscussionModeRequest) ProtoMessage() {}
 
 func (x *CreateDiscussionModeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[11]
+	mi := &file_tether_node_v1_session_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1368,7 +1566,7 @@ func (x *CreateDiscussionModeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDiscussionModeRequest.ProtoReflect.Descriptor instead.
 func (*CreateDiscussionModeRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{11}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *CreateDiscussionModeRequest) GetWorkspace() string {
@@ -1419,7 +1617,7 @@ type CreateDiscussionModeResponse struct {
 
 func (x *CreateDiscussionModeResponse) Reset() {
 	*x = CreateDiscussionModeResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[12]
+	mi := &file_tether_node_v1_session_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1431,7 +1629,7 @@ func (x *CreateDiscussionModeResponse) String() string {
 func (*CreateDiscussionModeResponse) ProtoMessage() {}
 
 func (x *CreateDiscussionModeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[12]
+	mi := &file_tether_node_v1_session_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1444,7 +1642,7 @@ func (x *CreateDiscussionModeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateDiscussionModeResponse.ProtoReflect.Descriptor instead.
 func (*CreateDiscussionModeResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{12}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *CreateDiscussionModeResponse) GetManifestPath() string {
@@ -1478,7 +1676,7 @@ type DeleteDiscussionModeRequest struct {
 
 func (x *DeleteDiscussionModeRequest) Reset() {
 	*x = DeleteDiscussionModeRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[13]
+	mi := &file_tether_node_v1_session_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1490,7 +1688,7 @@ func (x *DeleteDiscussionModeRequest) String() string {
 func (*DeleteDiscussionModeRequest) ProtoMessage() {}
 
 func (x *DeleteDiscussionModeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[13]
+	mi := &file_tether_node_v1_session_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1503,7 +1701,7 @@ func (x *DeleteDiscussionModeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDiscussionModeRequest.ProtoReflect.Descriptor instead.
 func (*DeleteDiscussionModeRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{13}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *DeleteDiscussionModeRequest) GetWorkspace() string {
@@ -1530,7 +1728,7 @@ type DeleteDiscussionModeResponse struct {
 
 func (x *DeleteDiscussionModeResponse) Reset() {
 	*x = DeleteDiscussionModeResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[14]
+	mi := &file_tether_node_v1_session_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1542,7 +1740,7 @@ func (x *DeleteDiscussionModeResponse) String() string {
 func (*DeleteDiscussionModeResponse) ProtoMessage() {}
 
 func (x *DeleteDiscussionModeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[14]
+	mi := &file_tether_node_v1_session_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1555,7 +1753,7 @@ func (x *DeleteDiscussionModeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteDiscussionModeResponse.ProtoReflect.Descriptor instead.
 func (*DeleteDiscussionModeResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{14}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DeleteDiscussionModeResponse) GetPaths() []string {
@@ -1597,7 +1795,7 @@ type DiscussionParticipant struct {
 
 func (x *DiscussionParticipant) Reset() {
 	*x = DiscussionParticipant{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[15]
+	mi := &file_tether_node_v1_session_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1609,7 +1807,7 @@ func (x *DiscussionParticipant) String() string {
 func (*DiscussionParticipant) ProtoMessage() {}
 
 func (x *DiscussionParticipant) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[15]
+	mi := &file_tether_node_v1_session_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1622,7 +1820,7 @@ func (x *DiscussionParticipant) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscussionParticipant.ProtoReflect.Descriptor instead.
 func (*DiscussionParticipant) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{15}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *DiscussionParticipant) GetId() string {
@@ -1722,7 +1920,7 @@ type SessionParent struct {
 
 func (x *SessionParent) Reset() {
 	*x = SessionParent{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[16]
+	mi := &file_tether_node_v1_session_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1734,7 +1932,7 @@ func (x *SessionParent) String() string {
 func (*SessionParent) ProtoMessage() {}
 
 func (x *SessionParent) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[16]
+	mi := &file_tether_node_v1_session_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1747,7 +1945,7 @@ func (x *SessionParent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionParent.ProtoReflect.Descriptor instead.
 func (*SessionParent) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{16}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *SessionParent) GetNodeId() string {
@@ -1791,7 +1989,7 @@ type SessionHandoff struct {
 
 func (x *SessionHandoff) Reset() {
 	*x = SessionHandoff{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[17]
+	mi := &file_tether_node_v1_session_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1803,7 +2001,7 @@ func (x *SessionHandoff) String() string {
 func (*SessionHandoff) ProtoMessage() {}
 
 func (x *SessionHandoff) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[17]
+	mi := &file_tether_node_v1_session_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1816,7 +2014,7 @@ func (x *SessionHandoff) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionHandoff.ProtoReflect.Descriptor instead.
 func (*SessionHandoff) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{17}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *SessionHandoff) GetSourceNodeId() string {
@@ -1929,7 +2127,7 @@ type ContextUsage struct {
 
 func (x *ContextUsage) Reset() {
 	*x = ContextUsage{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[18]
+	mi := &file_tether_node_v1_session_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1941,7 +2139,7 @@ func (x *ContextUsage) String() string {
 func (*ContextUsage) ProtoMessage() {}
 
 func (x *ContextUsage) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[18]
+	mi := &file_tether_node_v1_session_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1954,7 +2152,7 @@ func (x *ContextUsage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextUsage.ProtoReflect.Descriptor instead.
 func (*ContextUsage) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{18}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *ContextUsage) GetUsedTokens() int64 {
@@ -2046,7 +2244,7 @@ type ContextCategory struct {
 
 func (x *ContextCategory) Reset() {
 	*x = ContextCategory{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[19]
+	mi := &file_tether_node_v1_session_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2058,7 +2256,7 @@ func (x *ContextCategory) String() string {
 func (*ContextCategory) ProtoMessage() {}
 
 func (x *ContextCategory) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[19]
+	mi := &file_tether_node_v1_session_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2071,7 +2269,7 @@ func (x *ContextCategory) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextCategory.ProtoReflect.Descriptor instead.
 func (*ContextCategory) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{19}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *ContextCategory) GetId() string {
@@ -2127,7 +2325,7 @@ type ContextFile struct {
 
 func (x *ContextFile) Reset() {
 	*x = ContextFile{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[20]
+	mi := &file_tether_node_v1_session_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2139,7 +2337,7 @@ func (x *ContextFile) String() string {
 func (*ContextFile) ProtoMessage() {}
 
 func (x *ContextFile) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[20]
+	mi := &file_tether_node_v1_session_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2152,7 +2350,7 @@ func (x *ContextFile) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ContextFile.ProtoReflect.Descriptor instead.
 func (*ContextFile) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{20}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *ContextFile) GetPath() string {
@@ -2177,7 +2375,7 @@ type ListSessionsRequest struct {
 
 func (x *ListSessionsRequest) Reset() {
 	*x = ListSessionsRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[21]
+	mi := &file_tether_node_v1_session_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2189,7 +2387,7 @@ func (x *ListSessionsRequest) String() string {
 func (*ListSessionsRequest) ProtoMessage() {}
 
 func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[21]
+	mi := &file_tether_node_v1_session_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2202,7 +2400,7 @@ func (x *ListSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsRequest.ProtoReflect.Descriptor instead.
 func (*ListSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{21}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{24}
 }
 
 type ListSessionsResponse struct {
@@ -2214,7 +2412,7 @@ type ListSessionsResponse struct {
 
 func (x *ListSessionsResponse) Reset() {
 	*x = ListSessionsResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[22]
+	mi := &file_tether_node_v1_session_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2226,7 +2424,7 @@ func (x *ListSessionsResponse) String() string {
 func (*ListSessionsResponse) ProtoMessage() {}
 
 func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[22]
+	mi := &file_tether_node_v1_session_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2239,7 +2437,7 @@ func (x *ListSessionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSessionsResponse.ProtoReflect.Descriptor instead.
 func (*ListSessionsResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{22}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *ListSessionsResponse) GetSessions() []*Session {
@@ -2290,7 +2488,7 @@ type CreateSessionRequest struct {
 
 func (x *CreateSessionRequest) Reset() {
 	*x = CreateSessionRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[23]
+	mi := &file_tether_node_v1_session_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2302,7 +2500,7 @@ func (x *CreateSessionRequest) String() string {
 func (*CreateSessionRequest) ProtoMessage() {}
 
 func (x *CreateSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[23]
+	mi := &file_tether_node_v1_session_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2315,7 +2513,7 @@ func (x *CreateSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSessionRequest.ProtoReflect.Descriptor instead.
 func (*CreateSessionRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{23}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *CreateSessionRequest) GetWorkspace() string {
@@ -2446,7 +2644,7 @@ type CreateSessionResponse struct {
 
 func (x *CreateSessionResponse) Reset() {
 	*x = CreateSessionResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[24]
+	mi := &file_tether_node_v1_session_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2458,7 +2656,7 @@ func (x *CreateSessionResponse) String() string {
 func (*CreateSessionResponse) ProtoMessage() {}
 
 func (x *CreateSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[24]
+	mi := &file_tether_node_v1_session_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2471,7 +2669,7 @@ func (x *CreateSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateSessionResponse.ProtoReflect.Descriptor instead.
 func (*CreateSessionResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{24}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *CreateSessionResponse) GetSession() *Session {
@@ -2494,7 +2692,7 @@ type GetSessionViewRequest struct {
 
 func (x *GetSessionViewRequest) Reset() {
 	*x = GetSessionViewRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[25]
+	mi := &file_tether_node_v1_session_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2506,7 +2704,7 @@ func (x *GetSessionViewRequest) String() string {
 func (*GetSessionViewRequest) ProtoMessage() {}
 
 func (x *GetSessionViewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[25]
+	mi := &file_tether_node_v1_session_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2519,7 +2717,7 @@ func (x *GetSessionViewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionViewRequest.ProtoReflect.Descriptor instead.
 func (*GetSessionViewRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{25}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *GetSessionViewRequest) GetName() string {
@@ -2556,7 +2754,7 @@ type GetSessionViewResponse struct {
 
 func (x *GetSessionViewResponse) Reset() {
 	*x = GetSessionViewResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[26]
+	mi := &file_tether_node_v1_session_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2568,7 +2766,7 @@ func (x *GetSessionViewResponse) String() string {
 func (*GetSessionViewResponse) ProtoMessage() {}
 
 func (x *GetSessionViewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[26]
+	mi := &file_tether_node_v1_session_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2581,7 +2779,7 @@ func (x *GetSessionViewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetSessionViewResponse.ProtoReflect.Descriptor instead.
 func (*GetSessionViewResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{26}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *GetSessionViewResponse) GetSession() *Session {
@@ -2633,7 +2831,7 @@ type FileChangeTotals struct {
 
 func (x *FileChangeTotals) Reset() {
 	*x = FileChangeTotals{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[27]
+	mi := &file_tether_node_v1_session_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2645,7 +2843,7 @@ func (x *FileChangeTotals) String() string {
 func (*FileChangeTotals) ProtoMessage() {}
 
 func (x *FileChangeTotals) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[27]
+	mi := &file_tether_node_v1_session_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2658,7 +2856,7 @@ func (x *FileChangeTotals) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FileChangeTotals.ProtoReflect.Descriptor instead.
 func (*FileChangeTotals) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{27}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *FileChangeTotals) GetPaths() []string {
@@ -2696,7 +2894,7 @@ type SendMessageRequest struct {
 
 func (x *SendMessageRequest) Reset() {
 	*x = SendMessageRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[28]
+	mi := &file_tether_node_v1_session_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2708,7 +2906,7 @@ func (x *SendMessageRequest) String() string {
 func (*SendMessageRequest) ProtoMessage() {}
 
 func (x *SendMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[28]
+	mi := &file_tether_node_v1_session_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2721,7 +2919,7 @@ func (x *SendMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendMessageRequest.ProtoReflect.Descriptor instead.
 func (*SendMessageRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{28}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *SendMessageRequest) GetSession() string {
@@ -2765,7 +2963,7 @@ type QueuedMessage struct {
 
 func (x *QueuedMessage) Reset() {
 	*x = QueuedMessage{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[29]
+	mi := &file_tether_node_v1_session_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2777,7 +2975,7 @@ func (x *QueuedMessage) String() string {
 func (*QueuedMessage) ProtoMessage() {}
 
 func (x *QueuedMessage) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[29]
+	mi := &file_tether_node_v1_session_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2790,7 +2988,7 @@ func (x *QueuedMessage) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueuedMessage.ProtoReflect.Descriptor instead.
 func (*QueuedMessage) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{29}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *QueuedMessage) GetId() string {
@@ -2838,7 +3036,7 @@ type SendMessageResponse struct {
 
 func (x *SendMessageResponse) Reset() {
 	*x = SendMessageResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[30]
+	mi := &file_tether_node_v1_session_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2850,7 +3048,7 @@ func (x *SendMessageResponse) String() string {
 func (*SendMessageResponse) ProtoMessage() {}
 
 func (x *SendMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[30]
+	mi := &file_tether_node_v1_session_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2863,7 +3061,7 @@ func (x *SendMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SendMessageResponse.ProtoReflect.Descriptor instead.
 func (*SendMessageResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{30}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *SendMessageResponse) GetTurnSeq() int64 {
@@ -2882,7 +3080,7 @@ type InterruptRequest struct {
 
 func (x *InterruptRequest) Reset() {
 	*x = InterruptRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[31]
+	mi := &file_tether_node_v1_session_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2894,7 +3092,7 @@ func (x *InterruptRequest) String() string {
 func (*InterruptRequest) ProtoMessage() {}
 
 func (x *InterruptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[31]
+	mi := &file_tether_node_v1_session_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2907,7 +3105,7 @@ func (x *InterruptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InterruptRequest.ProtoReflect.Descriptor instead.
 func (*InterruptRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{31}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *InterruptRequest) GetSession() string {
@@ -2925,7 +3123,7 @@ type InterruptResponse struct {
 
 func (x *InterruptResponse) Reset() {
 	*x = InterruptResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[32]
+	mi := &file_tether_node_v1_session_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2937,7 +3135,7 @@ func (x *InterruptResponse) String() string {
 func (*InterruptResponse) ProtoMessage() {}
 
 func (x *InterruptResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[32]
+	mi := &file_tether_node_v1_session_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2950,7 +3148,7 @@ func (x *InterruptResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InterruptResponse.ProtoReflect.Descriptor instead.
 func (*InterruptResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{32}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{35}
 }
 
 type AnswerPromptRequest struct {
@@ -2970,7 +3168,7 @@ type AnswerPromptRequest struct {
 
 func (x *AnswerPromptRequest) Reset() {
 	*x = AnswerPromptRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[33]
+	mi := &file_tether_node_v1_session_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2982,7 +3180,7 @@ func (x *AnswerPromptRequest) String() string {
 func (*AnswerPromptRequest) ProtoMessage() {}
 
 func (x *AnswerPromptRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[33]
+	mi := &file_tether_node_v1_session_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2995,7 +3193,7 @@ func (x *AnswerPromptRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerPromptRequest.ProtoReflect.Descriptor instead.
 func (*AnswerPromptRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{33}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *AnswerPromptRequest) GetSession() string {
@@ -3043,7 +3241,7 @@ type QuestionAnswer struct {
 
 func (x *QuestionAnswer) Reset() {
 	*x = QuestionAnswer{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[34]
+	mi := &file_tether_node_v1_session_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3055,7 +3253,7 @@ func (x *QuestionAnswer) String() string {
 func (*QuestionAnswer) ProtoMessage() {}
 
 func (x *QuestionAnswer) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[34]
+	mi := &file_tether_node_v1_session_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3068,7 +3266,7 @@ func (x *QuestionAnswer) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QuestionAnswer.ProtoReflect.Descriptor instead.
 func (*QuestionAnswer) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{34}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *QuestionAnswer) GetAnswer() []string {
@@ -3086,7 +3284,7 @@ type AnswerPromptResponse struct {
 
 func (x *AnswerPromptResponse) Reset() {
 	*x = AnswerPromptResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[35]
+	mi := &file_tether_node_v1_session_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3098,7 +3296,7 @@ func (x *AnswerPromptResponse) String() string {
 func (*AnswerPromptResponse) ProtoMessage() {}
 
 func (x *AnswerPromptResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[35]
+	mi := &file_tether_node_v1_session_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3111,7 +3309,7 @@ func (x *AnswerPromptResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AnswerPromptResponse.ProtoReflect.Descriptor instead.
 func (*AnswerPromptResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{35}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{38}
 }
 
 type UpdateSessionRequest struct {
@@ -3134,7 +3332,7 @@ type UpdateSessionRequest struct {
 
 func (x *UpdateSessionRequest) Reset() {
 	*x = UpdateSessionRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[36]
+	mi := &file_tether_node_v1_session_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3146,7 +3344,7 @@ func (x *UpdateSessionRequest) String() string {
 func (*UpdateSessionRequest) ProtoMessage() {}
 
 func (x *UpdateSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[36]
+	mi := &file_tether_node_v1_session_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3159,7 +3357,7 @@ func (x *UpdateSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSessionRequest.ProtoReflect.Descriptor instead.
 func (*UpdateSessionRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{36}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *UpdateSessionRequest) GetName() string {
@@ -3234,7 +3432,7 @@ type KnowledgePins struct {
 
 func (x *KnowledgePins) Reset() {
 	*x = KnowledgePins{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[37]
+	mi := &file_tether_node_v1_session_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3246,7 +3444,7 @@ func (x *KnowledgePins) String() string {
 func (*KnowledgePins) ProtoMessage() {}
 
 func (x *KnowledgePins) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[37]
+	mi := &file_tether_node_v1_session_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3259,7 +3457,7 @@ func (x *KnowledgePins) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use KnowledgePins.ProtoReflect.Descriptor instead.
 func (*KnowledgePins) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{37}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *KnowledgePins) GetNames() []string {
@@ -3278,7 +3476,7 @@ type UpdateSessionResponse struct {
 
 func (x *UpdateSessionResponse) Reset() {
 	*x = UpdateSessionResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[38]
+	mi := &file_tether_node_v1_session_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3290,7 +3488,7 @@ func (x *UpdateSessionResponse) String() string {
 func (*UpdateSessionResponse) ProtoMessage() {}
 
 func (x *UpdateSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[38]
+	mi := &file_tether_node_v1_session_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3303,7 +3501,7 @@ func (x *UpdateSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateSessionResponse.ProtoReflect.Descriptor instead.
 func (*UpdateSessionResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{38}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *UpdateSessionResponse) GetSession() *Session {
@@ -3325,7 +3523,7 @@ type DeleteSessionRequest struct {
 
 func (x *DeleteSessionRequest) Reset() {
 	*x = DeleteSessionRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[39]
+	mi := &file_tether_node_v1_session_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3337,7 +3535,7 @@ func (x *DeleteSessionRequest) String() string {
 func (*DeleteSessionRequest) ProtoMessage() {}
 
 func (x *DeleteSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[39]
+	mi := &file_tether_node_v1_session_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3350,7 +3548,7 @@ func (x *DeleteSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSessionRequest.ProtoReflect.Descriptor instead.
 func (*DeleteSessionRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{39}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *DeleteSessionRequest) GetName() string {
@@ -3375,7 +3573,7 @@ type DeleteSessionResponse struct {
 
 func (x *DeleteSessionResponse) Reset() {
 	*x = DeleteSessionResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[40]
+	mi := &file_tether_node_v1_session_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3387,7 +3585,7 @@ func (x *DeleteSessionResponse) String() string {
 func (*DeleteSessionResponse) ProtoMessage() {}
 
 func (x *DeleteSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[40]
+	mi := &file_tether_node_v1_session_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3400,7 +3598,7 @@ func (x *DeleteSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteSessionResponse.ProtoReflect.Descriptor instead.
 func (*DeleteSessionResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{40}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{43}
 }
 
 // Task is work an agent runs beside its turn: a shell command left running,
@@ -3433,7 +3631,7 @@ type Task struct {
 
 func (x *Task) Reset() {
 	*x = Task{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[41]
+	mi := &file_tether_node_v1_session_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3445,7 +3643,7 @@ func (x *Task) String() string {
 func (*Task) ProtoMessage() {}
 
 func (x *Task) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[41]
+	mi := &file_tether_node_v1_session_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3458,7 +3656,7 @@ func (x *Task) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Task.ProtoReflect.Descriptor instead.
 func (*Task) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{41}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *Task) GetName() string {
@@ -3554,7 +3752,7 @@ type ListTasksRequest struct {
 
 func (x *ListTasksRequest) Reset() {
 	*x = ListTasksRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[42]
+	mi := &file_tether_node_v1_session_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3566,7 +3764,7 @@ func (x *ListTasksRequest) String() string {
 func (*ListTasksRequest) ProtoMessage() {}
 
 func (x *ListTasksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[42]
+	mi := &file_tether_node_v1_session_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3579,7 +3777,7 @@ func (x *ListTasksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTasksRequest.ProtoReflect.Descriptor instead.
 func (*ListTasksRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{42}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *ListTasksRequest) GetSession() string {
@@ -3598,7 +3796,7 @@ type ListTasksResponse struct {
 
 func (x *ListTasksResponse) Reset() {
 	*x = ListTasksResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[43]
+	mi := &file_tether_node_v1_session_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3610,7 +3808,7 @@ func (x *ListTasksResponse) String() string {
 func (*ListTasksResponse) ProtoMessage() {}
 
 func (x *ListTasksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[43]
+	mi := &file_tether_node_v1_session_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3623,7 +3821,7 @@ func (x *ListTasksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListTasksResponse.ProtoReflect.Descriptor instead.
 func (*ListTasksResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{43}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *ListTasksResponse) GetTasks() []*Task {
@@ -3642,7 +3840,7 @@ type StopTaskRequest struct {
 
 func (x *StopTaskRequest) Reset() {
 	*x = StopTaskRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[44]
+	mi := &file_tether_node_v1_session_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3654,7 +3852,7 @@ func (x *StopTaskRequest) String() string {
 func (*StopTaskRequest) ProtoMessage() {}
 
 func (x *StopTaskRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[44]
+	mi := &file_tether_node_v1_session_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3667,7 +3865,7 @@ func (x *StopTaskRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopTaskRequest.ProtoReflect.Descriptor instead.
 func (*StopTaskRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{44}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *StopTaskRequest) GetName() string {
@@ -3685,7 +3883,7 @@ type StopTaskResponse struct {
 
 func (x *StopTaskResponse) Reset() {
 	*x = StopTaskResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[45]
+	mi := &file_tether_node_v1_session_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3697,7 +3895,7 @@ func (x *StopTaskResponse) String() string {
 func (*StopTaskResponse) ProtoMessage() {}
 
 func (x *StopTaskResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[45]
+	mi := &file_tether_node_v1_session_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3710,7 +3908,7 @@ func (x *StopTaskResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopTaskResponse.ProtoReflect.Descriptor instead.
 func (*StopTaskResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{45}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{48}
 }
 
 type GetTaskOutputRequest struct {
@@ -3722,7 +3920,7 @@ type GetTaskOutputRequest struct {
 
 func (x *GetTaskOutputRequest) Reset() {
 	*x = GetTaskOutputRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[46]
+	mi := &file_tether_node_v1_session_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3734,7 +3932,7 @@ func (x *GetTaskOutputRequest) String() string {
 func (*GetTaskOutputRequest) ProtoMessage() {}
 
 func (x *GetTaskOutputRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[46]
+	mi := &file_tether_node_v1_session_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3747,7 +3945,7 @@ func (x *GetTaskOutputRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskOutputRequest.ProtoReflect.Descriptor instead.
 func (*GetTaskOutputRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{46}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *GetTaskOutputRequest) GetName() string {
@@ -3767,7 +3965,7 @@ type GetTaskOutputResponse struct {
 
 func (x *GetTaskOutputResponse) Reset() {
 	*x = GetTaskOutputResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[47]
+	mi := &file_tether_node_v1_session_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3779,7 +3977,7 @@ func (x *GetTaskOutputResponse) String() string {
 func (*GetTaskOutputResponse) ProtoMessage() {}
 
 func (x *GetTaskOutputResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[47]
+	mi := &file_tether_node_v1_session_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3792,7 +3990,7 @@ func (x *GetTaskOutputResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTaskOutputResponse.ProtoReflect.Descriptor instead.
 func (*GetTaskOutputResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{47}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *GetTaskOutputResponse) GetText() string {
@@ -3817,7 +4015,7 @@ type BuildHandoffContextRequest struct {
 
 func (x *BuildHandoffContextRequest) Reset() {
 	*x = BuildHandoffContextRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[48]
+	mi := &file_tether_node_v1_session_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3829,7 +4027,7 @@ func (x *BuildHandoffContextRequest) String() string {
 func (*BuildHandoffContextRequest) ProtoMessage() {}
 
 func (x *BuildHandoffContextRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[48]
+	mi := &file_tether_node_v1_session_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3842,7 +4040,7 @@ func (x *BuildHandoffContextRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildHandoffContextRequest.ProtoReflect.Descriptor instead.
 func (*BuildHandoffContextRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{48}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *BuildHandoffContextRequest) GetSession() string {
@@ -3891,7 +4089,7 @@ type BuildHandoffContextResponse struct {
 
 func (x *BuildHandoffContextResponse) Reset() {
 	*x = BuildHandoffContextResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[49]
+	mi := &file_tether_node_v1_session_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3903,7 +4101,7 @@ func (x *BuildHandoffContextResponse) String() string {
 func (*BuildHandoffContextResponse) ProtoMessage() {}
 
 func (x *BuildHandoffContextResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[49]
+	mi := &file_tether_node_v1_session_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3916,7 +4114,7 @@ func (x *BuildHandoffContextResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use BuildHandoffContextResponse.ProtoReflect.Descriptor instead.
 func (*BuildHandoffContextResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{49}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *BuildHandoffContextResponse) GetContextText() string {
@@ -3955,7 +4153,7 @@ type HandoffSessionRequest struct {
 
 func (x *HandoffSessionRequest) Reset() {
 	*x = HandoffSessionRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[50]
+	mi := &file_tether_node_v1_session_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3967,7 +4165,7 @@ func (x *HandoffSessionRequest) String() string {
 func (*HandoffSessionRequest) ProtoMessage() {}
 
 func (x *HandoffSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[50]
+	mi := &file_tether_node_v1_session_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3980,7 +4178,7 @@ func (x *HandoffSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandoffSessionRequest.ProtoReflect.Descriptor instead.
 func (*HandoffSessionRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{50}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *HandoffSessionRequest) GetSourceSession() string {
@@ -4041,7 +4239,7 @@ type HandoffSessionResponse struct {
 
 func (x *HandoffSessionResponse) Reset() {
 	*x = HandoffSessionResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[51]
+	mi := &file_tether_node_v1_session_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4053,7 +4251,7 @@ func (x *HandoffSessionResponse) String() string {
 func (*HandoffSessionResponse) ProtoMessage() {}
 
 func (x *HandoffSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[51]
+	mi := &file_tether_node_v1_session_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4066,7 +4264,7 @@ func (x *HandoffSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HandoffSessionResponse.ProtoReflect.Descriptor instead.
 func (*HandoffSessionResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{51}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *HandoffSessionResponse) GetSession() *Session {
@@ -4090,7 +4288,7 @@ type ReadSessionSummaryRequest struct {
 
 func (x *ReadSessionSummaryRequest) Reset() {
 	*x = ReadSessionSummaryRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[52]
+	mi := &file_tether_node_v1_session_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4102,7 +4300,7 @@ func (x *ReadSessionSummaryRequest) String() string {
 func (*ReadSessionSummaryRequest) ProtoMessage() {}
 
 func (x *ReadSessionSummaryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[52]
+	mi := &file_tether_node_v1_session_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4115,7 +4313,7 @@ func (x *ReadSessionSummaryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadSessionSummaryRequest.ProtoReflect.Descriptor instead.
 func (*ReadSessionSummaryRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{52}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *ReadSessionSummaryRequest) GetSession() string {
@@ -4159,7 +4357,7 @@ type ReadSessionSummaryResponse struct {
 
 func (x *ReadSessionSummaryResponse) Reset() {
 	*x = ReadSessionSummaryResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[53]
+	mi := &file_tether_node_v1_session_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4171,7 +4369,7 @@ func (x *ReadSessionSummaryResponse) String() string {
 func (*ReadSessionSummaryResponse) ProtoMessage() {}
 
 func (x *ReadSessionSummaryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[53]
+	mi := &file_tether_node_v1_session_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4184,7 +4382,7 @@ func (x *ReadSessionSummaryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReadSessionSummaryResponse.ProtoReflect.Descriptor instead.
 func (*ReadSessionSummaryResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{53}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *ReadSessionSummaryResponse) GetSession() *Session {
@@ -4236,7 +4434,7 @@ type TurnSummary struct {
 
 func (x *TurnSummary) Reset() {
 	*x = TurnSummary{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[54]
+	mi := &file_tether_node_v1_session_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4248,7 +4446,7 @@ func (x *TurnSummary) String() string {
 func (*TurnSummary) ProtoMessage() {}
 
 func (x *TurnSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[54]
+	mi := &file_tether_node_v1_session_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4261,7 +4459,7 @@ func (x *TurnSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TurnSummary.ProtoReflect.Descriptor instead.
 func (*TurnSummary) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{54}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *TurnSummary) GetIndex() int32 {
@@ -4320,7 +4518,7 @@ type PendingQuestionSummary struct {
 
 func (x *PendingQuestionSummary) Reset() {
 	*x = PendingQuestionSummary{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[55]
+	mi := &file_tether_node_v1_session_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4332,7 +4530,7 @@ func (x *PendingQuestionSummary) String() string {
 func (*PendingQuestionSummary) ProtoMessage() {}
 
 func (x *PendingQuestionSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[55]
+	mi := &file_tether_node_v1_session_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4345,7 +4543,7 @@ func (x *PendingQuestionSummary) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PendingQuestionSummary.ProtoReflect.Descriptor instead.
 func (*PendingQuestionSummary) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{55}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *PendingQuestionSummary) GetItemId() string {
@@ -4407,7 +4605,7 @@ type WatchSessionRequest struct {
 
 func (x *WatchSessionRequest) Reset() {
 	*x = WatchSessionRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[56]
+	mi := &file_tether_node_v1_session_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4419,7 +4617,7 @@ func (x *WatchSessionRequest) String() string {
 func (*WatchSessionRequest) ProtoMessage() {}
 
 func (x *WatchSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[56]
+	mi := &file_tether_node_v1_session_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4432,7 +4630,7 @@ func (x *WatchSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchSessionRequest.ProtoReflect.Descriptor instead.
 func (*WatchSessionRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{56}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *WatchSessionRequest) GetSession() string {
@@ -4482,7 +4680,7 @@ type WatchSessionResponse struct {
 
 func (x *WatchSessionResponse) Reset() {
 	*x = WatchSessionResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[57]
+	mi := &file_tether_node_v1_session_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4494,7 +4692,7 @@ func (x *WatchSessionResponse) String() string {
 func (*WatchSessionResponse) ProtoMessage() {}
 
 func (x *WatchSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[57]
+	mi := &file_tether_node_v1_session_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4507,7 +4705,7 @@ func (x *WatchSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use WatchSessionResponse.ProtoReflect.Descriptor instead.
 func (*WatchSessionResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{57}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *WatchSessionResponse) GetWatchId() string {
@@ -4552,7 +4750,7 @@ type UnwatchSessionRequest struct {
 
 func (x *UnwatchSessionRequest) Reset() {
 	*x = UnwatchSessionRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[58]
+	mi := &file_tether_node_v1_session_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4564,7 +4762,7 @@ func (x *UnwatchSessionRequest) String() string {
 func (*UnwatchSessionRequest) ProtoMessage() {}
 
 func (x *UnwatchSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[58]
+	mi := &file_tether_node_v1_session_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4577,7 +4775,7 @@ func (x *UnwatchSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnwatchSessionRequest.ProtoReflect.Descriptor instead.
 func (*UnwatchSessionRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{58}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *UnwatchSessionRequest) GetWatchId() string {
@@ -4617,7 +4815,7 @@ type UnwatchSessionResponse struct {
 
 func (x *UnwatchSessionResponse) Reset() {
 	*x = UnwatchSessionResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[59]
+	mi := &file_tether_node_v1_session_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4629,7 +4827,7 @@ func (x *UnwatchSessionResponse) String() string {
 func (*UnwatchSessionResponse) ProtoMessage() {}
 
 func (x *UnwatchSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[59]
+	mi := &file_tether_node_v1_session_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4642,7 +4840,7 @@ func (x *UnwatchSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnwatchSessionResponse.ProtoReflect.Descriptor instead.
 func (*UnwatchSessionResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{59}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *UnwatchSessionResponse) GetRemoved() bool {
@@ -4673,7 +4871,7 @@ type SessionWatch struct {
 
 func (x *SessionWatch) Reset() {
 	*x = SessionWatch{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[60]
+	mi := &file_tether_node_v1_session_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4685,7 +4883,7 @@ func (x *SessionWatch) String() string {
 func (*SessionWatch) ProtoMessage() {}
 
 func (x *SessionWatch) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[60]
+	mi := &file_tether_node_v1_session_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4698,7 +4896,7 @@ func (x *SessionWatch) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SessionWatch.ProtoReflect.Descriptor instead.
 func (*SessionWatch) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{60}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *SessionWatch) GetId() string {
@@ -4802,7 +5000,7 @@ type ListWatchesRequest struct {
 
 func (x *ListWatchesRequest) Reset() {
 	*x = ListWatchesRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[61]
+	mi := &file_tether_node_v1_session_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4814,7 +5012,7 @@ func (x *ListWatchesRequest) String() string {
 func (*ListWatchesRequest) ProtoMessage() {}
 
 func (x *ListWatchesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[61]
+	mi := &file_tether_node_v1_session_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4827,7 +5025,7 @@ func (x *ListWatchesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWatchesRequest.ProtoReflect.Descriptor instead.
 func (*ListWatchesRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{61}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *ListWatchesRequest) GetNotifySession() string {
@@ -4846,7 +5044,7 @@ type ListWatchesResponse struct {
 
 func (x *ListWatchesResponse) Reset() {
 	*x = ListWatchesResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[62]
+	mi := &file_tether_node_v1_session_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4858,7 +5056,7 @@ func (x *ListWatchesResponse) String() string {
 func (*ListWatchesResponse) ProtoMessage() {}
 
 func (x *ListWatchesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[62]
+	mi := &file_tether_node_v1_session_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4871,7 +5069,7 @@ func (x *ListWatchesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListWatchesResponse.ProtoReflect.Descriptor instead.
 func (*ListWatchesResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{62}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *ListWatchesResponse) GetWatches() []*SessionWatch {
@@ -4891,7 +5089,7 @@ type DeliverWatchNoticeRequest struct {
 
 func (x *DeliverWatchNoticeRequest) Reset() {
 	*x = DeliverWatchNoticeRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[63]
+	mi := &file_tether_node_v1_session_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4903,7 +5101,7 @@ func (x *DeliverWatchNoticeRequest) String() string {
 func (*DeliverWatchNoticeRequest) ProtoMessage() {}
 
 func (x *DeliverWatchNoticeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[63]
+	mi := &file_tether_node_v1_session_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4916,7 +5114,7 @@ func (x *DeliverWatchNoticeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeliverWatchNoticeRequest.ProtoReflect.Descriptor instead.
 func (*DeliverWatchNoticeRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{63}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *DeliverWatchNoticeRequest) GetSession() string {
@@ -4943,7 +5141,7 @@ type DeliverWatchNoticeResponse struct {
 
 func (x *DeliverWatchNoticeResponse) Reset() {
 	*x = DeliverWatchNoticeResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[64]
+	mi := &file_tether_node_v1_session_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4955,7 +5153,7 @@ func (x *DeliverWatchNoticeResponse) String() string {
 func (*DeliverWatchNoticeResponse) ProtoMessage() {}
 
 func (x *DeliverWatchNoticeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[64]
+	mi := &file_tether_node_v1_session_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4968,7 +5166,7 @@ func (x *DeliverWatchNoticeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeliverWatchNoticeResponse.ProtoReflect.Descriptor instead.
 func (*DeliverWatchNoticeResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{64}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *DeliverWatchNoticeResponse) GetBusy() bool {
@@ -4991,7 +5189,7 @@ type UpdateQueuedMessageRequest struct {
 
 func (x *UpdateQueuedMessageRequest) Reset() {
 	*x = UpdateQueuedMessageRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[65]
+	mi := &file_tether_node_v1_session_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5003,7 +5201,7 @@ func (x *UpdateQueuedMessageRequest) String() string {
 func (*UpdateQueuedMessageRequest) ProtoMessage() {}
 
 func (x *UpdateQueuedMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[65]
+	mi := &file_tether_node_v1_session_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5016,7 +5214,7 @@ func (x *UpdateQueuedMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateQueuedMessageRequest.ProtoReflect.Descriptor instead.
 func (*UpdateQueuedMessageRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{65}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *UpdateQueuedMessageRequest) GetSession() string {
@@ -5056,7 +5254,7 @@ type UpdateQueuedMessageResponse struct {
 
 func (x *UpdateQueuedMessageResponse) Reset() {
 	*x = UpdateQueuedMessageResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[66]
+	mi := &file_tether_node_v1_session_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5068,7 +5266,7 @@ func (x *UpdateQueuedMessageResponse) String() string {
 func (*UpdateQueuedMessageResponse) ProtoMessage() {}
 
 func (x *UpdateQueuedMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[66]
+	mi := &file_tether_node_v1_session_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5081,7 +5279,7 @@ func (x *UpdateQueuedMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateQueuedMessageResponse.ProtoReflect.Descriptor instead.
 func (*UpdateQueuedMessageResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{66}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *UpdateQueuedMessageResponse) GetSession() *Session {
@@ -5101,7 +5299,7 @@ type DeleteQueuedMessageRequest struct {
 
 func (x *DeleteQueuedMessageRequest) Reset() {
 	*x = DeleteQueuedMessageRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[67]
+	mi := &file_tether_node_v1_session_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5113,7 +5311,7 @@ func (x *DeleteQueuedMessageRequest) String() string {
 func (*DeleteQueuedMessageRequest) ProtoMessage() {}
 
 func (x *DeleteQueuedMessageRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[67]
+	mi := &file_tether_node_v1_session_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5126,7 +5324,7 @@ func (x *DeleteQueuedMessageRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteQueuedMessageRequest.ProtoReflect.Descriptor instead.
 func (*DeleteQueuedMessageRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{67}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *DeleteQueuedMessageRequest) GetSession() string {
@@ -5152,7 +5350,7 @@ type DeleteQueuedMessageResponse struct {
 
 func (x *DeleteQueuedMessageResponse) Reset() {
 	*x = DeleteQueuedMessageResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[68]
+	mi := &file_tether_node_v1_session_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5164,7 +5362,7 @@ func (x *DeleteQueuedMessageResponse) String() string {
 func (*DeleteQueuedMessageResponse) ProtoMessage() {}
 
 func (x *DeleteQueuedMessageResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[68]
+	mi := &file_tether_node_v1_session_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5177,7 +5375,7 @@ func (x *DeleteQueuedMessageResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteQueuedMessageResponse.ProtoReflect.Descriptor instead.
 func (*DeleteQueuedMessageResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{68}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *DeleteQueuedMessageResponse) GetSession() *Session {
@@ -5201,13 +5399,14 @@ type NativeSession struct {
 	// True when the transcript file was modified within the last few seconds.
 	ActiveWrite   bool   `protobuf:"varint,10,opt,name=active_write,json=activeWrite,proto3" json:"active_write,omitempty"`
 	FilePath      string `protobuf:"bytes,11,opt,name=file_path,json=filePath,proto3" json:"file_path,omitempty"`
+	CodexCloud    bool   `protobuf:"varint,12,opt,name=codex_cloud,json=codexCloud,proto3" json:"codex_cloud,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *NativeSession) Reset() {
 	*x = NativeSession{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[69]
+	mi := &file_tether_node_v1_session_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5219,7 +5418,7 @@ func (x *NativeSession) String() string {
 func (*NativeSession) ProtoMessage() {}
 
 func (x *NativeSession) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[69]
+	mi := &file_tether_node_v1_session_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5232,7 +5431,7 @@ func (x *NativeSession) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NativeSession.ProtoReflect.Descriptor instead.
 func (*NativeSession) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{69}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *NativeSession) GetAgent() string {
@@ -5312,16 +5511,25 @@ func (x *NativeSession) GetFilePath() string {
 	return ""
 }
 
+func (x *NativeSession) GetCodexCloud() bool {
+	if x != nil {
+		return x.CodexCloud
+	}
+	return false
+}
+
 type DiscoverNativeSessionsRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Workspace     string                 `protobuf:"bytes,1,opt,name=workspace,proto3" json:"workspace,omitempty"`
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Workspace string                 `protobuf:"bytes,1,opt,name=workspace,proto3" json:"workspace,omitempty"`
+	// List Codex Cloud conversations in the node's signed-in account.
+	CodexCloud    bool `protobuf:"varint,2,opt,name=codex_cloud,json=codexCloud,proto3" json:"codex_cloud,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *DiscoverNativeSessionsRequest) Reset() {
 	*x = DiscoverNativeSessionsRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[70]
+	mi := &file_tether_node_v1_session_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5333,7 +5541,7 @@ func (x *DiscoverNativeSessionsRequest) String() string {
 func (*DiscoverNativeSessionsRequest) ProtoMessage() {}
 
 func (x *DiscoverNativeSessionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[70]
+	mi := &file_tether_node_v1_session_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5346,7 +5554,7 @@ func (x *DiscoverNativeSessionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoverNativeSessionsRequest.ProtoReflect.Descriptor instead.
 func (*DiscoverNativeSessionsRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{70}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *DiscoverNativeSessionsRequest) GetWorkspace() string {
@@ -5354,6 +5562,13 @@ func (x *DiscoverNativeSessionsRequest) GetWorkspace() string {
 		return x.Workspace
 	}
 	return ""
+}
+
+func (x *DiscoverNativeSessionsRequest) GetCodexCloud() bool {
+	if x != nil {
+		return x.CodexCloud
+	}
+	return false
 }
 
 type DiscoverNativeSessionsResponse struct {
@@ -5365,7 +5580,7 @@ type DiscoverNativeSessionsResponse struct {
 
 func (x *DiscoverNativeSessionsResponse) Reset() {
 	*x = DiscoverNativeSessionsResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[71]
+	mi := &file_tether_node_v1_session_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5377,7 +5592,7 @@ func (x *DiscoverNativeSessionsResponse) String() string {
 func (*DiscoverNativeSessionsResponse) ProtoMessage() {}
 
 func (x *DiscoverNativeSessionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[71]
+	mi := &file_tether_node_v1_session_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5390,7 +5605,7 @@ func (x *DiscoverNativeSessionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DiscoverNativeSessionsResponse.ProtoReflect.Descriptor instead.
 func (*DiscoverNativeSessionsResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{71}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *DiscoverNativeSessionsResponse) GetSessions() []*NativeSession {
@@ -5407,13 +5622,14 @@ type ImportNativeSessionRequest struct {
 	NativeId  string                 `protobuf:"bytes,3,opt,name=native_id,json=nativeId,proto3" json:"native_id,omitempty"`
 	// When true and already imported, re-reads new turns from disk into the idle session.
 	Refresh       bool `protobuf:"varint,4,opt,name=refresh,proto3" json:"refresh,omitempty"`
+	CodexCloud    bool `protobuf:"varint,5,opt,name=codex_cloud,json=codexCloud,proto3" json:"codex_cloud,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ImportNativeSessionRequest) Reset() {
 	*x = ImportNativeSessionRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[72]
+	mi := &file_tether_node_v1_session_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5425,7 +5641,7 @@ func (x *ImportNativeSessionRequest) String() string {
 func (*ImportNativeSessionRequest) ProtoMessage() {}
 
 func (x *ImportNativeSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[72]
+	mi := &file_tether_node_v1_session_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5438,7 +5654,7 @@ func (x *ImportNativeSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportNativeSessionRequest.ProtoReflect.Descriptor instead.
 func (*ImportNativeSessionRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{72}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *ImportNativeSessionRequest) GetWorkspace() string {
@@ -5469,6 +5685,13 @@ func (x *ImportNativeSessionRequest) GetRefresh() bool {
 	return false
 }
 
+func (x *ImportNativeSessionRequest) GetCodexCloud() bool {
+	if x != nil {
+		return x.CodexCloud
+	}
+	return false
+}
+
 type ImportNativeSessionResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Session       *Session               `protobuf:"bytes,1,opt,name=session,proto3" json:"session,omitempty"`
@@ -5479,7 +5702,7 @@ type ImportNativeSessionResponse struct {
 
 func (x *ImportNativeSessionResponse) Reset() {
 	*x = ImportNativeSessionResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[73]
+	mi := &file_tether_node_v1_session_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5491,7 +5714,7 @@ func (x *ImportNativeSessionResponse) String() string {
 func (*ImportNativeSessionResponse) ProtoMessage() {}
 
 func (x *ImportNativeSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[73]
+	mi := &file_tether_node_v1_session_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5504,7 +5727,7 @@ func (x *ImportNativeSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ImportNativeSessionResponse.ProtoReflect.Descriptor instead.
 func (*ImportNativeSessionResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{73}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *ImportNativeSessionResponse) GetSession() *Session {
@@ -5533,7 +5756,7 @@ type ForkSessionRequest struct {
 
 func (x *ForkSessionRequest) Reset() {
 	*x = ForkSessionRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[74]
+	mi := &file_tether_node_v1_session_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5545,7 +5768,7 @@ func (x *ForkSessionRequest) String() string {
 func (*ForkSessionRequest) ProtoMessage() {}
 
 func (x *ForkSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[74]
+	mi := &file_tether_node_v1_session_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5558,7 +5781,7 @@ func (x *ForkSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForkSessionRequest.ProtoReflect.Descriptor instead.
 func (*ForkSessionRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{74}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *ForkSessionRequest) GetSession() string {
@@ -5591,7 +5814,7 @@ type ForkSessionResponse struct {
 
 func (x *ForkSessionResponse) Reset() {
 	*x = ForkSessionResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[75]
+	mi := &file_tether_node_v1_session_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5603,7 +5826,7 @@ func (x *ForkSessionResponse) String() string {
 func (*ForkSessionResponse) ProtoMessage() {}
 
 func (x *ForkSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[75]
+	mi := &file_tether_node_v1_session_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5616,7 +5839,7 @@ func (x *ForkSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ForkSessionResponse.ProtoReflect.Descriptor instead.
 func (*ForkSessionResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{75}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *ForkSessionResponse) GetSession() *Session {
@@ -5637,7 +5860,7 @@ type RewindSessionRequest struct {
 
 func (x *RewindSessionRequest) Reset() {
 	*x = RewindSessionRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[76]
+	mi := &file_tether_node_v1_session_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5649,7 +5872,7 @@ func (x *RewindSessionRequest) String() string {
 func (*RewindSessionRequest) ProtoMessage() {}
 
 func (x *RewindSessionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[76]
+	mi := &file_tether_node_v1_session_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5662,7 +5885,7 @@ func (x *RewindSessionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RewindSessionRequest.ProtoReflect.Descriptor instead.
 func (*RewindSessionRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{76}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *RewindSessionRequest) GetSession() string {
@@ -5689,7 +5912,7 @@ type RewindSessionResponse struct {
 
 func (x *RewindSessionResponse) Reset() {
 	*x = RewindSessionResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[77]
+	mi := &file_tether_node_v1_session_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5701,7 +5924,7 @@ func (x *RewindSessionResponse) String() string {
 func (*RewindSessionResponse) ProtoMessage() {}
 
 func (x *RewindSessionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[77]
+	mi := &file_tether_node_v1_session_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5714,7 +5937,7 @@ func (x *RewindSessionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RewindSessionResponse.ProtoReflect.Descriptor instead.
 func (*RewindSessionResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{77}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *RewindSessionResponse) GetSession() *Session {
@@ -5745,7 +5968,7 @@ type Skill struct {
 
 func (x *Skill) Reset() {
 	*x = Skill{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[78]
+	mi := &file_tether_node_v1_session_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5757,7 +5980,7 @@ func (x *Skill) String() string {
 func (*Skill) ProtoMessage() {}
 
 func (x *Skill) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[78]
+	mi := &file_tether_node_v1_session_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5770,7 +5993,7 @@ func (x *Skill) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Skill.ProtoReflect.Descriptor instead.
 func (*Skill) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{78}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *Skill) GetName() string {
@@ -5817,7 +6040,7 @@ type ListSkillsRequest struct {
 
 func (x *ListSkillsRequest) Reset() {
 	*x = ListSkillsRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[79]
+	mi := &file_tether_node_v1_session_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5829,7 +6052,7 @@ func (x *ListSkillsRequest) String() string {
 func (*ListSkillsRequest) ProtoMessage() {}
 
 func (x *ListSkillsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[79]
+	mi := &file_tether_node_v1_session_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5842,7 +6065,7 @@ func (x *ListSkillsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSkillsRequest.ProtoReflect.Descriptor instead.
 func (*ListSkillsRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{79}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *ListSkillsRequest) GetWorkspace() string {
@@ -5861,7 +6084,7 @@ type ListSkillsResponse struct {
 
 func (x *ListSkillsResponse) Reset() {
 	*x = ListSkillsResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[80]
+	mi := &file_tether_node_v1_session_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5873,7 +6096,7 @@ func (x *ListSkillsResponse) String() string {
 func (*ListSkillsResponse) ProtoMessage() {}
 
 func (x *ListSkillsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[80]
+	mi := &file_tether_node_v1_session_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5886,7 +6109,7 @@ func (x *ListSkillsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListSkillsResponse.ProtoReflect.Descriptor instead.
 func (*ListSkillsResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{80}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *ListSkillsResponse) GetSkills() []*Skill {
@@ -5905,7 +6128,7 @@ type RegenerateSessionTitleRequest struct {
 
 func (x *RegenerateSessionTitleRequest) Reset() {
 	*x = RegenerateSessionTitleRequest{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[81]
+	mi := &file_tether_node_v1_session_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5917,7 +6140,7 @@ func (x *RegenerateSessionTitleRequest) String() string {
 func (*RegenerateSessionTitleRequest) ProtoMessage() {}
 
 func (x *RegenerateSessionTitleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[81]
+	mi := &file_tether_node_v1_session_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5930,7 +6153,7 @@ func (x *RegenerateSessionTitleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegenerateSessionTitleRequest.ProtoReflect.Descriptor instead.
 func (*RegenerateSessionTitleRequest) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{81}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *RegenerateSessionTitleRequest) GetName() string {
@@ -5949,7 +6172,7 @@ type RegenerateSessionTitleResponse struct {
 
 func (x *RegenerateSessionTitleResponse) Reset() {
 	*x = RegenerateSessionTitleResponse{}
-	mi := &file_tether_node_v1_session_proto_msgTypes[82]
+	mi := &file_tether_node_v1_session_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5961,7 +6184,7 @@ func (x *RegenerateSessionTitleResponse) String() string {
 func (*RegenerateSessionTitleResponse) ProtoMessage() {}
 
 func (x *RegenerateSessionTitleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_node_v1_session_proto_msgTypes[82]
+	mi := &file_tether_node_v1_session_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5974,7 +6197,7 @@ func (x *RegenerateSessionTitleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RegenerateSessionTitleResponse.ProtoReflect.Descriptor instead.
 func (*RegenerateSessionTitleResponse) Descriptor() ([]byte, []int) {
-	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{82}
+	return file_tether_node_v1_session_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *RegenerateSessionTitleResponse) GetSession() *Session {
@@ -5988,7 +6211,7 @@ var File_tether_node_v1_session_proto protoreflect.FileDescriptor
 
 const file_tether_node_v1_session_proto_rawDesc = "" +
 	"\n" +
-	"\x1ctether/node/v1/session.proto\x12\x0etether.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1atether/node/v1/agent.proto\x1a\x19tether/node/v1/item.proto\"\xaf\v\n" +
+	"\x1ctether/node/v1/session.proto\x12\x0etether.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1atether/node/v1/agent.proto\x1a\x19tether/node/v1/item.proto\"\x97\r\n" +
 	"\aSession\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1c\n" +
 	"\tworkspace\x18\x02 \x01(\tR\tworkspace\x12\x14\n" +
@@ -6029,10 +6252,25 @@ const file_tether_node_v1_session_proto_rawDesc = "" +
 	"\x0fturn_start_time\x18  \x01(\v2\x1a.google.protobuf.TimestampR\rturnStartTime\x12%\n" +
 	"\x0eknowledge_pins\x18! \x03(\tR\rknowledgePins\x12;\n" +
 	"\vusage_limit\x18\" \x01(\v2\x1a.tether.node.v1.UsageLimitR\n" +
-	"usageLimit\x1a:\n" +
+	"usageLimit\x121\n" +
+	"\x15codex_cloud_thread_id\x18# \x01(\tR\x12codexCloudThreadId\x12W\n" +
+	"\x15claude_remote_control\x18$ \x01(\v2#.tether.node.v1.ClaudeRemoteControlR\x13claudeRemoteControl\x12*\n" +
+	"\x11codex_cloud_error\x18% \x01(\tR\x0fcodexCloudError\x12.\n" +
+	"\x13codex_cloud_waiting\x18& \x01(\bR\x11codexCloudWaiting\x1a:\n" +
 	"\fOptionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"G\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x80\x01\n" +
+	"\x13ClaudeRemoteControl\x12\x18\n" +
+	"\aenabled\x18\x01 \x01(\bR\aenabled\x12\x18\n" +
+	"\apending\x18\x02 \x01(\bR\apending\x12\x1f\n" +
+	"\vsession_url\x18\x03 \x01(\tR\n" +
+	"sessionUrl\x12\x14\n" +
+	"\x05error\x18\x04 \x01(\tR\x05error\"S\n" +
+	"\x1dSetClaudeRemoteControlRequest\x12\x18\n" +
+	"\asession\x18\x01 \x01(\tR\asession\x12\x18\n" +
+	"\aenabled\x18\x02 \x01(\bR\aenabled\"S\n" +
+	"\x1eSetClaudeRemoteControlResponse\x121\n" +
+	"\asession\x18\x01 \x01(\v2\x17.tether.node.v1.SessionR\asession\"G\n" +
 	"\n" +
 	"UsageLimit\x129\n" +
 	"\n" +
@@ -6398,7 +6636,7 @@ const file_tether_node_v1_session_proto_rawDesc = "" +
 	"\asession\x18\x01 \x01(\tR\asession\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\"P\n" +
 	"\x1bDeleteQueuedMessageResponse\x121\n" +
-	"\asession\x18\x01 \x01(\v2\x17.tether.node.v1.SessionR\asession\"\x90\x03\n" +
+	"\asession\x18\x01 \x01(\v2\x17.tether.node.v1.SessionR\asession\"\xb1\x03\n" +
 	"\rNativeSession\x12\x14\n" +
 	"\x05agent\x18\x01 \x01(\tR\x05agent\x12\x1b\n" +
 	"\tnative_id\x18\x02 \x01(\tR\bnativeId\x12%\n" +
@@ -6414,16 +6652,22 @@ const file_tether_node_v1_session_proto_rawDesc = "" +
 	"\x10imported_session\x18\t \x01(\tR\x0fimportedSession\x12!\n" +
 	"\factive_write\x18\n" +
 	" \x01(\bR\vactiveWrite\x12\x1b\n" +
-	"\tfile_path\x18\v \x01(\tR\bfilePath\"=\n" +
+	"\tfile_path\x18\v \x01(\tR\bfilePath\x12\x1f\n" +
+	"\vcodex_cloud\x18\f \x01(\bR\n" +
+	"codexCloud\"^\n" +
 	"\x1dDiscoverNativeSessionsRequest\x12\x1c\n" +
-	"\tworkspace\x18\x01 \x01(\tR\tworkspace\"[\n" +
+	"\tworkspace\x18\x01 \x01(\tR\tworkspace\x12\x1f\n" +
+	"\vcodex_cloud\x18\x02 \x01(\bR\n" +
+	"codexCloud\"[\n" +
 	"\x1eDiscoverNativeSessionsResponse\x129\n" +
-	"\bsessions\x18\x01 \x03(\v2\x1d.tether.node.v1.NativeSessionR\bsessions\"\x87\x01\n" +
+	"\bsessions\x18\x01 \x03(\v2\x1d.tether.node.v1.NativeSessionR\bsessions\"\xa8\x01\n" +
 	"\x1aImportNativeSessionRequest\x12\x1c\n" +
 	"\tworkspace\x18\x01 \x01(\tR\tworkspace\x12\x14\n" +
 	"\x05agent\x18\x02 \x01(\tR\x05agent\x12\x1b\n" +
 	"\tnative_id\x18\x03 \x01(\tR\bnativeId\x12\x18\n" +
-	"\arefresh\x18\x04 \x01(\bR\arefresh\"w\n" +
+	"\arefresh\x18\x04 \x01(\bR\arefresh\x12\x1f\n" +
+	"\vcodex_cloud\x18\x05 \x01(\bR\n" +
+	"codexCloud\"w\n" +
 	"\x1bImportNativeSessionResponse\x121\n" +
 	"\asession\x18\x01 \x01(\v2\x17.tether.node.v1.SessionR\asession\x12%\n" +
 	"\x0eimported_items\x18\x02 \x01(\x05R\rimportedItems\"e\n" +
@@ -6483,7 +6727,7 @@ const file_tether_node_v1_session_proto_rawDesc = "" +
 	"$WATCH_REGISTRATION_STATE_UNSPECIFIED\x10\x00\x12%\n" +
 	"!WATCH_REGISTRATION_STATE_WATCHING\x10\x01\x12-\n" +
 	")WATCH_REGISTRATION_STATE_ALREADY_TERMINAL\x10\x02\x120\n" +
-	",WATCH_REGISTRATION_STATE_ALREADY_NEEDS_INPUT\x10\x032\xb6\x17\n" +
+	",WATCH_REGISTRATION_STATE_ALREADY_NEEDS_INPUT\x10\x032\xaf\x18\n" +
 	"\x0eSessionService\x12Y\n" +
 	"\fListSessions\x12#.tether.node.v1.ListSessionsRequest\x1a$.tether.node.v1.ListSessionsResponse\x12\\\n" +
 	"\rCreateSession\x12$.tether.node.v1.CreateSessionRequest\x1a%.tether.node.v1.CreateSessionResponse\x12_\n" +
@@ -6515,7 +6759,8 @@ const file_tether_node_v1_session_proto_rawDesc = "" +
 	"\x11PreviewDiscussion\x12(.tether.node.v1.PreviewDiscussionRequest\x1a).tether.node.v1.PreviewDiscussionResponse\x12q\n" +
 	"\x14CreateDiscussionMode\x12+.tether.node.v1.CreateDiscussionModeRequest\x1a,.tether.node.v1.CreateDiscussionModeResponse\x12q\n" +
 	"\x14DeleteDiscussionMode\x12+.tether.node.v1.DeleteDiscussionModeRequest\x1a,.tether.node.v1.DeleteDiscussionModeResponse\x12w\n" +
-	"\x16RegenerateSessionTitle\x12-.tether.node.v1.RegenerateSessionTitleRequest\x1a..tether.node.v1.RegenerateSessionTitleResponseB\xb7\x01\n" +
+	"\x16RegenerateSessionTitle\x12-.tether.node.v1.RegenerateSessionTitleRequest\x1a..tether.node.v1.RegenerateSessionTitleResponse\x12w\n" +
+	"\x16SetClaudeRemoteControl\x12-.tether.node.v1.SetClaudeRemoteControlRequest\x1a..tether.node.v1.SetClaudeRemoteControlResponseB\xb7\x01\n" +
 	"\x12com.tether.node.v1B\fSessionProtoP\x01Z9github.com/kheesu/tether/server/gen/tether/node/v1;nodev1\xa2\x02\x03TNX\xaa\x02\x0eTether.Node.V1\xca\x02\x0eTether\\Node\\V1\xe2\x02\x1aTether\\Node\\V1\\GPBMetadata\xea\x02\x10Tether::Node::V1b\x06proto3"
 
 var (
@@ -6531,7 +6776,7 @@ func file_tether_node_v1_session_proto_rawDescGZIP() []byte {
 }
 
 var file_tether_node_v1_session_proto_enumTypes = make([]protoimpl.EnumInfo, 6)
-var file_tether_node_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 87)
+var file_tether_node_v1_session_proto_msgTypes = make([]protoimpl.MessageInfo, 90)
 var file_tether_node_v1_session_proto_goTypes = []any{
 	(ContextCategoryKind)(0),               // 0: tether.node.v1.ContextCategoryKind
 	(SessionState)(0),                      // 1: tether.node.v1.SessionState
@@ -6540,248 +6785,255 @@ var file_tether_node_v1_session_proto_goTypes = []any{
 	(TaskState)(0),                         // 4: tether.node.v1.TaskState
 	(WatchRegistrationState)(0),            // 5: tether.node.v1.WatchRegistrationState
 	(*Session)(nil),                        // 6: tether.node.v1.Session
-	(*UsageLimit)(nil),                     // 7: tether.node.v1.UsageLimit
-	(*DiscussionConfig)(nil),               // 8: tether.node.v1.DiscussionConfig
-	(*DiscussionMode)(nil),                 // 9: tether.node.v1.DiscussionMode
-	(*DiscussionRole)(nil),                 // 10: tether.node.v1.DiscussionRole
-	(*DiscussionBudget)(nil),               // 11: tether.node.v1.DiscussionBudget
-	(*DiscussionModeInfo)(nil),             // 12: tether.node.v1.DiscussionModeInfo
-	(*ListDiscussionModesRequest)(nil),     // 13: tether.node.v1.ListDiscussionModesRequest
-	(*ListDiscussionModesResponse)(nil),    // 14: tether.node.v1.ListDiscussionModesResponse
-	(*PreviewDiscussionRequest)(nil),       // 15: tether.node.v1.PreviewDiscussionRequest
-	(*PreviewDiscussionResponse)(nil),      // 16: tether.node.v1.PreviewDiscussionResponse
-	(*CreateDiscussionModeRequest)(nil),    // 17: tether.node.v1.CreateDiscussionModeRequest
-	(*CreateDiscussionModeResponse)(nil),   // 18: tether.node.v1.CreateDiscussionModeResponse
-	(*DeleteDiscussionModeRequest)(nil),    // 19: tether.node.v1.DeleteDiscussionModeRequest
-	(*DeleteDiscussionModeResponse)(nil),   // 20: tether.node.v1.DeleteDiscussionModeResponse
-	(*DiscussionParticipant)(nil),          // 21: tether.node.v1.DiscussionParticipant
-	(*SessionParent)(nil),                  // 22: tether.node.v1.SessionParent
-	(*SessionHandoff)(nil),                 // 23: tether.node.v1.SessionHandoff
-	(*ContextUsage)(nil),                   // 24: tether.node.v1.ContextUsage
-	(*ContextCategory)(nil),                // 25: tether.node.v1.ContextCategory
-	(*ContextFile)(nil),                    // 26: tether.node.v1.ContextFile
-	(*ListSessionsRequest)(nil),            // 27: tether.node.v1.ListSessionsRequest
-	(*ListSessionsResponse)(nil),           // 28: tether.node.v1.ListSessionsResponse
-	(*CreateSessionRequest)(nil),           // 29: tether.node.v1.CreateSessionRequest
-	(*CreateSessionResponse)(nil),          // 30: tether.node.v1.CreateSessionResponse
-	(*GetSessionViewRequest)(nil),          // 31: tether.node.v1.GetSessionViewRequest
-	(*GetSessionViewResponse)(nil),         // 32: tether.node.v1.GetSessionViewResponse
-	(*FileChangeTotals)(nil),               // 33: tether.node.v1.FileChangeTotals
-	(*SendMessageRequest)(nil),             // 34: tether.node.v1.SendMessageRequest
-	(*QueuedMessage)(nil),                  // 35: tether.node.v1.QueuedMessage
-	(*SendMessageResponse)(nil),            // 36: tether.node.v1.SendMessageResponse
-	(*InterruptRequest)(nil),               // 37: tether.node.v1.InterruptRequest
-	(*InterruptResponse)(nil),              // 38: tether.node.v1.InterruptResponse
-	(*AnswerPromptRequest)(nil),            // 39: tether.node.v1.AnswerPromptRequest
-	(*QuestionAnswer)(nil),                 // 40: tether.node.v1.QuestionAnswer
-	(*AnswerPromptResponse)(nil),           // 41: tether.node.v1.AnswerPromptResponse
-	(*UpdateSessionRequest)(nil),           // 42: tether.node.v1.UpdateSessionRequest
-	(*KnowledgePins)(nil),                  // 43: tether.node.v1.KnowledgePins
-	(*UpdateSessionResponse)(nil),          // 44: tether.node.v1.UpdateSessionResponse
-	(*DeleteSessionRequest)(nil),           // 45: tether.node.v1.DeleteSessionRequest
-	(*DeleteSessionResponse)(nil),          // 46: tether.node.v1.DeleteSessionResponse
-	(*Task)(nil),                           // 47: tether.node.v1.Task
-	(*ListTasksRequest)(nil),               // 48: tether.node.v1.ListTasksRequest
-	(*ListTasksResponse)(nil),              // 49: tether.node.v1.ListTasksResponse
-	(*StopTaskRequest)(nil),                // 50: tether.node.v1.StopTaskRequest
-	(*StopTaskResponse)(nil),               // 51: tether.node.v1.StopTaskResponse
-	(*GetTaskOutputRequest)(nil),           // 52: tether.node.v1.GetTaskOutputRequest
-	(*GetTaskOutputResponse)(nil),          // 53: tether.node.v1.GetTaskOutputResponse
-	(*BuildHandoffContextRequest)(nil),     // 54: tether.node.v1.BuildHandoffContextRequest
-	(*BuildHandoffContextResponse)(nil),    // 55: tether.node.v1.BuildHandoffContextResponse
-	(*HandoffSessionRequest)(nil),          // 56: tether.node.v1.HandoffSessionRequest
-	(*HandoffSessionResponse)(nil),         // 57: tether.node.v1.HandoffSessionResponse
-	(*ReadSessionSummaryRequest)(nil),      // 58: tether.node.v1.ReadSessionSummaryRequest
-	(*ReadSessionSummaryResponse)(nil),     // 59: tether.node.v1.ReadSessionSummaryResponse
-	(*TurnSummary)(nil),                    // 60: tether.node.v1.TurnSummary
-	(*PendingQuestionSummary)(nil),         // 61: tether.node.v1.PendingQuestionSummary
-	(*WatchSessionRequest)(nil),            // 62: tether.node.v1.WatchSessionRequest
-	(*WatchSessionResponse)(nil),           // 63: tether.node.v1.WatchSessionResponse
-	(*UnwatchSessionRequest)(nil),          // 64: tether.node.v1.UnwatchSessionRequest
-	(*UnwatchSessionResponse)(nil),         // 65: tether.node.v1.UnwatchSessionResponse
-	(*SessionWatch)(nil),                   // 66: tether.node.v1.SessionWatch
-	(*ListWatchesRequest)(nil),             // 67: tether.node.v1.ListWatchesRequest
-	(*ListWatchesResponse)(nil),            // 68: tether.node.v1.ListWatchesResponse
-	(*DeliverWatchNoticeRequest)(nil),      // 69: tether.node.v1.DeliverWatchNoticeRequest
-	(*DeliverWatchNoticeResponse)(nil),     // 70: tether.node.v1.DeliverWatchNoticeResponse
-	(*UpdateQueuedMessageRequest)(nil),     // 71: tether.node.v1.UpdateQueuedMessageRequest
-	(*UpdateQueuedMessageResponse)(nil),    // 72: tether.node.v1.UpdateQueuedMessageResponse
-	(*DeleteQueuedMessageRequest)(nil),     // 73: tether.node.v1.DeleteQueuedMessageRequest
-	(*DeleteQueuedMessageResponse)(nil),    // 74: tether.node.v1.DeleteQueuedMessageResponse
-	(*NativeSession)(nil),                  // 75: tether.node.v1.NativeSession
-	(*DiscoverNativeSessionsRequest)(nil),  // 76: tether.node.v1.DiscoverNativeSessionsRequest
-	(*DiscoverNativeSessionsResponse)(nil), // 77: tether.node.v1.DiscoverNativeSessionsResponse
-	(*ImportNativeSessionRequest)(nil),     // 78: tether.node.v1.ImportNativeSessionRequest
-	(*ImportNativeSessionResponse)(nil),    // 79: tether.node.v1.ImportNativeSessionResponse
-	(*ForkSessionRequest)(nil),             // 80: tether.node.v1.ForkSessionRequest
-	(*ForkSessionResponse)(nil),            // 81: tether.node.v1.ForkSessionResponse
-	(*RewindSessionRequest)(nil),           // 82: tether.node.v1.RewindSessionRequest
-	(*RewindSessionResponse)(nil),          // 83: tether.node.v1.RewindSessionResponse
-	(*Skill)(nil),                          // 84: tether.node.v1.Skill
-	(*ListSkillsRequest)(nil),              // 85: tether.node.v1.ListSkillsRequest
-	(*ListSkillsResponse)(nil),             // 86: tether.node.v1.ListSkillsResponse
-	(*RegenerateSessionTitleRequest)(nil),  // 87: tether.node.v1.RegenerateSessionTitleRequest
-	(*RegenerateSessionTitleResponse)(nil), // 88: tether.node.v1.RegenerateSessionTitleResponse
-	nil,                                    // 89: tether.node.v1.Session.OptionsEntry
-	nil,                                    // 90: tether.node.v1.CreateSessionRequest.OptionsEntry
-	nil,                                    // 91: tether.node.v1.UpdateSessionRequest.OptionsEntry
-	nil,                                    // 92: tether.node.v1.HandoffSessionRequest.TargetOptionsEntry
-	(*timestamppb.Timestamp)(nil),          // 93: google.protobuf.Timestamp
-	(TurnOutcome)(0),                       // 94: tether.node.v1.TurnOutcome
-	(*DiscussionGraph)(nil),                // 95: tether.node.v1.DiscussionGraph
-	(*Item)(nil),                           // 96: tether.node.v1.Item
-	(*SlashCommand)(nil),                   // 97: tether.node.v1.SlashCommand
-	(*Attachment)(nil),                     // 98: tether.node.v1.Attachment
-	(*PromptQuestion)(nil),                 // 99: tether.node.v1.PromptQuestion
-	(*PromptOption)(nil),                   // 100: tether.node.v1.PromptOption
-	(PromptKind)(0),                        // 101: tether.node.v1.PromptKind
-	(WatchOutcome)(0),                      // 102: tether.node.v1.WatchOutcome
-	(*WatchCallback)(nil),                  // 103: tether.node.v1.WatchCallback
+	(*ClaudeRemoteControl)(nil),            // 7: tether.node.v1.ClaudeRemoteControl
+	(*SetClaudeRemoteControlRequest)(nil),  // 8: tether.node.v1.SetClaudeRemoteControlRequest
+	(*SetClaudeRemoteControlResponse)(nil), // 9: tether.node.v1.SetClaudeRemoteControlResponse
+	(*UsageLimit)(nil),                     // 10: tether.node.v1.UsageLimit
+	(*DiscussionConfig)(nil),               // 11: tether.node.v1.DiscussionConfig
+	(*DiscussionMode)(nil),                 // 12: tether.node.v1.DiscussionMode
+	(*DiscussionRole)(nil),                 // 13: tether.node.v1.DiscussionRole
+	(*DiscussionBudget)(nil),               // 14: tether.node.v1.DiscussionBudget
+	(*DiscussionModeInfo)(nil),             // 15: tether.node.v1.DiscussionModeInfo
+	(*ListDiscussionModesRequest)(nil),     // 16: tether.node.v1.ListDiscussionModesRequest
+	(*ListDiscussionModesResponse)(nil),    // 17: tether.node.v1.ListDiscussionModesResponse
+	(*PreviewDiscussionRequest)(nil),       // 18: tether.node.v1.PreviewDiscussionRequest
+	(*PreviewDiscussionResponse)(nil),      // 19: tether.node.v1.PreviewDiscussionResponse
+	(*CreateDiscussionModeRequest)(nil),    // 20: tether.node.v1.CreateDiscussionModeRequest
+	(*CreateDiscussionModeResponse)(nil),   // 21: tether.node.v1.CreateDiscussionModeResponse
+	(*DeleteDiscussionModeRequest)(nil),    // 22: tether.node.v1.DeleteDiscussionModeRequest
+	(*DeleteDiscussionModeResponse)(nil),   // 23: tether.node.v1.DeleteDiscussionModeResponse
+	(*DiscussionParticipant)(nil),          // 24: tether.node.v1.DiscussionParticipant
+	(*SessionParent)(nil),                  // 25: tether.node.v1.SessionParent
+	(*SessionHandoff)(nil),                 // 26: tether.node.v1.SessionHandoff
+	(*ContextUsage)(nil),                   // 27: tether.node.v1.ContextUsage
+	(*ContextCategory)(nil),                // 28: tether.node.v1.ContextCategory
+	(*ContextFile)(nil),                    // 29: tether.node.v1.ContextFile
+	(*ListSessionsRequest)(nil),            // 30: tether.node.v1.ListSessionsRequest
+	(*ListSessionsResponse)(nil),           // 31: tether.node.v1.ListSessionsResponse
+	(*CreateSessionRequest)(nil),           // 32: tether.node.v1.CreateSessionRequest
+	(*CreateSessionResponse)(nil),          // 33: tether.node.v1.CreateSessionResponse
+	(*GetSessionViewRequest)(nil),          // 34: tether.node.v1.GetSessionViewRequest
+	(*GetSessionViewResponse)(nil),         // 35: tether.node.v1.GetSessionViewResponse
+	(*FileChangeTotals)(nil),               // 36: tether.node.v1.FileChangeTotals
+	(*SendMessageRequest)(nil),             // 37: tether.node.v1.SendMessageRequest
+	(*QueuedMessage)(nil),                  // 38: tether.node.v1.QueuedMessage
+	(*SendMessageResponse)(nil),            // 39: tether.node.v1.SendMessageResponse
+	(*InterruptRequest)(nil),               // 40: tether.node.v1.InterruptRequest
+	(*InterruptResponse)(nil),              // 41: tether.node.v1.InterruptResponse
+	(*AnswerPromptRequest)(nil),            // 42: tether.node.v1.AnswerPromptRequest
+	(*QuestionAnswer)(nil),                 // 43: tether.node.v1.QuestionAnswer
+	(*AnswerPromptResponse)(nil),           // 44: tether.node.v1.AnswerPromptResponse
+	(*UpdateSessionRequest)(nil),           // 45: tether.node.v1.UpdateSessionRequest
+	(*KnowledgePins)(nil),                  // 46: tether.node.v1.KnowledgePins
+	(*UpdateSessionResponse)(nil),          // 47: tether.node.v1.UpdateSessionResponse
+	(*DeleteSessionRequest)(nil),           // 48: tether.node.v1.DeleteSessionRequest
+	(*DeleteSessionResponse)(nil),          // 49: tether.node.v1.DeleteSessionResponse
+	(*Task)(nil),                           // 50: tether.node.v1.Task
+	(*ListTasksRequest)(nil),               // 51: tether.node.v1.ListTasksRequest
+	(*ListTasksResponse)(nil),              // 52: tether.node.v1.ListTasksResponse
+	(*StopTaskRequest)(nil),                // 53: tether.node.v1.StopTaskRequest
+	(*StopTaskResponse)(nil),               // 54: tether.node.v1.StopTaskResponse
+	(*GetTaskOutputRequest)(nil),           // 55: tether.node.v1.GetTaskOutputRequest
+	(*GetTaskOutputResponse)(nil),          // 56: tether.node.v1.GetTaskOutputResponse
+	(*BuildHandoffContextRequest)(nil),     // 57: tether.node.v1.BuildHandoffContextRequest
+	(*BuildHandoffContextResponse)(nil),    // 58: tether.node.v1.BuildHandoffContextResponse
+	(*HandoffSessionRequest)(nil),          // 59: tether.node.v1.HandoffSessionRequest
+	(*HandoffSessionResponse)(nil),         // 60: tether.node.v1.HandoffSessionResponse
+	(*ReadSessionSummaryRequest)(nil),      // 61: tether.node.v1.ReadSessionSummaryRequest
+	(*ReadSessionSummaryResponse)(nil),     // 62: tether.node.v1.ReadSessionSummaryResponse
+	(*TurnSummary)(nil),                    // 63: tether.node.v1.TurnSummary
+	(*PendingQuestionSummary)(nil),         // 64: tether.node.v1.PendingQuestionSummary
+	(*WatchSessionRequest)(nil),            // 65: tether.node.v1.WatchSessionRequest
+	(*WatchSessionResponse)(nil),           // 66: tether.node.v1.WatchSessionResponse
+	(*UnwatchSessionRequest)(nil),          // 67: tether.node.v1.UnwatchSessionRequest
+	(*UnwatchSessionResponse)(nil),         // 68: tether.node.v1.UnwatchSessionResponse
+	(*SessionWatch)(nil),                   // 69: tether.node.v1.SessionWatch
+	(*ListWatchesRequest)(nil),             // 70: tether.node.v1.ListWatchesRequest
+	(*ListWatchesResponse)(nil),            // 71: tether.node.v1.ListWatchesResponse
+	(*DeliverWatchNoticeRequest)(nil),      // 72: tether.node.v1.DeliverWatchNoticeRequest
+	(*DeliverWatchNoticeResponse)(nil),     // 73: tether.node.v1.DeliverWatchNoticeResponse
+	(*UpdateQueuedMessageRequest)(nil),     // 74: tether.node.v1.UpdateQueuedMessageRequest
+	(*UpdateQueuedMessageResponse)(nil),    // 75: tether.node.v1.UpdateQueuedMessageResponse
+	(*DeleteQueuedMessageRequest)(nil),     // 76: tether.node.v1.DeleteQueuedMessageRequest
+	(*DeleteQueuedMessageResponse)(nil),    // 77: tether.node.v1.DeleteQueuedMessageResponse
+	(*NativeSession)(nil),                  // 78: tether.node.v1.NativeSession
+	(*DiscoverNativeSessionsRequest)(nil),  // 79: tether.node.v1.DiscoverNativeSessionsRequest
+	(*DiscoverNativeSessionsResponse)(nil), // 80: tether.node.v1.DiscoverNativeSessionsResponse
+	(*ImportNativeSessionRequest)(nil),     // 81: tether.node.v1.ImportNativeSessionRequest
+	(*ImportNativeSessionResponse)(nil),    // 82: tether.node.v1.ImportNativeSessionResponse
+	(*ForkSessionRequest)(nil),             // 83: tether.node.v1.ForkSessionRequest
+	(*ForkSessionResponse)(nil),            // 84: tether.node.v1.ForkSessionResponse
+	(*RewindSessionRequest)(nil),           // 85: tether.node.v1.RewindSessionRequest
+	(*RewindSessionResponse)(nil),          // 86: tether.node.v1.RewindSessionResponse
+	(*Skill)(nil),                          // 87: tether.node.v1.Skill
+	(*ListSkillsRequest)(nil),              // 88: tether.node.v1.ListSkillsRequest
+	(*ListSkillsResponse)(nil),             // 89: tether.node.v1.ListSkillsResponse
+	(*RegenerateSessionTitleRequest)(nil),  // 90: tether.node.v1.RegenerateSessionTitleRequest
+	(*RegenerateSessionTitleResponse)(nil), // 91: tether.node.v1.RegenerateSessionTitleResponse
+	nil,                                    // 92: tether.node.v1.Session.OptionsEntry
+	nil,                                    // 93: tether.node.v1.CreateSessionRequest.OptionsEntry
+	nil,                                    // 94: tether.node.v1.UpdateSessionRequest.OptionsEntry
+	nil,                                    // 95: tether.node.v1.HandoffSessionRequest.TargetOptionsEntry
+	(*timestamppb.Timestamp)(nil),          // 96: google.protobuf.Timestamp
+	(TurnOutcome)(0),                       // 97: tether.node.v1.TurnOutcome
+	(*DiscussionGraph)(nil),                // 98: tether.node.v1.DiscussionGraph
+	(*Item)(nil),                           // 99: tether.node.v1.Item
+	(*SlashCommand)(nil),                   // 100: tether.node.v1.SlashCommand
+	(*Attachment)(nil),                     // 101: tether.node.v1.Attachment
+	(*PromptQuestion)(nil),                 // 102: tether.node.v1.PromptQuestion
+	(*PromptOption)(nil),                   // 103: tether.node.v1.PromptOption
+	(PromptKind)(0),                        // 104: tether.node.v1.PromptKind
+	(WatchOutcome)(0),                      // 105: tether.node.v1.WatchOutcome
+	(*WatchCallback)(nil),                  // 106: tether.node.v1.WatchCallback
 }
 var file_tether_node_v1_session_proto_depIdxs = []int32{
 	1,   // 0: tether.node.v1.Session.state:type_name -> tether.node.v1.SessionState
-	93,  // 1: tether.node.v1.Session.create_time:type_name -> google.protobuf.Timestamp
-	93,  // 2: tether.node.v1.Session.update_time:type_name -> google.protobuf.Timestamp
-	89,  // 3: tether.node.v1.Session.options:type_name -> tether.node.v1.Session.OptionsEntry
-	24,  // 4: tether.node.v1.Session.context:type_name -> tether.node.v1.ContextUsage
-	93,  // 5: tether.node.v1.Session.archive_time:type_name -> google.protobuf.Timestamp
-	22,  // 6: tether.node.v1.Session.parent:type_name -> tether.node.v1.SessionParent
-	23,  // 7: tether.node.v1.Session.handoff:type_name -> tether.node.v1.SessionHandoff
-	35,  // 8: tether.node.v1.Session.queued_messages:type_name -> tether.node.v1.QueuedMessage
-	94,  // 9: tether.node.v1.Session.last_turn_outcome:type_name -> tether.node.v1.TurnOutcome
-	8,   // 10: tether.node.v1.Session.discussion:type_name -> tether.node.v1.DiscussionConfig
-	93,  // 11: tether.node.v1.Session.turn_start_time:type_name -> google.protobuf.Timestamp
-	7,   // 12: tether.node.v1.Session.usage_limit:type_name -> tether.node.v1.UsageLimit
-	93,  // 13: tether.node.v1.UsageLimit.reset_time:type_name -> google.protobuf.Timestamp
-	21,  // 14: tether.node.v1.DiscussionConfig.participants:type_name -> tether.node.v1.DiscussionParticipant
-	9,   // 15: tether.node.v1.DiscussionConfig.mode_snapshot:type_name -> tether.node.v1.DiscussionMode
-	10,  // 16: tether.node.v1.DiscussionMode.roles:type_name -> tether.node.v1.DiscussionRole
-	11,  // 17: tether.node.v1.DiscussionMode.defaults:type_name -> tether.node.v1.DiscussionBudget
-	9,   // 18: tether.node.v1.DiscussionModeInfo.mode:type_name -> tether.node.v1.DiscussionMode
-	12,  // 19: tether.node.v1.ListDiscussionModesResponse.modes:type_name -> tether.node.v1.DiscussionModeInfo
-	8,   // 20: tether.node.v1.PreviewDiscussionRequest.discussion:type_name -> tether.node.v1.DiscussionConfig
-	95,  // 21: tether.node.v1.PreviewDiscussionResponse.graph:type_name -> tether.node.v1.DiscussionGraph
-	93,  // 22: tether.node.v1.SessionHandoff.create_time:type_name -> google.protobuf.Timestamp
-	25,  // 23: tether.node.v1.ContextUsage.categories:type_name -> tether.node.v1.ContextCategory
-	0,   // 24: tether.node.v1.ContextCategory.kind:type_name -> tether.node.v1.ContextCategoryKind
-	26,  // 25: tether.node.v1.ContextCategory.files:type_name -> tether.node.v1.ContextFile
-	6,   // 26: tether.node.v1.ListSessionsResponse.sessions:type_name -> tether.node.v1.Session
-	90,  // 27: tether.node.v1.CreateSessionRequest.options:type_name -> tether.node.v1.CreateSessionRequest.OptionsEntry
-	22,  // 28: tether.node.v1.CreateSessionRequest.parent:type_name -> tether.node.v1.SessionParent
-	23,  // 29: tether.node.v1.CreateSessionRequest.handoff:type_name -> tether.node.v1.SessionHandoff
-	8,   // 30: tether.node.v1.CreateSessionRequest.discussion:type_name -> tether.node.v1.DiscussionConfig
-	6,   // 31: tether.node.v1.CreateSessionResponse.session:type_name -> tether.node.v1.Session
-	6,   // 32: tether.node.v1.GetSessionViewResponse.session:type_name -> tether.node.v1.Session
-	96,  // 33: tether.node.v1.GetSessionViewResponse.items:type_name -> tether.node.v1.Item
-	97,  // 34: tether.node.v1.GetSessionViewResponse.commands:type_name -> tether.node.v1.SlashCommand
-	33,  // 35: tether.node.v1.GetSessionViewResponse.earlier_changes:type_name -> tether.node.v1.FileChangeTotals
-	2,   // 36: tether.node.v1.SendMessageRequest.mode:type_name -> tether.node.v1.SendMode
-	98,  // 37: tether.node.v1.QueuedMessage.attachments:type_name -> tether.node.v1.Attachment
-	2,   // 38: tether.node.v1.QueuedMessage.mode:type_name -> tether.node.v1.SendMode
-	93,  // 39: tether.node.v1.QueuedMessage.create_time:type_name -> google.protobuf.Timestamp
-	40,  // 40: tether.node.v1.AnswerPromptRequest.answers:type_name -> tether.node.v1.QuestionAnswer
-	91,  // 41: tether.node.v1.UpdateSessionRequest.options:type_name -> tether.node.v1.UpdateSessionRequest.OptionsEntry
-	43,  // 42: tether.node.v1.UpdateSessionRequest.knowledge_pins:type_name -> tether.node.v1.KnowledgePins
-	6,   // 43: tether.node.v1.UpdateSessionResponse.session:type_name -> tether.node.v1.Session
-	3,   // 44: tether.node.v1.Task.kind:type_name -> tether.node.v1.TaskKind
-	4,   // 45: tether.node.v1.Task.state:type_name -> tether.node.v1.TaskState
-	93,  // 46: tether.node.v1.Task.create_time:type_name -> google.protobuf.Timestamp
-	93,  // 47: tether.node.v1.Task.end_time:type_name -> google.protobuf.Timestamp
-	47,  // 48: tether.node.v1.ListTasksResponse.tasks:type_name -> tether.node.v1.Task
-	23,  // 49: tether.node.v1.BuildHandoffContextResponse.handoff:type_name -> tether.node.v1.SessionHandoff
-	92,  // 50: tether.node.v1.HandoffSessionRequest.target_options:type_name -> tether.node.v1.HandoffSessionRequest.TargetOptionsEntry
-	6,   // 51: tether.node.v1.HandoffSessionResponse.session:type_name -> tether.node.v1.Session
-	6,   // 52: tether.node.v1.ReadSessionSummaryResponse.session:type_name -> tether.node.v1.Session
-	60,  // 53: tether.node.v1.ReadSessionSummaryResponse.turns:type_name -> tether.node.v1.TurnSummary
-	61,  // 54: tether.node.v1.ReadSessionSummaryResponse.pending_questions:type_name -> tether.node.v1.PendingQuestionSummary
-	94,  // 55: tether.node.v1.TurnSummary.outcome:type_name -> tether.node.v1.TurnOutcome
-	99,  // 56: tether.node.v1.PendingQuestionSummary.questions:type_name -> tether.node.v1.PromptQuestion
-	100, // 57: tether.node.v1.PendingQuestionSummary.options:type_name -> tether.node.v1.PromptOption
-	101, // 58: tether.node.v1.PendingQuestionSummary.kind:type_name -> tether.node.v1.PromptKind
-	5,   // 59: tether.node.v1.WatchSessionResponse.state:type_name -> tether.node.v1.WatchRegistrationState
-	102, // 60: tether.node.v1.WatchSessionResponse.outcome:type_name -> tether.node.v1.WatchOutcome
-	61,  // 61: tether.node.v1.WatchSessionResponse.pending_questions:type_name -> tether.node.v1.PendingQuestionSummary
-	102, // 62: tether.node.v1.SessionWatch.outcome:type_name -> tether.node.v1.WatchOutcome
-	93,  // 63: tether.node.v1.SessionWatch.create_time:type_name -> google.protobuf.Timestamp
-	93,  // 64: tether.node.v1.SessionWatch.update_time:type_name -> google.protobuf.Timestamp
-	93,  // 65: tether.node.v1.SessionWatch.undelivered_since:type_name -> google.protobuf.Timestamp
-	66,  // 66: tether.node.v1.ListWatchesResponse.watches:type_name -> tether.node.v1.SessionWatch
-	103, // 67: tether.node.v1.DeliverWatchNoticeRequest.callbacks:type_name -> tether.node.v1.WatchCallback
-	2,   // 68: tether.node.v1.UpdateQueuedMessageRequest.mode:type_name -> tether.node.v1.SendMode
-	6,   // 69: tether.node.v1.UpdateQueuedMessageResponse.session:type_name -> tether.node.v1.Session
-	6,   // 70: tether.node.v1.DeleteQueuedMessageResponse.session:type_name -> tether.node.v1.Session
-	93,  // 71: tether.node.v1.NativeSession.update_time:type_name -> google.protobuf.Timestamp
-	75,  // 72: tether.node.v1.DiscoverNativeSessionsResponse.sessions:type_name -> tether.node.v1.NativeSession
-	6,   // 73: tether.node.v1.ImportNativeSessionResponse.session:type_name -> tether.node.v1.Session
-	6,   // 74: tether.node.v1.ForkSessionResponse.session:type_name -> tether.node.v1.Session
-	6,   // 75: tether.node.v1.RewindSessionResponse.session:type_name -> tether.node.v1.Session
-	84,  // 76: tether.node.v1.ListSkillsResponse.skills:type_name -> tether.node.v1.Skill
-	6,   // 77: tether.node.v1.RegenerateSessionTitleResponse.session:type_name -> tether.node.v1.Session
-	27,  // 78: tether.node.v1.SessionService.ListSessions:input_type -> tether.node.v1.ListSessionsRequest
-	29,  // 79: tether.node.v1.SessionService.CreateSession:input_type -> tether.node.v1.CreateSessionRequest
-	31,  // 80: tether.node.v1.SessionService.GetSessionView:input_type -> tether.node.v1.GetSessionViewRequest
-	34,  // 81: tether.node.v1.SessionService.SendMessage:input_type -> tether.node.v1.SendMessageRequest
-	37,  // 82: tether.node.v1.SessionService.Interrupt:input_type -> tether.node.v1.InterruptRequest
-	39,  // 83: tether.node.v1.SessionService.AnswerPrompt:input_type -> tether.node.v1.AnswerPromptRequest
-	42,  // 84: tether.node.v1.SessionService.UpdateSession:input_type -> tether.node.v1.UpdateSessionRequest
-	45,  // 85: tether.node.v1.SessionService.DeleteSession:input_type -> tether.node.v1.DeleteSessionRequest
-	48,  // 86: tether.node.v1.SessionService.ListTasks:input_type -> tether.node.v1.ListTasksRequest
-	50,  // 87: tether.node.v1.SessionService.StopTask:input_type -> tether.node.v1.StopTaskRequest
-	52,  // 88: tether.node.v1.SessionService.GetTaskOutput:input_type -> tether.node.v1.GetTaskOutputRequest
-	54,  // 89: tether.node.v1.SessionService.BuildHandoffContext:input_type -> tether.node.v1.BuildHandoffContextRequest
-	56,  // 90: tether.node.v1.SessionService.HandoffSession:input_type -> tether.node.v1.HandoffSessionRequest
-	58,  // 91: tether.node.v1.SessionService.ReadSessionSummary:input_type -> tether.node.v1.ReadSessionSummaryRequest
-	62,  // 92: tether.node.v1.SessionService.WatchSession:input_type -> tether.node.v1.WatchSessionRequest
-	64,  // 93: tether.node.v1.SessionService.UnwatchSession:input_type -> tether.node.v1.UnwatchSessionRequest
-	67,  // 94: tether.node.v1.SessionService.ListWatches:input_type -> tether.node.v1.ListWatchesRequest
-	69,  // 95: tether.node.v1.SessionService.DeliverWatchNotice:input_type -> tether.node.v1.DeliverWatchNoticeRequest
-	71,  // 96: tether.node.v1.SessionService.UpdateQueuedMessage:input_type -> tether.node.v1.UpdateQueuedMessageRequest
-	73,  // 97: tether.node.v1.SessionService.DeleteQueuedMessage:input_type -> tether.node.v1.DeleteQueuedMessageRequest
-	76,  // 98: tether.node.v1.SessionService.DiscoverNativeSessions:input_type -> tether.node.v1.DiscoverNativeSessionsRequest
-	78,  // 99: tether.node.v1.SessionService.ImportNativeSession:input_type -> tether.node.v1.ImportNativeSessionRequest
-	80,  // 100: tether.node.v1.SessionService.ForkSession:input_type -> tether.node.v1.ForkSessionRequest
-	82,  // 101: tether.node.v1.SessionService.RewindSession:input_type -> tether.node.v1.RewindSessionRequest
-	85,  // 102: tether.node.v1.SessionService.ListSkills:input_type -> tether.node.v1.ListSkillsRequest
-	13,  // 103: tether.node.v1.SessionService.ListDiscussionModes:input_type -> tether.node.v1.ListDiscussionModesRequest
-	15,  // 104: tether.node.v1.SessionService.PreviewDiscussion:input_type -> tether.node.v1.PreviewDiscussionRequest
-	17,  // 105: tether.node.v1.SessionService.CreateDiscussionMode:input_type -> tether.node.v1.CreateDiscussionModeRequest
-	19,  // 106: tether.node.v1.SessionService.DeleteDiscussionMode:input_type -> tether.node.v1.DeleteDiscussionModeRequest
-	87,  // 107: tether.node.v1.SessionService.RegenerateSessionTitle:input_type -> tether.node.v1.RegenerateSessionTitleRequest
-	28,  // 108: tether.node.v1.SessionService.ListSessions:output_type -> tether.node.v1.ListSessionsResponse
-	30,  // 109: tether.node.v1.SessionService.CreateSession:output_type -> tether.node.v1.CreateSessionResponse
-	32,  // 110: tether.node.v1.SessionService.GetSessionView:output_type -> tether.node.v1.GetSessionViewResponse
-	36,  // 111: tether.node.v1.SessionService.SendMessage:output_type -> tether.node.v1.SendMessageResponse
-	38,  // 112: tether.node.v1.SessionService.Interrupt:output_type -> tether.node.v1.InterruptResponse
-	41,  // 113: tether.node.v1.SessionService.AnswerPrompt:output_type -> tether.node.v1.AnswerPromptResponse
-	44,  // 114: tether.node.v1.SessionService.UpdateSession:output_type -> tether.node.v1.UpdateSessionResponse
-	46,  // 115: tether.node.v1.SessionService.DeleteSession:output_type -> tether.node.v1.DeleteSessionResponse
-	49,  // 116: tether.node.v1.SessionService.ListTasks:output_type -> tether.node.v1.ListTasksResponse
-	51,  // 117: tether.node.v1.SessionService.StopTask:output_type -> tether.node.v1.StopTaskResponse
-	53,  // 118: tether.node.v1.SessionService.GetTaskOutput:output_type -> tether.node.v1.GetTaskOutputResponse
-	55,  // 119: tether.node.v1.SessionService.BuildHandoffContext:output_type -> tether.node.v1.BuildHandoffContextResponse
-	57,  // 120: tether.node.v1.SessionService.HandoffSession:output_type -> tether.node.v1.HandoffSessionResponse
-	59,  // 121: tether.node.v1.SessionService.ReadSessionSummary:output_type -> tether.node.v1.ReadSessionSummaryResponse
-	63,  // 122: tether.node.v1.SessionService.WatchSession:output_type -> tether.node.v1.WatchSessionResponse
-	65,  // 123: tether.node.v1.SessionService.UnwatchSession:output_type -> tether.node.v1.UnwatchSessionResponse
-	68,  // 124: tether.node.v1.SessionService.ListWatches:output_type -> tether.node.v1.ListWatchesResponse
-	70,  // 125: tether.node.v1.SessionService.DeliverWatchNotice:output_type -> tether.node.v1.DeliverWatchNoticeResponse
-	72,  // 126: tether.node.v1.SessionService.UpdateQueuedMessage:output_type -> tether.node.v1.UpdateQueuedMessageResponse
-	74,  // 127: tether.node.v1.SessionService.DeleteQueuedMessage:output_type -> tether.node.v1.DeleteQueuedMessageResponse
-	77,  // 128: tether.node.v1.SessionService.DiscoverNativeSessions:output_type -> tether.node.v1.DiscoverNativeSessionsResponse
-	79,  // 129: tether.node.v1.SessionService.ImportNativeSession:output_type -> tether.node.v1.ImportNativeSessionResponse
-	81,  // 130: tether.node.v1.SessionService.ForkSession:output_type -> tether.node.v1.ForkSessionResponse
-	83,  // 131: tether.node.v1.SessionService.RewindSession:output_type -> tether.node.v1.RewindSessionResponse
-	86,  // 132: tether.node.v1.SessionService.ListSkills:output_type -> tether.node.v1.ListSkillsResponse
-	14,  // 133: tether.node.v1.SessionService.ListDiscussionModes:output_type -> tether.node.v1.ListDiscussionModesResponse
-	16,  // 134: tether.node.v1.SessionService.PreviewDiscussion:output_type -> tether.node.v1.PreviewDiscussionResponse
-	18,  // 135: tether.node.v1.SessionService.CreateDiscussionMode:output_type -> tether.node.v1.CreateDiscussionModeResponse
-	20,  // 136: tether.node.v1.SessionService.DeleteDiscussionMode:output_type -> tether.node.v1.DeleteDiscussionModeResponse
-	88,  // 137: tether.node.v1.SessionService.RegenerateSessionTitle:output_type -> tether.node.v1.RegenerateSessionTitleResponse
-	108, // [108:138] is the sub-list for method output_type
-	78,  // [78:108] is the sub-list for method input_type
-	78,  // [78:78] is the sub-list for extension type_name
-	78,  // [78:78] is the sub-list for extension extendee
-	0,   // [0:78] is the sub-list for field type_name
+	96,  // 1: tether.node.v1.Session.create_time:type_name -> google.protobuf.Timestamp
+	96,  // 2: tether.node.v1.Session.update_time:type_name -> google.protobuf.Timestamp
+	92,  // 3: tether.node.v1.Session.options:type_name -> tether.node.v1.Session.OptionsEntry
+	27,  // 4: tether.node.v1.Session.context:type_name -> tether.node.v1.ContextUsage
+	96,  // 5: tether.node.v1.Session.archive_time:type_name -> google.protobuf.Timestamp
+	25,  // 6: tether.node.v1.Session.parent:type_name -> tether.node.v1.SessionParent
+	26,  // 7: tether.node.v1.Session.handoff:type_name -> tether.node.v1.SessionHandoff
+	38,  // 8: tether.node.v1.Session.queued_messages:type_name -> tether.node.v1.QueuedMessage
+	97,  // 9: tether.node.v1.Session.last_turn_outcome:type_name -> tether.node.v1.TurnOutcome
+	11,  // 10: tether.node.v1.Session.discussion:type_name -> tether.node.v1.DiscussionConfig
+	96,  // 11: tether.node.v1.Session.turn_start_time:type_name -> google.protobuf.Timestamp
+	10,  // 12: tether.node.v1.Session.usage_limit:type_name -> tether.node.v1.UsageLimit
+	7,   // 13: tether.node.v1.Session.claude_remote_control:type_name -> tether.node.v1.ClaudeRemoteControl
+	6,   // 14: tether.node.v1.SetClaudeRemoteControlResponse.session:type_name -> tether.node.v1.Session
+	96,  // 15: tether.node.v1.UsageLimit.reset_time:type_name -> google.protobuf.Timestamp
+	24,  // 16: tether.node.v1.DiscussionConfig.participants:type_name -> tether.node.v1.DiscussionParticipant
+	12,  // 17: tether.node.v1.DiscussionConfig.mode_snapshot:type_name -> tether.node.v1.DiscussionMode
+	13,  // 18: tether.node.v1.DiscussionMode.roles:type_name -> tether.node.v1.DiscussionRole
+	14,  // 19: tether.node.v1.DiscussionMode.defaults:type_name -> tether.node.v1.DiscussionBudget
+	12,  // 20: tether.node.v1.DiscussionModeInfo.mode:type_name -> tether.node.v1.DiscussionMode
+	15,  // 21: tether.node.v1.ListDiscussionModesResponse.modes:type_name -> tether.node.v1.DiscussionModeInfo
+	11,  // 22: tether.node.v1.PreviewDiscussionRequest.discussion:type_name -> tether.node.v1.DiscussionConfig
+	98,  // 23: tether.node.v1.PreviewDiscussionResponse.graph:type_name -> tether.node.v1.DiscussionGraph
+	96,  // 24: tether.node.v1.SessionHandoff.create_time:type_name -> google.protobuf.Timestamp
+	28,  // 25: tether.node.v1.ContextUsage.categories:type_name -> tether.node.v1.ContextCategory
+	0,   // 26: tether.node.v1.ContextCategory.kind:type_name -> tether.node.v1.ContextCategoryKind
+	29,  // 27: tether.node.v1.ContextCategory.files:type_name -> tether.node.v1.ContextFile
+	6,   // 28: tether.node.v1.ListSessionsResponse.sessions:type_name -> tether.node.v1.Session
+	93,  // 29: tether.node.v1.CreateSessionRequest.options:type_name -> tether.node.v1.CreateSessionRequest.OptionsEntry
+	25,  // 30: tether.node.v1.CreateSessionRequest.parent:type_name -> tether.node.v1.SessionParent
+	26,  // 31: tether.node.v1.CreateSessionRequest.handoff:type_name -> tether.node.v1.SessionHandoff
+	11,  // 32: tether.node.v1.CreateSessionRequest.discussion:type_name -> tether.node.v1.DiscussionConfig
+	6,   // 33: tether.node.v1.CreateSessionResponse.session:type_name -> tether.node.v1.Session
+	6,   // 34: tether.node.v1.GetSessionViewResponse.session:type_name -> tether.node.v1.Session
+	99,  // 35: tether.node.v1.GetSessionViewResponse.items:type_name -> tether.node.v1.Item
+	100, // 36: tether.node.v1.GetSessionViewResponse.commands:type_name -> tether.node.v1.SlashCommand
+	36,  // 37: tether.node.v1.GetSessionViewResponse.earlier_changes:type_name -> tether.node.v1.FileChangeTotals
+	2,   // 38: tether.node.v1.SendMessageRequest.mode:type_name -> tether.node.v1.SendMode
+	101, // 39: tether.node.v1.QueuedMessage.attachments:type_name -> tether.node.v1.Attachment
+	2,   // 40: tether.node.v1.QueuedMessage.mode:type_name -> tether.node.v1.SendMode
+	96,  // 41: tether.node.v1.QueuedMessage.create_time:type_name -> google.protobuf.Timestamp
+	43,  // 42: tether.node.v1.AnswerPromptRequest.answers:type_name -> tether.node.v1.QuestionAnswer
+	94,  // 43: tether.node.v1.UpdateSessionRequest.options:type_name -> tether.node.v1.UpdateSessionRequest.OptionsEntry
+	46,  // 44: tether.node.v1.UpdateSessionRequest.knowledge_pins:type_name -> tether.node.v1.KnowledgePins
+	6,   // 45: tether.node.v1.UpdateSessionResponse.session:type_name -> tether.node.v1.Session
+	3,   // 46: tether.node.v1.Task.kind:type_name -> tether.node.v1.TaskKind
+	4,   // 47: tether.node.v1.Task.state:type_name -> tether.node.v1.TaskState
+	96,  // 48: tether.node.v1.Task.create_time:type_name -> google.protobuf.Timestamp
+	96,  // 49: tether.node.v1.Task.end_time:type_name -> google.protobuf.Timestamp
+	50,  // 50: tether.node.v1.ListTasksResponse.tasks:type_name -> tether.node.v1.Task
+	26,  // 51: tether.node.v1.BuildHandoffContextResponse.handoff:type_name -> tether.node.v1.SessionHandoff
+	95,  // 52: tether.node.v1.HandoffSessionRequest.target_options:type_name -> tether.node.v1.HandoffSessionRequest.TargetOptionsEntry
+	6,   // 53: tether.node.v1.HandoffSessionResponse.session:type_name -> tether.node.v1.Session
+	6,   // 54: tether.node.v1.ReadSessionSummaryResponse.session:type_name -> tether.node.v1.Session
+	63,  // 55: tether.node.v1.ReadSessionSummaryResponse.turns:type_name -> tether.node.v1.TurnSummary
+	64,  // 56: tether.node.v1.ReadSessionSummaryResponse.pending_questions:type_name -> tether.node.v1.PendingQuestionSummary
+	97,  // 57: tether.node.v1.TurnSummary.outcome:type_name -> tether.node.v1.TurnOutcome
+	102, // 58: tether.node.v1.PendingQuestionSummary.questions:type_name -> tether.node.v1.PromptQuestion
+	103, // 59: tether.node.v1.PendingQuestionSummary.options:type_name -> tether.node.v1.PromptOption
+	104, // 60: tether.node.v1.PendingQuestionSummary.kind:type_name -> tether.node.v1.PromptKind
+	5,   // 61: tether.node.v1.WatchSessionResponse.state:type_name -> tether.node.v1.WatchRegistrationState
+	105, // 62: tether.node.v1.WatchSessionResponse.outcome:type_name -> tether.node.v1.WatchOutcome
+	64,  // 63: tether.node.v1.WatchSessionResponse.pending_questions:type_name -> tether.node.v1.PendingQuestionSummary
+	105, // 64: tether.node.v1.SessionWatch.outcome:type_name -> tether.node.v1.WatchOutcome
+	96,  // 65: tether.node.v1.SessionWatch.create_time:type_name -> google.protobuf.Timestamp
+	96,  // 66: tether.node.v1.SessionWatch.update_time:type_name -> google.protobuf.Timestamp
+	96,  // 67: tether.node.v1.SessionWatch.undelivered_since:type_name -> google.protobuf.Timestamp
+	69,  // 68: tether.node.v1.ListWatchesResponse.watches:type_name -> tether.node.v1.SessionWatch
+	106, // 69: tether.node.v1.DeliverWatchNoticeRequest.callbacks:type_name -> tether.node.v1.WatchCallback
+	2,   // 70: tether.node.v1.UpdateQueuedMessageRequest.mode:type_name -> tether.node.v1.SendMode
+	6,   // 71: tether.node.v1.UpdateQueuedMessageResponse.session:type_name -> tether.node.v1.Session
+	6,   // 72: tether.node.v1.DeleteQueuedMessageResponse.session:type_name -> tether.node.v1.Session
+	96,  // 73: tether.node.v1.NativeSession.update_time:type_name -> google.protobuf.Timestamp
+	78,  // 74: tether.node.v1.DiscoverNativeSessionsResponse.sessions:type_name -> tether.node.v1.NativeSession
+	6,   // 75: tether.node.v1.ImportNativeSessionResponse.session:type_name -> tether.node.v1.Session
+	6,   // 76: tether.node.v1.ForkSessionResponse.session:type_name -> tether.node.v1.Session
+	6,   // 77: tether.node.v1.RewindSessionResponse.session:type_name -> tether.node.v1.Session
+	87,  // 78: tether.node.v1.ListSkillsResponse.skills:type_name -> tether.node.v1.Skill
+	6,   // 79: tether.node.v1.RegenerateSessionTitleResponse.session:type_name -> tether.node.v1.Session
+	30,  // 80: tether.node.v1.SessionService.ListSessions:input_type -> tether.node.v1.ListSessionsRequest
+	32,  // 81: tether.node.v1.SessionService.CreateSession:input_type -> tether.node.v1.CreateSessionRequest
+	34,  // 82: tether.node.v1.SessionService.GetSessionView:input_type -> tether.node.v1.GetSessionViewRequest
+	37,  // 83: tether.node.v1.SessionService.SendMessage:input_type -> tether.node.v1.SendMessageRequest
+	40,  // 84: tether.node.v1.SessionService.Interrupt:input_type -> tether.node.v1.InterruptRequest
+	42,  // 85: tether.node.v1.SessionService.AnswerPrompt:input_type -> tether.node.v1.AnswerPromptRequest
+	45,  // 86: tether.node.v1.SessionService.UpdateSession:input_type -> tether.node.v1.UpdateSessionRequest
+	48,  // 87: tether.node.v1.SessionService.DeleteSession:input_type -> tether.node.v1.DeleteSessionRequest
+	51,  // 88: tether.node.v1.SessionService.ListTasks:input_type -> tether.node.v1.ListTasksRequest
+	53,  // 89: tether.node.v1.SessionService.StopTask:input_type -> tether.node.v1.StopTaskRequest
+	55,  // 90: tether.node.v1.SessionService.GetTaskOutput:input_type -> tether.node.v1.GetTaskOutputRequest
+	57,  // 91: tether.node.v1.SessionService.BuildHandoffContext:input_type -> tether.node.v1.BuildHandoffContextRequest
+	59,  // 92: tether.node.v1.SessionService.HandoffSession:input_type -> tether.node.v1.HandoffSessionRequest
+	61,  // 93: tether.node.v1.SessionService.ReadSessionSummary:input_type -> tether.node.v1.ReadSessionSummaryRequest
+	65,  // 94: tether.node.v1.SessionService.WatchSession:input_type -> tether.node.v1.WatchSessionRequest
+	67,  // 95: tether.node.v1.SessionService.UnwatchSession:input_type -> tether.node.v1.UnwatchSessionRequest
+	70,  // 96: tether.node.v1.SessionService.ListWatches:input_type -> tether.node.v1.ListWatchesRequest
+	72,  // 97: tether.node.v1.SessionService.DeliverWatchNotice:input_type -> tether.node.v1.DeliverWatchNoticeRequest
+	74,  // 98: tether.node.v1.SessionService.UpdateQueuedMessage:input_type -> tether.node.v1.UpdateQueuedMessageRequest
+	76,  // 99: tether.node.v1.SessionService.DeleteQueuedMessage:input_type -> tether.node.v1.DeleteQueuedMessageRequest
+	79,  // 100: tether.node.v1.SessionService.DiscoverNativeSessions:input_type -> tether.node.v1.DiscoverNativeSessionsRequest
+	81,  // 101: tether.node.v1.SessionService.ImportNativeSession:input_type -> tether.node.v1.ImportNativeSessionRequest
+	83,  // 102: tether.node.v1.SessionService.ForkSession:input_type -> tether.node.v1.ForkSessionRequest
+	85,  // 103: tether.node.v1.SessionService.RewindSession:input_type -> tether.node.v1.RewindSessionRequest
+	88,  // 104: tether.node.v1.SessionService.ListSkills:input_type -> tether.node.v1.ListSkillsRequest
+	16,  // 105: tether.node.v1.SessionService.ListDiscussionModes:input_type -> tether.node.v1.ListDiscussionModesRequest
+	18,  // 106: tether.node.v1.SessionService.PreviewDiscussion:input_type -> tether.node.v1.PreviewDiscussionRequest
+	20,  // 107: tether.node.v1.SessionService.CreateDiscussionMode:input_type -> tether.node.v1.CreateDiscussionModeRequest
+	22,  // 108: tether.node.v1.SessionService.DeleteDiscussionMode:input_type -> tether.node.v1.DeleteDiscussionModeRequest
+	90,  // 109: tether.node.v1.SessionService.RegenerateSessionTitle:input_type -> tether.node.v1.RegenerateSessionTitleRequest
+	8,   // 110: tether.node.v1.SessionService.SetClaudeRemoteControl:input_type -> tether.node.v1.SetClaudeRemoteControlRequest
+	31,  // 111: tether.node.v1.SessionService.ListSessions:output_type -> tether.node.v1.ListSessionsResponse
+	33,  // 112: tether.node.v1.SessionService.CreateSession:output_type -> tether.node.v1.CreateSessionResponse
+	35,  // 113: tether.node.v1.SessionService.GetSessionView:output_type -> tether.node.v1.GetSessionViewResponse
+	39,  // 114: tether.node.v1.SessionService.SendMessage:output_type -> tether.node.v1.SendMessageResponse
+	41,  // 115: tether.node.v1.SessionService.Interrupt:output_type -> tether.node.v1.InterruptResponse
+	44,  // 116: tether.node.v1.SessionService.AnswerPrompt:output_type -> tether.node.v1.AnswerPromptResponse
+	47,  // 117: tether.node.v1.SessionService.UpdateSession:output_type -> tether.node.v1.UpdateSessionResponse
+	49,  // 118: tether.node.v1.SessionService.DeleteSession:output_type -> tether.node.v1.DeleteSessionResponse
+	52,  // 119: tether.node.v1.SessionService.ListTasks:output_type -> tether.node.v1.ListTasksResponse
+	54,  // 120: tether.node.v1.SessionService.StopTask:output_type -> tether.node.v1.StopTaskResponse
+	56,  // 121: tether.node.v1.SessionService.GetTaskOutput:output_type -> tether.node.v1.GetTaskOutputResponse
+	58,  // 122: tether.node.v1.SessionService.BuildHandoffContext:output_type -> tether.node.v1.BuildHandoffContextResponse
+	60,  // 123: tether.node.v1.SessionService.HandoffSession:output_type -> tether.node.v1.HandoffSessionResponse
+	62,  // 124: tether.node.v1.SessionService.ReadSessionSummary:output_type -> tether.node.v1.ReadSessionSummaryResponse
+	66,  // 125: tether.node.v1.SessionService.WatchSession:output_type -> tether.node.v1.WatchSessionResponse
+	68,  // 126: tether.node.v1.SessionService.UnwatchSession:output_type -> tether.node.v1.UnwatchSessionResponse
+	71,  // 127: tether.node.v1.SessionService.ListWatches:output_type -> tether.node.v1.ListWatchesResponse
+	73,  // 128: tether.node.v1.SessionService.DeliverWatchNotice:output_type -> tether.node.v1.DeliverWatchNoticeResponse
+	75,  // 129: tether.node.v1.SessionService.UpdateQueuedMessage:output_type -> tether.node.v1.UpdateQueuedMessageResponse
+	77,  // 130: tether.node.v1.SessionService.DeleteQueuedMessage:output_type -> tether.node.v1.DeleteQueuedMessageResponse
+	80,  // 131: tether.node.v1.SessionService.DiscoverNativeSessions:output_type -> tether.node.v1.DiscoverNativeSessionsResponse
+	82,  // 132: tether.node.v1.SessionService.ImportNativeSession:output_type -> tether.node.v1.ImportNativeSessionResponse
+	84,  // 133: tether.node.v1.SessionService.ForkSession:output_type -> tether.node.v1.ForkSessionResponse
+	86,  // 134: tether.node.v1.SessionService.RewindSession:output_type -> tether.node.v1.RewindSessionResponse
+	89,  // 135: tether.node.v1.SessionService.ListSkills:output_type -> tether.node.v1.ListSkillsResponse
+	17,  // 136: tether.node.v1.SessionService.ListDiscussionModes:output_type -> tether.node.v1.ListDiscussionModesResponse
+	19,  // 137: tether.node.v1.SessionService.PreviewDiscussion:output_type -> tether.node.v1.PreviewDiscussionResponse
+	21,  // 138: tether.node.v1.SessionService.CreateDiscussionMode:output_type -> tether.node.v1.CreateDiscussionModeResponse
+	23,  // 139: tether.node.v1.SessionService.DeleteDiscussionMode:output_type -> tether.node.v1.DeleteDiscussionModeResponse
+	91,  // 140: tether.node.v1.SessionService.RegenerateSessionTitle:output_type -> tether.node.v1.RegenerateSessionTitleResponse
+	9,   // 141: tether.node.v1.SessionService.SetClaudeRemoteControl:output_type -> tether.node.v1.SetClaudeRemoteControlResponse
+	111, // [111:142] is the sub-list for method output_type
+	80,  // [80:111] is the sub-list for method input_type
+	80,  // [80:80] is the sub-list for extension type_name
+	80,  // [80:80] is the sub-list for extension extendee
+	0,   // [0:80] is the sub-list for field type_name
 }
 
 func init() { file_tether_node_v1_session_proto_init() }
@@ -6791,15 +7043,15 @@ func file_tether_node_v1_session_proto_init() {
 	}
 	file_tether_node_v1_agent_proto_init()
 	file_tether_node_v1_item_proto_init()
-	file_tether_node_v1_session_proto_msgTypes[36].OneofWrappers = []any{}
-	file_tether_node_v1_session_proto_msgTypes[65].OneofWrappers = []any{}
+	file_tether_node_v1_session_proto_msgTypes[39].OneofWrappers = []any{}
+	file_tether_node_v1_session_proto_msgTypes[68].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tether_node_v1_session_proto_rawDesc), len(file_tether_node_v1_session_proto_rawDesc)),
 			NumEnums:      6,
-			NumMessages:   87,
+			NumMessages:   90,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

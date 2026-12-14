@@ -295,7 +295,23 @@ export function SessionView({
               onHandoff={() => openHandoff(0)}
               onSearch={() => setSearchOpen((o) => !o)}
             />
-            <RemoteHostBanner workspace={workspace} />
+            {!session.codexCloudThreadId && <RemoteHostBanner workspace={workspace} />}
+            {session.codexCloudThreadId && (
+              <div className="border-b border-border px-4 py-1.5 text-xs text-muted-foreground" role="status">
+                {tr("Codex Cloud")}
+                {session.codexCloudWaiting && <span className="ms-2 text-warning-foreground">{tr("Respond to the pending request in the Codex app")}</span>}
+                {session.codexCloudError && <span className="ms-2 text-destructive">{session.codexCloudError}</span>}
+              </div>
+            )}
+            {(session.claudeRemoteControl?.enabled || session.claudeRemoteControl?.pending || session.claudeRemoteControl?.error) && (
+              <div className="border-b border-border px-4 py-1.5 text-xs text-muted-foreground" role="status">
+                {session.claudeRemoteControl.pending ? tr("Updating Claude Remote Control…") : session.claudeRemoteControl.enabled ? tr("Claude Remote Control is on") : tr("Claude Remote Control")}
+                {session.claudeRemoteControl.sessionUrl && (
+                  <a className="ms-2 text-primary underline" href={session.claudeRemoteControl.sessionUrl} target="_blank" rel="noreferrer">{tr("Open in Claude")}</a>
+                )}
+                {session.claudeRemoteControl.error && <span className="ms-2 text-destructive">{session.claudeRemoteControl.error}</span>}
+              </div>
+            )}
             {!pane.isMulti && <MobileSessionTabs nodeId={nodeId} session={session} />}
             <div ref={setSwipeEl} className="relative flex min-h-0 flex-1">
               <TimelineSearchBar
@@ -314,10 +330,10 @@ export function SessionView({
                 onLoadEarlier={() => attempt(tr("Couldn't load earlier chats"), () => loadTimeline(nodeId, sessionName, true))}
                 onAnswer={handlers.onAnswer}
                 onHandoff={(cutoffTurn = 0) => openHandoff(cutoffTurn)}
-                onFork={isDiscussion ? undefined : (cutoffTurn) => void handleFork(cutoffTurn)}
-                onRewind={isDiscussion ? undefined : (toTurn) => void handleRewind(toTurn)}
-                onOpenFile={handlers.onOpenFile}
-                onRunCommand={handlers.onRunCommand}
+                onFork={isDiscussion || session.codexCloudThreadId ? undefined : (cutoffTurn) => void handleFork(cutoffTurn)}
+                onRewind={isDiscussion || session.codexCloudThreadId ? undefined : (toTurn) => void handleRewind(toTurn)}
+                onOpenFile={session.codexCloudThreadId ? undefined : handlers.onOpenFile}
+                onRunCommand={session.codexCloudThreadId ? undefined : handlers.onRunCommand}
                 resolveMediaUrl={handlers.resolveMediaUrl}
                 onOpenSubagent={setActiveSubagent}
                 onBackToBottom={takeBackToBottom}

@@ -102,6 +102,7 @@ func args(spec driver.Spec, session string) []string {
 		"--input-format", "stream-json",
 		"--permission-prompt-tool=stdio",
 		"--include-partial-messages",
+		"--replay-user-messages",
 		// -p hides thinking unless a display is asked for.
 		"--thinking-display", "summarized",
 	}
@@ -197,7 +198,11 @@ type conn struct {
 	// Called on the run goroutine with the response to the request of that id.
 	waiters map[string]func(*controlResponse)
 	// What the CLI runs with as far as this conn knows.
-	settings driver.Settings
+	settings          driver.Settings
+	localMessages     map[string]struct{}
+	localMessageOrder []string
+	remoteControl     *nodev1.ClaudeRemoteControl
+	remoteEpoch       *int64
 
 	// Turn and background subagent state (guarded by mu).
 	turnActive      bool
@@ -236,6 +241,7 @@ func newConn(p process, s driver.Settings) *conn {
 		pending:         make(map[string]pendingPermission),
 		waiters:         make(map[string]func(*controlResponse)),
 		settings:        s,
+		localMessages:   make(map[string]struct{}),
 		runningBgAgents: make(map[string]bool),
 		stoppingTasks:   make(map[string]bool),
 		streams:         make(map[string]*streamState),
@@ -385,11 +391,27 @@ func (c *conn) sendWithPriority(in driver.Input, priority string) error {
 		}
 		content = blocks
 	}
-	return c.p.WriteJSON(userInput{
+	id := newUUID()
+	c.mu.Lock()
+	c.localMessages[id] = struct{}{}
+	c.localMessageOrder = append(c.localMessageOrder, id)
+	if len(c.localMessageOrder) > 128 {
+		delete(c.localMessages, c.localMessageOrder[0])
+		c.localMessageOrder = c.localMessageOrder[1:]
+	}
+	c.mu.Unlock()
+	err := c.p.WriteJSON(userInput{
 		Type:     "user",
+		UUID:     id,
 		Message:  userMessage{Role: "user", Content: content},
 		Priority: priority,
 	})
+	if err != nil {
+		c.mu.Lock()
+		delete(c.localMessages, id)
+		c.mu.Unlock()
+	}
+	return err
 }
 
 // release sends the messages Send held; it runs once the CLI is set up.
@@ -592,6 +614,7 @@ func (c *conn) handle(line []byte) error {
 			}
 		}
 	case "user":
+		c.remoteUser(&m)
 		c.toolResults(m.api())
 	case "result":
 		if m.ParentToolUseID == nil {
@@ -623,6 +646,8 @@ func (c *conn) handle(line []byte) error {
 
 func (c *conn) system(m *message, line []byte) {
 	switch m.Subtype {
+	case "bridge_state":
+		c.bridgeState(m)
 	case "init":
 		c.emit(driver.Handle{Value: m.SessionID})
 		if m.PermissionMode != "" {

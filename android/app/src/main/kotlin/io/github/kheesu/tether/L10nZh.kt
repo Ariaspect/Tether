@@ -4,6 +4,23 @@ package io.github.kheesu.tether
 
 /** Chinese for the app's English text. */
 internal val zhText: Map<String, String> = mapOf(
+    "Find existing sessions" to "查找已有会话",
+    "Codex Cloud" to "Codex Cloud",
+    "Local CLI sessions" to "本地 CLI 会话",
+    "Browse Cloud threads from the ChatGPT account signed in on this node. Follow-ups run in the original Cloud environment." to "查看此节点所登录 ChatGPT 账号的云端会话。后续消息仍在原云端环境运行。",
+    "Found {0} Cloud threads" to "找到 {0} 个云端会话",
+    "No Codex Cloud threads found." to "没有找到 Codex Cloud 会话。",
+    "Connect Cloud thread" to "连接云端会话",
+    "Codex Cloud thread connected" to "已连接 Codex Cloud 会话",
+    "Couldn't scan native sessions" to "无法扫描原生会话",
+    "Couldn't change Claude Remote Control" to "无法更改 Claude 远程控制状态",
+    "Turn on Claude Remote Control" to "启用 Claude 远程控制",
+    "Turn off Claude Remote Control" to "关闭 Claude 远程控制",
+    "Updating Claude Remote Control…" to "正在更新 Claude 远程控制…",
+    "Claude Remote Control is on" to "Claude 远程控制已开启",
+    "Claude Remote Control" to "Claude 远程控制",
+    "Open in Claude" to "在 Claude 中打开",
+    "Respond to the pending request in the Codex app" to "请在 Codex 应用中处理待响应的请求",
     " (choose any)" to "（可多选）",
     " (downloaded {0}{1})" to "（已下载 {0}{1}）",
     " (optional)" to "（选填）",

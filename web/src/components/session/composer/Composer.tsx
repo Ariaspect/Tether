@@ -980,7 +980,9 @@ export function SessionComposer({
         },
       }}
       footer={
-        isDiscussion ? (
+        session.codexCloudThreadId ? (
+          <span className="text-xs text-muted-foreground">{session.model || tr("Codex Cloud")}</span>
+        ) : isDiscussion ? (
           <>
             <span className="inline-flex items-center gap-1.5 rounded-full border border-clay/30 bg-clay/10 px-2.5 py-0.5 text-[11px] text-clay">
               <UsersIcon className="size-3" />

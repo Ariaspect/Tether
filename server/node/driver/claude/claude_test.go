@@ -34,6 +34,7 @@ func (f *fakeProcess) Close() error                       { return nil }
 
 type written struct {
 	Type      string         `json:"type"`
+	UUID      string         `json:"uuid"`
 	RequestID string         `json:"request_id"`
 	Request   map[string]any `json:"request"`
 	Message   userMessage    `json:"message"`

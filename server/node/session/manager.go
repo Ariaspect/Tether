@@ -86,8 +86,9 @@ type Manager struct {
 	probing    sync.Map // driver.Driver → struct{} while its Probe runs
 	closeOnce  sync.Once
 
-	mu      sync.Mutex
-	drivers map[string]driver.Driver
+	mu            sync.Mutex
+	cloudImportMu sync.Mutex
+	drivers       map[string]driver.Driver
 	// disabled holds the agents the settings turned off, by id.
 	disabled map[string]bool
 	// delegationDefaults holds per-agent default model/mode overrides for delegated sessions.

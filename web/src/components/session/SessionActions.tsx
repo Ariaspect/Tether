@@ -187,15 +187,15 @@ export function useSessionActions(
       ? { id: "unarchive", label: tr("Unarchive"), icon: ArchiveRestoreIcon, run: () => void setArchived(nodeId, session, false) }
       : { id: "archive", label: tr("Archive"), icon: ArchiveIcon, run: () => void setArchived(nodeId, session, true) },
     { id: "copy-id", label: tr("Copy session ID"), icon: CopyIcon, run: () => void copyText(id, tr("Session ID copied")) },
-    root !== undefined && { id: "copy-path", label: tr("Copy working directory"), icon: FolderIcon, run: () => void copyText(root, tr("Working directory copied")) },
-    canOpenIn &&
+    !session.codexCloudThreadId && root !== undefined && { id: "copy-path", label: tr("Copy working directory"), icon: FolderIcon, run: () => void copyText(root, tr("Working directory copied")) },
+    !session.codexCloudThreadId && canOpenIn &&
       root !== undefined && {
         id: "open-in",
         label: tr("Open in {0}", editorOf(editor).title),
         icon: CodeXmlIcon,
         run: () => openIn(editor, node.node, root, { directory: true }),
       },
-    !isDiscussionSession(session) && {
+    !session.codexCloudThreadId && !isDiscussionSession(session) && {
       id: "native",
       label: tr("Open the original CLI in a terminal"),
       icon: SquareTerminalIcon,

@@ -219,6 +219,43 @@ type Delta struct {
 // Handle is the agent's own id for the conversation, used to resume it.
 type Handle struct{ Value string }
 
+// ExternalUserMessage was submitted by a client outside Tether.
+type ExternalUserMessage struct{ ID, Text string }
+
+type ClaudeRemoteControl struct{ State *nodev1.ClaudeRemoteControl }
+
+type ClaudeRemoteController interface {
+	SetRemoteControl(enabled bool, name string) error
+}
+
+// CloudConnector attaches to an original Codex Cloud thread using the node's
+// Codex account. The handle is private to the node and bound to that account.
+type CloudConnector interface {
+	CloudConversations(ctx context.Context) ([]CloudConversation, error)
+	ConnectCloud(handle string) (Conn, error)
+}
+
+type CloudConnection interface {
+	SendCloud(Input) (turnID string, err error)
+}
+
+type CloudConversation struct {
+	ID, Handle, Title, Repository, Model string
+	Updated                              time.Time
+	Active                               bool
+}
+
+// CloudHistory is history from the remote thread, including changes made by
+// another client. IDs and turn IDs are stable across reconnects.
+type CloudHistory struct {
+	Items      []*nodev1.Item
+	ActiveTurn string
+	StartedAt  time.Time
+	Waiting    bool
+}
+
+type CloudStatus struct{ Error string }
+
 // Catalog reports what the agent offers, as a conversation tells it
 // (ACP) or refines it (Claude's initialize). Nil fields are unchanged. The
 // default values of options already known stay as probed, since a
@@ -293,6 +330,10 @@ type RateLimits struct{ Limits *nodev1.AgentRateLimits }
 func (Upsert) event()                 {}
 func (Delta) event()                  {}
 func (Handle) event()                 {}
+func (ExternalUserMessage) event()    {}
+func (ClaudeRemoteControl) event()    {}
+func (CloudHistory) event()           {}
+func (CloudStatus) event()            {}
 func (Catalog) event()                {}
 func (Selection) event()              {}
 func (Context) event()                {}

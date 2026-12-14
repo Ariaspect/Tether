@@ -129,6 +129,10 @@ Opening an agent's native terminal UI is not a separate driver—it reuses the N
 
 ## Native Session Discovery and Import
 
+The Codex Cloud connector reads the node's Codex file credentials and pins each saved handle to its ChatGPT workspace. It uses the native Cloud ThreadService to list threads, submit or interrupt turns, and read paginated history. Attach notifications trigger history reads, with periodic reads covering disconnections. Cloud owns the transcript and executes turns. The node keeps a local timeline backed by Cloud item IDs and serves that timeline to Tether clients.
+
+Claude Remote Control uses the existing Claude Code `stream-json` control channel. The driver recognizes user messages replayed from the external client and suppresses echoes of its own messages. Only the ordinary Claude session URL reaches Tether clients. The bridge belongs to the active Claude process.
+
 Tether can import historical conversations started outside the Tether UI on the Node host into regular, resumable Tether Sessions (`server/node/session/discover.go`):
 
 - **Discovery (`DiscoverNativeSessions`)**:

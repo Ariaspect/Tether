@@ -121,6 +121,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -172,6 +173,7 @@ import tether.node.v1.regenerateSessionTitleRequest
 import tether.node.v1.sendMessageRequest
 import tether.node.v1.updateQueuedMessageRequest
 import tether.node.v1.updateSessionRequest
+import tether.node.v1.setClaudeRemoteControlRequest
 import tether.node.v1.watchPortsRequest
 import io.github.kheesu.tether.net.Hub
 import io.github.kheesu.tether.net.UploadedAttachment
@@ -303,6 +305,8 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
     val running = session.state == SessionState.SESSION_STATE_RUNNING
     val isClaude = isClaudeAgent(session.agent)
     val isDiscussion = isDiscussionSession(session)
+    val isCloud = session.codexCloudThreadId.isNotBlank()
+    val uriHandler = LocalUriHandler.current
     val tasks = remember(node.tasks, session.name) { sessionTasks(node.tasks, session.name) }
     val tasksByToolItem = remember(tasks) {
         buildMap {
@@ -433,6 +437,8 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
     val headerSub = buildList {
         if (isDiscussion && session.hasDiscussion()) {
             add(tr("{0} · {1} people", session.discussion.modeSnapshot.title, session.discussion.participantsCount))
+        } else if (isCloud) {
+            add(tr("Codex Cloud"))
         } else {
             add(agentShortName(session.agent, agent?.title.orEmpty()))
         }
@@ -553,6 +559,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
+                                    if (!isCloud) {
                                     PillChip(
                                         label = "Diff",
                                         onClick = { openWorkspaceTools(WorkspaceToolTab.DIFF, null) },
@@ -571,10 +578,26 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                                         containerColor = extra.raised,
                                         borderColor = extra.ring,
                                     )
+                                    }
                                     Box(Modifier.weight(1f)) {
                                         QuickSessionStrip(state, nodeId, session, replaceSession)
                                     }
                                 }
+                                val remote = session.claudeRemoteControl
+                                if (remote.enabled || remote.pending || remote.error.isNotBlank()) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Muted(when {
+                                            remote.pending -> tr("Updating Claude Remote Control…")
+                                            remote.error.isNotBlank() -> remote.error
+                                            else -> tr("Claude Remote Control is on")
+                                        }, Modifier.weight(1f))
+                                        if (remote.sessionUrl.isNotBlank()) {
+                                            TextButton(onClick = { uriHandler.openUri(remote.sessionUrl) }) { Text(tr("Open in Claude")) }
+                                        }
+                                    }
+                                }
+                                if (session.codexCloudWaiting) Muted(tr("Respond to the pending request in the Codex app"))
+                                if (session.codexCloudError.isNotBlank()) Muted(session.codexCloudError)
                             }
                             if (session.hasHandoff()) {
                                 item(key = "handoff-banner") {
@@ -931,7 +954,7 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
                             borderColor = extra.clay.copy(alpha = 0.35f),
                         )
                     }
-                } else if (agent != null) {
+                } else if (!isCloud && agent != null) {
                     if (agent.modelsCount > 0) {
                         PillChip(
                             label = currentModelTitle(agent, session),
@@ -1082,6 +1105,15 @@ fun SessionScreen(store: Store, hub: Hub, state: AppState, nodeId: String, sessi
             onTogglePlan = { enabled ->
                 attempt(tr("Couldn't switch plan mode")) {
                     api.updateSession(updateSessionRequest { name = session.name; plan = enabled }).getOrThrow()
+                }
+            },
+            onToggleRemote = {
+                attempt(tr("Couldn't change Claude Remote Control")) {
+                    val response = api.setClaudeRemoteControl(setClaudeRemoteControlRequest {
+                        this.session = session.name
+                        enabled = !session.claudeRemoteControl.enabled
+                    }).getOrThrow()
+                    store.putSession(nodeId, response.session)
                 }
             },
             onTogglePinned = { pinned ->
@@ -1411,6 +1443,7 @@ private fun SessionMenuSheet(
     onSelectMode: (String) -> Unit,
     onSetOption: (String, String) -> Unit,
     onTogglePlan: (Boolean) -> Unit,
+    onToggleRemote: () -> Unit,
     onTogglePinned: (Boolean) -> Unit,
     onRename: (String) -> Unit,
     onRegenerateTitle: () -> Unit,
@@ -1602,7 +1635,7 @@ private fun SessionMenuSheet(
                 }.firstOrNull()
                 val modelValue = listOfNotNull(currentModelTitle(agent, session), optSummary).joinToString(" · ")
 
-                if (agent != null && !isDiscussionSession(session) &&
+                if (agent != null && session.codexCloudThreadId.isBlank() && !isDiscussionSession(session) &&
                     (agent.modelsCount > 0 || activeOpts.isNotEmpty() || agent.modesCount > 0 || agent.supportsPlan)
                 ) {
                     SurfaceGroup {
@@ -1654,6 +1687,14 @@ private fun SessionMenuSheet(
                 if (isClaude) {
                     SectionHeading(tr("Claude Code quick menu"))
                     SurfaceGroup {
+                        if (!session.hasArchiveTime() && !session.readOnly) {
+                            GroupRow(
+                                title = if (session.claudeRemoteControl.enabled) tr("Turn off Claude Remote Control") else tr("Turn on Claude Remote Control"),
+                                note = if (session.claudeRemoteControl.pending) tr("Updating Claude Remote Control…") else null,
+                                onClick = { if (!session.claudeRemoteControl.pending) onToggleRemote() },
+                            )
+                            GroupDivider(50.dp)
+                        }
                         GroupRow(
                             title = tr("Compact context (/compact)"),
                             note = tr("Summarize the conversation history to free up the context window"),
