@@ -44,7 +44,7 @@ func (m *Manager) DiscoverCloud(ctx context.Context, workspace string) ([]*nodev
 	for _, thread := range threads {
 		name := linked["codex:"+thread.Handle]
 		out = append(out, &nodev1.NativeSession{
-			Agent: "codex", NativeId: thread.ID, Title: trimTitle(thread.Title), WorkspacePath: thread.Repository,
+			Agent: "codex", NativeId: thread.ID, Title: strings.TrimSpace(thread.Title), WorkspacePath: thread.Repository,
 			UpdateTime: timestamppb.New(thread.Updated), ActiveWrite: thread.Active, CodexCloud: true,
 			AlreadyImported: name != "", ImportedSession: name,
 		})
@@ -92,6 +92,9 @@ func (m *Manager) connectCloudThread(ctx context.Context, workspace string, c dr
 				}
 			}
 			sess.data.ArchiveTime = nil
+			if title := strings.TrimSpace(thread.Title); title != "" && (sess.data.Title == "Codex Cloud thread" || sess.data.Title == l10n.T("Codex Cloud thread")) {
+				sess.data.Title = title
+			}
 			sess.publish()
 			out = proto.Clone(sess.data).(*nodev1.Session)
 			return nil
@@ -106,7 +109,7 @@ func (m *Manager) connectCloudThread(ctx context.Context, workspace string, c dr
 	now := timestamppb.Now()
 	data := &nodev1.Session{
 		Name: "sessions/" + id, Workspace: workspace, Agent: "codex", Model: thread.Model,
-		Title: cmp.Or(trimTitle(thread.Title), l10n.T("Codex Cloud thread")), CodexCloudThreadId: thread.ID,
+		Title: cmp.Or(strings.TrimSpace(thread.Title), l10n.T("Codex Cloud thread")), CodexCloudThreadId: thread.ID,
 		State: nodev1.SessionState_SESSION_STATE_IDLE, CreateTime: now, UpdateTime: timestamppb.New(thread.Updated),
 	}
 	if err := m.store.PutSession(id, data, thread.Handle); err != nil {

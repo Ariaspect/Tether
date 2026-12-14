@@ -25,6 +25,7 @@ import (
 const (
 	service        = "/oaiproto.codex_app_server_backend.ThreadService/"
 	origin         = "https://codex-cloud-backend.chatgpt.com"
+	workOrigin     = "https://chatgpt.com/backend-api"
 	requestTimeout = 20 * time.Second
 	maxMessage     = 64 << 20
 )
@@ -39,10 +40,11 @@ type credential struct {
 }
 
 type client struct {
-	endpoint string
-	http     *http.Client
-	login    func() (credential, error)
-	account  string
+	endpoint     string
+	workEndpoint string
+	http         *http.Client
+	login        func() (credential, error)
+	account      string
 }
 
 func login() (credential, error) {
@@ -70,16 +72,24 @@ func newClient() (*client, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &client{endpoint: origin, http: httpClient, login: login, account: cred.Account}, nil
+	return &client{endpoint: origin, workEndpoint: workOrigin, http: httpClient, login: login, account: cred.Account}, nil
+}
+
+func (c *client) credentials() (credential, error) {
+	cred, err := c.login()
+	if err != nil {
+		return credential{}, err
+	}
+	if cred.Account != c.account {
+		return credential{}, connect.NewError(connect.CodeFailedPrecondition, l10n.T("Sign in to the original ChatGPT workspace for this Cloud thread"))
+	}
+	return cred, nil
 }
 
 func (c *client) request(ctx context.Context, method string, data []byte) (*http.Response, error) {
-	cred, err := c.login()
+	cred, err := c.credentials()
 	if err != nil {
 		return nil, err
-	}
-	if cred.Account != c.account {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, l10n.T("Sign in to the original ChatGPT workspace for this Cloud thread"))
 	}
 	if len(data) > maxMessage {
 		return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("The Codex Cloud message is too large"))
@@ -171,6 +181,7 @@ func Conversations(ctx context.Context) ([]driver.CloudConversation, error) {
 		return nil, err
 	}
 	var threads []driver.CloudConversation
+	var missingNames []int
 	err = collectPages(func(cursor string) (message, error) {
 		data := appendNumber(nil, 2, 50)
 		data = appendNumber(data, 3, 3) // recent first
@@ -194,8 +205,9 @@ func Conversations(ctx context.Context) ([]driver.CloudConversation, error) {
 		if err != nil {
 			return false, err
 		}
-		title := row.text(17)
+		title := strings.TrimSpace(row.text(17))
 		if title == "" {
+			missingNames = append(missingNames, len(threads))
 			title = row.text(21)
 		}
 		threads = append(threads, driver.CloudConversation{
@@ -204,6 +216,9 @@ func Conversations(ctx context.Context) ([]driver.CloudConversation, error) {
 		})
 		return false, nil
 	})
+	if err == nil && len(missingNames) != 0 {
+		c.fillWorkTitles(ctx, threads, missingNames)
+	}
 	return threads, err
 }
 
