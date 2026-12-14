@@ -462,7 +462,7 @@ export function DeviceSettings() {
                   <Icon className="size-4 text-muted-foreground" />
                   {d.title}
                   {d.name === me?.name && <Badge variant="secondary">{tr("Current device")}</Badge>}
-                  <Badge variant="outline">{d.kind === DeviceKind.PASSKEY ? "passkey" : tr("Device key")}</Badge>
+                  <Badge variant="outline">{d.kind === DeviceKind.PASSWORD_TOTP ? tr("Password and authenticator") : d.kind === DeviceKind.PASSKEY ? "passkey" : tr("Device key")}</Badge>
                 </>
               }
               description={d.lastSeenTime && tr("Last used {0}", formatClock(timestampDate(d.lastSeenTime)))}

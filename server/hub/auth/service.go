@@ -134,7 +134,7 @@ func (s deviceService) ListPairings(ctx context.Context, _ *hubv1.ListPairingsRe
 }
 
 func (s deviceService) DecidePairing(ctx context.Context, req *hubv1.DecidePairingRequest) (*hubv1.DecidePairingResponse, error) {
-	return &hubv1.DecidePairingResponse{}, s.a.DecidePairing(req.Pairing, req.Approve)
+	return &hubv1.DecidePairingResponse{}, s.a.decidePairing(req.Pairing, req.Approve, s.admin)
 }
 
 // ListEntries lists the roster's entries that clients can reach: those with

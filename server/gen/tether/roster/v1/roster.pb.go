@@ -404,13 +404,16 @@ type Member struct {
 	// device: the existing device id; node: the node id; entry: a slug.
 	Id    string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
 	Title string `protobuf:"bytes,3,opt,name=title,proto3" json:"title,omitempty"`
-	// SPKI DER. Device-key devices, nodes and entries.
+	// SPKI DER. Device-key devices, nodes and entries. Password/TOTP devices
+	// use this only as a stable roster identity and have no signing key.
 	PublicKey []byte `protobuf:"bytes,4,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
 	// Passkey devices: the go-webauthn Credential as JSON, frozen at approval.
 	Passkey string `protobuf:"bytes,5,opt,name=passkey,proto3" json:"passkey,omitempty"`
 	// Entries: the https origin nodes and clients reach it at. May be empty.
-	Origin        string                 `protobuf:"bytes,6,opt,name=origin,proto3" json:"origin,omitempty"`
-	CreateTime    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	Origin     string                 `protobuf:"bytes,6,opt,name=origin,proto3" json:"origin,omitempty"`
+	CreateTime *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
+	// The credentials of this device are kept on its enrolling entry only.
+	PasswordTotp  bool `protobuf:"varint,8,opt,name=password_totp,json=passwordTotp,proto3" json:"password_totp,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -492,6 +495,13 @@ func (x *Member) GetCreateTime() *timestamppb.Timestamp {
 		return x.CreateTime
 	}
 	return nil
+}
+
+func (x *Member) GetPasswordTotp() bool {
+	if x != nil {
+		return x.PasswordTotp
+	}
+	return false
 }
 
 // Ticket is the session credential entries issue. Its string form is
@@ -601,7 +611,7 @@ const file_tether_roster_v1_roster_proto_rawDesc = "" +
 	"\x03Add\x120\n" +
 	"\x06member\x18\x01 \x01(\v2\x18.tether.roster.v1.MemberR\x06member\"\x1c\n" +
 	"\x06Remove\x12\x12\n" +
-	"\x04tags\x18\x01 \x03(\fR\x04tags\"\xe8\x01\n" +
+	"\x04tags\x18\x01 \x03(\fR\x04tags\"\x8d\x02\n" +
 	"\x06Member\x12*\n" +
 	"\x04role\x18\x01 \x01(\x0e2\x16.tether.roster.v1.RoleR\x04role\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x14\n" +
@@ -611,7 +621,8 @@ const file_tether_roster_v1_roster_proto_rawDesc = "" +
 	"\apasskey\x18\x05 \x01(\tR\apasskey\x12\x16\n" +
 	"\x06origin\x18\x06 \x01(\tR\x06origin\x12;\n" +
 	"\vcreate_time\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"createTime\"\xc0\x01\n" +
+	"createTime\x12#\n" +
+	"\rpassword_totp\x18\b \x01(\bR\fpasswordTotp\"\xc0\x01\n" +
 	"\x06Ticket\x12\x16\n" +
 	"\x06device\x18\x01 \x01(\tR\x06device\x12\x16\n" +
 	"\x06issuer\x18\x02 \x01(\fR\x06issuer\x129\n" +

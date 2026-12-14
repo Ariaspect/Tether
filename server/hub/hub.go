@@ -317,11 +317,15 @@ func (h *Hub) Handler() http.Handler {
 	entryServer := connect.NewServer()
 	hubv1connect.RegisterEntryServiceHandler(entryServer, entryService{h: h})
 
+	passwordServer := connect.NewServer()
+	hubv1connect.RegisterPasswordTOTPServiceHandler(passwordServer, h.auth.PasswordTOTPService())
+
 	mux := http.NewServeMux()
 	// Most events are a few bytes, which gzip would only delay.
 	connecthttp.Mount(mux, server, connecthttp.WithCompressMinBytes(1<<10))
 	connecthttp.Mount(mux, enrollServer, connecthttp.WithReadMaxBytes(enrollmentReadMaxBytes))
 	connecthttp.Mount(mux, entryServer, connecthttp.WithReadMaxBytes(entrySyncReadMaxBytes))
+	connecthttp.Mount(mux, passwordServer, connecthttp.WithReadMaxBytes(8<<10))
 	mux.HandleFunc("GET /nodes-connect", h.enrollment.HandleNodeConnect)
 	mux.Handle("/nodes/", h.nodes)
 	mux.Handle("/", webui.Handler())
@@ -330,6 +334,7 @@ func (h *Hub) Handler() http.Handler {
 
 func public(path string) bool {
 	if strings.HasPrefix(path, "/"+hubv1connect.AuthServiceName+"/") ||
+		strings.HasPrefix(path, "/"+hubv1connect.PasswordTOTPServiceName+"/") ||
 		strings.HasPrefix(path, "/"+hubv1connect.NodeEnrollmentServiceName+"/") ||
 		strings.HasPrefix(path, "/"+hubv1connect.EntryServiceName+"/") ||
 		path == "/nodes-connect" {

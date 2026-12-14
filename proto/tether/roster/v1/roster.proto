@@ -55,13 +55,16 @@ message Member {
   // device: the existing device id; node: the node id; entry: a slug.
   string id = 2;
   string title = 3;
-  // SPKI DER. Device-key devices, nodes and entries.
+  // SPKI DER. Device-key devices, nodes and entries. Password/TOTP devices
+  // use this only as a stable roster identity and have no signing key.
   bytes public_key = 4;
   // Passkey devices: the go-webauthn Credential as JSON, frozen at approval.
   string passkey = 5;
   // Entries: the https origin nodes and clients reach it at. May be empty.
   string origin = 6;
   google.protobuf.Timestamp create_time = 7;
+  // The credentials of this device are kept on its enrolling entry only.
+  bool password_totp = 8;
 }
 
 enum Role {

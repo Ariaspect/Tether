@@ -17,7 +17,7 @@ The Hub proves possession of this key via the public RPC `AuthService.Hello(nonc
 
 ![Device pairing three-step flow](../assets/pairing-flow-en.svg)
 
-New devices cannot self-register; every device must be explicitly approved by you via a 6-digit verification code before entering the Roster (`server/hub/auth/pairing.go`):
+Passkey and device-key clients prove their credential before asking for approval (`server/hub/auth/pairing.go`):
 
 1. The client calls `AuthService.StartPairing` with a device name and credential type (`passkey` or `device_key`), receiving a pairing ID, a random 6-digit code, and proof parameters (WebAuthn creation options or a 32-byte challenge).
 2. The client completes the local proof and submits its signature or passkey credential via `AuthService.FinishPairing`. **Only proven pairings (`proven = true`) can be approved.** The Hub logs the source IP, the 6-digit code, and the approval command `tether-hub approve <code>`.
@@ -33,11 +33,12 @@ New devices cannot self-register; every device must be explicitly approved by yo
 | 6-digit code visibility | Returned on the approval UI so you can compare and click Approve | Public `ListNodeEnrollments` and the event stream **never return the 6-digit code**—you must **type the code displayed in the Node terminal manually** into the web/Android approval card (invalidated after 5 consecutive wrong guesses) to prevent misclicks and phishing approvals; only local `admin.sock` returns the code for `tether-hub pairings` |
 | Code collision prevention | Device pairings and enrollments share deduplication checks so active codes never collide | Same |
 
-## Two Device Sign-In Methods
+## Device Sign-In Methods
 
 After a paired device's ticket expires or you sign out, you can sign back in with the original credential (`StartLogin` challenges expire in 2 minutes) without re-pairing:
 
 - **Browser Passkey (WebAuthn)**: Both registration and login enforce `ResidentKey = required` and `UserVerification = required` (verified via Touch ID, fingerprint, Windows Hello, or another platform authenticator). Each passkey represents a separate device (`user handle` is the device ID), login uses discoverable credentials with no username prompt, and the Roster stores a frozen copy of the credential JSON without updating sign counts on subsequent logins. WebAuthn `RPID` is derived from the `--origin` hostname and requires a secure context that is not a bare IP address—so local browser access must use `http://localhost:<port>` (not `127.0.0.1`), and remote access must use HTTPS with `--origin` configured.
+- **Browser password and authenticator**: The owner approves initial setup with `tether-hub approve <code>` on the enrolling entry. Only the initiating browser can fetch the authenticator QR code. Sign-in requires both the password and a fresh six-digit TOTP code. The entry rate-limits attempts and records the last accepted code counter. It stores the salted Argon2id hash and encrypts the TOTP secret with a key derived from its identity. Credentials stay on the enrolling entry, while the roster and resulting session tickets work across entries. Revoke the enrollment under **Settings → Devices** or use `tether-hub revoke`. Passkeys offer phishing resistance.
 - **Device Key Signature (Android and desktop)**: Uses a local P-256 key pair, signing `tether-pair-v1\n{pairing}\n{b64(challenge)}` during pairing and `tether-login-v1\n{login}\n{b64(challenge)}` on login. Android stores the private key in the Android Keystore requiring `BIOMETRIC_STRONG` or `DEVICE_CREDENTIAL` via `BiometricPrompt` for every signature. Desktop stores the private key in `device_key.pem` inside its application data directory (without biometric gating).
 
 ## Session Tickets, Renewal, Logout, and Revocation
@@ -62,6 +63,7 @@ The Hub auth middleware (`server/hub/hub.go`) is default-deny: except for explic
 | Path | Purpose & built-in protections |
 |---|---|
 | `/tether.hub.v1.AuthService/*` | `Hello`, pairing, login, logout, and `Me` (`Me` validates the ticket internally) |
+| `/tether.hub.v1.PasswordTOTPService/*` | Browser password and authenticator setup and sign-in on configured origins, with an 8 KiB body cap |
 | `/tether.hub.v1.NodeEnrollmentService/*` | Reverse Node and new Entry enrollment plus connect handshakes; **8 KiB** body cap with per-IP and global rate limits |
 | `/tether.hub.v1.EntryService/*` | Entry-to-Entry `SyncRoster`; **4 MiB** body cap, ±5 min timestamp check, P-256 signature bound to the receiver's public key, and active `ROLE_ENTRY` Roster membership check |
 | `GET /nodes-connect` | Reverse Node WebSocket endpoint; atomically consumes a one-time challenge before upgrade (30 s TTL, caps of 8 per Node, 1024 global, 60/min per IP) and verifies the Node signature, then runs mutual TLS 1.3 pinned to both P-256 keys inside the WebSocket (ALPN `tether-node-h2`) |

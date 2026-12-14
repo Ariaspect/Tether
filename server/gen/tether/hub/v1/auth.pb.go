@@ -81,9 +81,10 @@ func (PairingState) EnumDescriptor() ([]byte, []int) {
 type DeviceKind int32
 
 const (
-	DeviceKind_DEVICE_KIND_UNSPECIFIED DeviceKind = 0
-	DeviceKind_DEVICE_KIND_PASSKEY     DeviceKind = 1
-	DeviceKind_DEVICE_KIND_DEVICE_KEY  DeviceKind = 2
+	DeviceKind_DEVICE_KIND_UNSPECIFIED   DeviceKind = 0
+	DeviceKind_DEVICE_KIND_PASSKEY       DeviceKind = 1
+	DeviceKind_DEVICE_KIND_DEVICE_KEY    DeviceKind = 2
+	DeviceKind_DEVICE_KIND_PASSWORD_TOTP DeviceKind = 3
 )
 
 // Enum value maps for DeviceKind.
@@ -92,11 +93,13 @@ var (
 		0: "DEVICE_KIND_UNSPECIFIED",
 		1: "DEVICE_KIND_PASSKEY",
 		2: "DEVICE_KIND_DEVICE_KEY",
+		3: "DEVICE_KIND_PASSWORD_TOTP",
 	}
 	DeviceKind_value = map[string]int32{
-		"DEVICE_KIND_UNSPECIFIED": 0,
-		"DEVICE_KIND_PASSKEY":     1,
-		"DEVICE_KIND_DEVICE_KEY":  2,
+		"DEVICE_KIND_UNSPECIFIED":   0,
+		"DEVICE_KIND_PASSKEY":       1,
+		"DEVICE_KIND_DEVICE_KEY":    2,
+		"DEVICE_KIND_PASSWORD_TOTP": 3,
 	}
 )
 
@@ -127,6 +130,531 @@ func (DeviceKind) EnumDescriptor() ([]byte, []int) {
 	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{1}
 }
 
+type GetPasswordTOTPStatusRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPasswordTOTPStatusRequest) Reset() {
+	*x = GetPasswordTOTPStatusRequest{}
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPasswordTOTPStatusRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPasswordTOTPStatusRequest) ProtoMessage() {}
+
+func (x *GetPasswordTOTPStatusRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPasswordTOTPStatusRequest.ProtoReflect.Descriptor instead.
+func (*GetPasswordTOTPStatusRequest) Descriptor() ([]byte, []int) {
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{0}
+}
+
+type GetPasswordTOTPStatusResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CanSignIn     bool                   `protobuf:"varint,1,opt,name=can_sign_in,json=canSignIn,proto3" json:"can_sign_in,omitempty"`
+	CanEnroll     bool                   `protobuf:"varint,2,opt,name=can_enroll,json=canEnroll,proto3" json:"can_enroll,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetPasswordTOTPStatusResponse) Reset() {
+	*x = GetPasswordTOTPStatusResponse{}
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetPasswordTOTPStatusResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetPasswordTOTPStatusResponse) ProtoMessage() {}
+
+func (x *GetPasswordTOTPStatusResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetPasswordTOTPStatusResponse.ProtoReflect.Descriptor instead.
+func (*GetPasswordTOTPStatusResponse) Descriptor() ([]byte, []int) {
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetPasswordTOTPStatusResponse) GetCanSignIn() bool {
+	if x != nil {
+		return x.CanSignIn
+	}
+	return false
+}
+
+func (x *GetPasswordTOTPStatusResponse) GetCanEnroll() bool {
+	if x != nil {
+		return x.CanEnroll
+	}
+	return false
+}
+
+type StartPasswordTOTPSetupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartPasswordTOTPSetupRequest) Reset() {
+	*x = StartPasswordTOTPSetupRequest{}
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartPasswordTOTPSetupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartPasswordTOTPSetupRequest) ProtoMessage() {}
+
+func (x *StartPasswordTOTPSetupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartPasswordTOTPSetupRequest.ProtoReflect.Descriptor instead.
+func (*StartPasswordTOTPSetupRequest) Descriptor() ([]byte, []int) {
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *StartPasswordTOTPSetupRequest) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+type StartPasswordTOTPSetupResponse struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Pairing string                 `protobuf:"bytes,1,opt,name=pairing,proto3" json:"pairing,omitempty"`
+	// Six digits the owner compares before approving.
+	Code string `protobuf:"bytes,2,opt,name=code,proto3" json:"code,omitempty"`
+	// A private, short-lived token held by the initiating browser.
+	SetupToken    string `protobuf:"bytes,3,opt,name=setup_token,json=setupToken,proto3" json:"setup_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartPasswordTOTPSetupResponse) Reset() {
+	*x = StartPasswordTOTPSetupResponse{}
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartPasswordTOTPSetupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartPasswordTOTPSetupResponse) ProtoMessage() {}
+
+func (x *StartPasswordTOTPSetupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartPasswordTOTPSetupResponse.ProtoReflect.Descriptor instead.
+func (*StartPasswordTOTPSetupResponse) Descriptor() ([]byte, []int) {
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *StartPasswordTOTPSetupResponse) GetPairing() string {
+	if x != nil {
+		return x.Pairing
+	}
+	return ""
+}
+
+func (x *StartPasswordTOTPSetupResponse) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+func (x *StartPasswordTOTPSetupResponse) GetSetupToken() string {
+	if x != nil {
+		return x.SetupToken
+	}
+	return ""
+}
+
+type AwaitPasswordTOTPSetupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pairing       string                 `protobuf:"bytes,1,opt,name=pairing,proto3" json:"pairing,omitempty"`
+	SetupToken    string                 `protobuf:"bytes,2,opt,name=setup_token,json=setupToken,proto3" json:"setup_token,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AwaitPasswordTOTPSetupRequest) Reset() {
+	*x = AwaitPasswordTOTPSetupRequest{}
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AwaitPasswordTOTPSetupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AwaitPasswordTOTPSetupRequest) ProtoMessage() {}
+
+func (x *AwaitPasswordTOTPSetupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AwaitPasswordTOTPSetupRequest.ProtoReflect.Descriptor instead.
+func (*AwaitPasswordTOTPSetupRequest) Descriptor() ([]byte, []int) {
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *AwaitPasswordTOTPSetupRequest) GetPairing() string {
+	if x != nil {
+		return x.Pairing
+	}
+	return ""
+}
+
+func (x *AwaitPasswordTOTPSetupRequest) GetSetupToken() string {
+	if x != nil {
+		return x.SetupToken
+	}
+	return ""
+}
+
+type AwaitPasswordTOTPSetupResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	State PairingState           `protobuf:"varint,1,opt,name=state,proto3,enum=tether.hub.v1.PairingState" json:"state,omitempty"`
+	// Returned only after approval. The QR is generated on the hub.
+	QrPng         []byte `protobuf:"bytes,2,opt,name=qr_png,json=qrPng,proto3" json:"qr_png,omitempty"`
+	SetupKey      string `protobuf:"bytes,3,opt,name=setup_key,json=setupKey,proto3" json:"setup_key,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AwaitPasswordTOTPSetupResponse) Reset() {
+	*x = AwaitPasswordTOTPSetupResponse{}
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AwaitPasswordTOTPSetupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AwaitPasswordTOTPSetupResponse) ProtoMessage() {}
+
+func (x *AwaitPasswordTOTPSetupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AwaitPasswordTOTPSetupResponse.ProtoReflect.Descriptor instead.
+func (*AwaitPasswordTOTPSetupResponse) Descriptor() ([]byte, []int) {
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *AwaitPasswordTOTPSetupResponse) GetState() PairingState {
+	if x != nil {
+		return x.State
+	}
+	return PairingState_PAIRING_STATE_UNSPECIFIED
+}
+
+func (x *AwaitPasswordTOTPSetupResponse) GetQrPng() []byte {
+	if x != nil {
+		return x.QrPng
+	}
+	return nil
+}
+
+func (x *AwaitPasswordTOTPSetupResponse) GetSetupKey() string {
+	if x != nil {
+		return x.SetupKey
+	}
+	return ""
+}
+
+type FinishPasswordTOTPSetupRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pairing       string                 `protobuf:"bytes,1,opt,name=pairing,proto3" json:"pairing,omitempty"`
+	SetupToken    string                 `protobuf:"bytes,2,opt,name=setup_token,json=setupToken,proto3" json:"setup_token,omitempty"`
+	Password      string                 `protobuf:"bytes,3,opt,name=password,proto3" json:"password,omitempty"`
+	Code          string                 `protobuf:"bytes,4,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FinishPasswordTOTPSetupRequest) Reset() {
+	*x = FinishPasswordTOTPSetupRequest{}
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FinishPasswordTOTPSetupRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FinishPasswordTOTPSetupRequest) ProtoMessage() {}
+
+func (x *FinishPasswordTOTPSetupRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FinishPasswordTOTPSetupRequest.ProtoReflect.Descriptor instead.
+func (*FinishPasswordTOTPSetupRequest) Descriptor() ([]byte, []int) {
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *FinishPasswordTOTPSetupRequest) GetPairing() string {
+	if x != nil {
+		return x.Pairing
+	}
+	return ""
+}
+
+func (x *FinishPasswordTOTPSetupRequest) GetSetupToken() string {
+	if x != nil {
+		return x.SetupToken
+	}
+	return ""
+}
+
+func (x *FinishPasswordTOTPSetupRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *FinishPasswordTOTPSetupRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type FinishPasswordTOTPSetupResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The session token is returned only in the browser's HttpOnly cookie.
+	Device        *Device `protobuf:"bytes,1,opt,name=device,proto3" json:"device,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *FinishPasswordTOTPSetupResponse) Reset() {
+	*x = FinishPasswordTOTPSetupResponse{}
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *FinishPasswordTOTPSetupResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*FinishPasswordTOTPSetupResponse) ProtoMessage() {}
+
+func (x *FinishPasswordTOTPSetupResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use FinishPasswordTOTPSetupResponse.ProtoReflect.Descriptor instead.
+func (*FinishPasswordTOTPSetupResponse) Descriptor() ([]byte, []int) {
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *FinishPasswordTOTPSetupResponse) GetDevice() *Device {
+	if x != nil {
+		return x.Device
+	}
+	return nil
+}
+
+type SignInWithPasswordTOTPRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Username      string                 `protobuf:"bytes,1,opt,name=username,proto3" json:"username,omitempty"`
+	Password      string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
+	Code          string                 `protobuf:"bytes,3,opt,name=code,proto3" json:"code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SignInWithPasswordTOTPRequest) Reset() {
+	*x = SignInWithPasswordTOTPRequest{}
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignInWithPasswordTOTPRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignInWithPasswordTOTPRequest) ProtoMessage() {}
+
+func (x *SignInWithPasswordTOTPRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SignInWithPasswordTOTPRequest.ProtoReflect.Descriptor instead.
+func (*SignInWithPasswordTOTPRequest) Descriptor() ([]byte, []int) {
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *SignInWithPasswordTOTPRequest) GetUsername() string {
+	if x != nil {
+		return x.Username
+	}
+	return ""
+}
+
+func (x *SignInWithPasswordTOTPRequest) GetPassword() string {
+	if x != nil {
+		return x.Password
+	}
+	return ""
+}
+
+func (x *SignInWithPasswordTOTPRequest) GetCode() string {
+	if x != nil {
+		return x.Code
+	}
+	return ""
+}
+
+type SignInWithPasswordTOTPResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The session token is returned only in the browser's HttpOnly cookie.
+	Device        *Device `protobuf:"bytes,1,opt,name=device,proto3" json:"device,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SignInWithPasswordTOTPResponse) Reset() {
+	*x = SignInWithPasswordTOTPResponse{}
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignInWithPasswordTOTPResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignInWithPasswordTOTPResponse) ProtoMessage() {}
+
+func (x *SignInWithPasswordTOTPResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SignInWithPasswordTOTPResponse.ProtoReflect.Descriptor instead.
+func (*SignInWithPasswordTOTPResponse) Descriptor() ([]byte, []int) {
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *SignInWithPasswordTOTPResponse) GetDevice() *Device {
+	if x != nil {
+		return x.Device
+	}
+	return nil
+}
+
 type HelloRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Nonce         []byte                 `protobuf:"bytes,1,opt,name=nonce,proto3" json:"nonce,omitempty"`
@@ -136,7 +664,7 @@ type HelloRequest struct {
 
 func (x *HelloRequest) Reset() {
 	*x = HelloRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[0]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -148,7 +676,7 @@ func (x *HelloRequest) String() string {
 func (*HelloRequest) ProtoMessage() {}
 
 func (x *HelloRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[0]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -161,7 +689,7 @@ func (x *HelloRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloRequest.ProtoReflect.Descriptor instead.
 func (*HelloRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{0}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *HelloRequest) GetNonce() []byte {
@@ -187,7 +715,7 @@ type HelloResponse struct {
 
 func (x *HelloResponse) Reset() {
 	*x = HelloResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[1]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -199,7 +727,7 @@ func (x *HelloResponse) String() string {
 func (*HelloResponse) ProtoMessage() {}
 
 func (x *HelloResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[1]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -212,7 +740,7 @@ func (x *HelloResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HelloResponse.ProtoReflect.Descriptor instead.
 func (*HelloResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{1}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *HelloResponse) GetInstanceId() string {
@@ -251,7 +779,7 @@ type MeRequest struct {
 
 func (x *MeRequest) Reset() {
 	*x = MeRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[2]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -263,7 +791,7 @@ func (x *MeRequest) String() string {
 func (*MeRequest) ProtoMessage() {}
 
 func (x *MeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[2]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -276,7 +804,7 @@ func (x *MeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeRequest.ProtoReflect.Descriptor instead.
 func (*MeRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{2}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{12}
 }
 
 type MeResponse struct {
@@ -288,7 +816,7 @@ type MeResponse struct {
 
 func (x *MeResponse) Reset() {
 	*x = MeResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[3]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -300,7 +828,7 @@ func (x *MeResponse) String() string {
 func (*MeResponse) ProtoMessage() {}
 
 func (x *MeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[3]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -313,7 +841,7 @@ func (x *MeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use MeResponse.ProtoReflect.Descriptor instead.
 func (*MeResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{3}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *MeResponse) GetDevice() *Device {
@@ -343,7 +871,7 @@ type StartPairingRequest struct {
 
 func (x *StartPairingRequest) Reset() {
 	*x = StartPairingRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[4]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -355,7 +883,7 @@ func (x *StartPairingRequest) String() string {
 func (*StartPairingRequest) ProtoMessage() {}
 
 func (x *StartPairingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[4]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -368,7 +896,7 @@ func (x *StartPairingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartPairingRequest.ProtoReflect.Descriptor instead.
 func (*StartPairingRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{4}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *StartPairingRequest) GetTitle() string {
@@ -435,7 +963,7 @@ type PasskeyCredential struct {
 
 func (x *PasskeyCredential) Reset() {
 	*x = PasskeyCredential{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[5]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -447,7 +975,7 @@ func (x *PasskeyCredential) String() string {
 func (*PasskeyCredential) ProtoMessage() {}
 
 func (x *PasskeyCredential) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[5]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -460,7 +988,7 @@ func (x *PasskeyCredential) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PasskeyCredential.ProtoReflect.Descriptor instead.
 func (*PasskeyCredential) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{5}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{15}
 }
 
 type StartPairingResponse struct {
@@ -480,7 +1008,7 @@ type StartPairingResponse struct {
 
 func (x *StartPairingResponse) Reset() {
 	*x = StartPairingResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[6]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -492,7 +1020,7 @@ func (x *StartPairingResponse) String() string {
 func (*StartPairingResponse) ProtoMessage() {}
 
 func (x *StartPairingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[6]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -505,7 +1033,7 @@ func (x *StartPairingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartPairingResponse.ProtoReflect.Descriptor instead.
 func (*StartPairingResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{6}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *StartPairingResponse) GetPairing() string {
@@ -586,7 +1114,7 @@ type FinishPairingRequest struct {
 
 func (x *FinishPairingRequest) Reset() {
 	*x = FinishPairingRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[7]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -598,7 +1126,7 @@ func (x *FinishPairingRequest) String() string {
 func (*FinishPairingRequest) ProtoMessage() {}
 
 func (x *FinishPairingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[7]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -611,7 +1139,7 @@ func (x *FinishPairingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishPairingRequest.ProtoReflect.Descriptor instead.
 func (*FinishPairingRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{7}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *FinishPairingRequest) GetPairing() string {
@@ -672,7 +1200,7 @@ type FinishPairingResponse struct {
 
 func (x *FinishPairingResponse) Reset() {
 	*x = FinishPairingResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[8]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -684,7 +1212,7 @@ func (x *FinishPairingResponse) String() string {
 func (*FinishPairingResponse) ProtoMessage() {}
 
 func (x *FinishPairingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[8]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -697,7 +1225,7 @@ func (x *FinishPairingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishPairingResponse.ProtoReflect.Descriptor instead.
 func (*FinishPairingResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{8}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{18}
 }
 
 type AwaitPairingRequest struct {
@@ -709,7 +1237,7 @@ type AwaitPairingRequest struct {
 
 func (x *AwaitPairingRequest) Reset() {
 	*x = AwaitPairingRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[9]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -721,7 +1249,7 @@ func (x *AwaitPairingRequest) String() string {
 func (*AwaitPairingRequest) ProtoMessage() {}
 
 func (x *AwaitPairingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[9]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -734,7 +1262,7 @@ func (x *AwaitPairingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AwaitPairingRequest.ProtoReflect.Descriptor instead.
 func (*AwaitPairingRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{9}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *AwaitPairingRequest) GetPairing() string {
@@ -755,7 +1283,7 @@ type AwaitPairingResponse struct {
 
 func (x *AwaitPairingResponse) Reset() {
 	*x = AwaitPairingResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[10]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -767,7 +1295,7 @@ func (x *AwaitPairingResponse) String() string {
 func (*AwaitPairingResponse) ProtoMessage() {}
 
 func (x *AwaitPairingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[10]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -780,7 +1308,7 @@ func (x *AwaitPairingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AwaitPairingResponse.ProtoReflect.Descriptor instead.
 func (*AwaitPairingResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{10}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *AwaitPairingResponse) GetState() PairingState {
@@ -810,7 +1338,7 @@ type StartLoginRequest struct {
 
 func (x *StartLoginRequest) Reset() {
 	*x = StartLoginRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[11]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -822,7 +1350,7 @@ func (x *StartLoginRequest) String() string {
 func (*StartLoginRequest) ProtoMessage() {}
 
 func (x *StartLoginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[11]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -835,7 +1363,7 @@ func (x *StartLoginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartLoginRequest.ProtoReflect.Descriptor instead.
 func (*StartLoginRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{11}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *StartLoginRequest) GetCredential() isStartLoginRequest_Credential {
@@ -894,7 +1422,7 @@ type StartLoginResponse struct {
 
 func (x *StartLoginResponse) Reset() {
 	*x = StartLoginResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[12]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -906,7 +1434,7 @@ func (x *StartLoginResponse) String() string {
 func (*StartLoginResponse) ProtoMessage() {}
 
 func (x *StartLoginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[12]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -919,7 +1447,7 @@ func (x *StartLoginResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartLoginResponse.ProtoReflect.Descriptor instead.
 func (*StartLoginResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{12}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *StartLoginResponse) GetLogin() string {
@@ -986,7 +1514,7 @@ type FinishLoginRequest struct {
 
 func (x *FinishLoginRequest) Reset() {
 	*x = FinishLoginRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[13]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -998,7 +1526,7 @@ func (x *FinishLoginRequest) String() string {
 func (*FinishLoginRequest) ProtoMessage() {}
 
 func (x *FinishLoginRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[13]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1011,7 +1539,7 @@ func (x *FinishLoginRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishLoginRequest.ProtoReflect.Descriptor instead.
 func (*FinishLoginRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{13}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *FinishLoginRequest) GetLogin() string {
@@ -1072,7 +1600,7 @@ type FinishLoginResponse struct {
 
 func (x *FinishLoginResponse) Reset() {
 	*x = FinishLoginResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[14]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1084,7 +1612,7 @@ func (x *FinishLoginResponse) String() string {
 func (*FinishLoginResponse) ProtoMessage() {}
 
 func (x *FinishLoginResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[14]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1097,7 +1625,7 @@ func (x *FinishLoginResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FinishLoginResponse.ProtoReflect.Descriptor instead.
 func (*FinishLoginResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{14}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *FinishLoginResponse) GetSignIn() *SignIn {
@@ -1119,7 +1647,7 @@ type SignIn struct {
 
 func (x *SignIn) Reset() {
 	*x = SignIn{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[15]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1131,7 +1659,7 @@ func (x *SignIn) String() string {
 func (*SignIn) ProtoMessage() {}
 
 func (x *SignIn) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[15]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1144,7 +1672,7 @@ func (x *SignIn) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignIn.ProtoReflect.Descriptor instead.
 func (*SignIn) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{15}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *SignIn) GetToken() string {
@@ -1176,7 +1704,7 @@ type LogoutRequest struct {
 
 func (x *LogoutRequest) Reset() {
 	*x = LogoutRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[16]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1188,7 +1716,7 @@ func (x *LogoutRequest) String() string {
 func (*LogoutRequest) ProtoMessage() {}
 
 func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[16]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1201,7 +1729,7 @@ func (x *LogoutRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutRequest.ProtoReflect.Descriptor instead.
 func (*LogoutRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{16}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{26}
 }
 
 type LogoutResponse struct {
@@ -1212,7 +1740,7 @@ type LogoutResponse struct {
 
 func (x *LogoutResponse) Reset() {
 	*x = LogoutResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[17]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1224,7 +1752,7 @@ func (x *LogoutResponse) String() string {
 func (*LogoutResponse) ProtoMessage() {}
 
 func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[17]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1237,7 +1765,7 @@ func (x *LogoutResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use LogoutResponse.ProtoReflect.Descriptor instead.
 func (*LogoutResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{17}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{27}
 }
 
 type Device struct {
@@ -1254,7 +1782,7 @@ type Device struct {
 
 func (x *Device) Reset() {
 	*x = Device{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[18]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1266,7 +1794,7 @@ func (x *Device) String() string {
 func (*Device) ProtoMessage() {}
 
 func (x *Device) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[18]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1279,7 +1807,7 @@ func (x *Device) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Device.ProtoReflect.Descriptor instead.
 func (*Device) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{18}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *Device) GetName() string {
@@ -1325,7 +1853,7 @@ type CreateBootstrapRequest struct {
 
 func (x *CreateBootstrapRequest) Reset() {
 	*x = CreateBootstrapRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[19]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1337,7 +1865,7 @@ func (x *CreateBootstrapRequest) String() string {
 func (*CreateBootstrapRequest) ProtoMessage() {}
 
 func (x *CreateBootstrapRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[19]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1350,7 +1878,7 @@ func (x *CreateBootstrapRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBootstrapRequest.ProtoReflect.Descriptor instead.
 func (*CreateBootstrapRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{19}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{29}
 }
 
 type CreateBootstrapResponse struct {
@@ -1366,7 +1894,7 @@ type CreateBootstrapResponse struct {
 
 func (x *CreateBootstrapResponse) Reset() {
 	*x = CreateBootstrapResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[20]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1378,7 +1906,7 @@ func (x *CreateBootstrapResponse) String() string {
 func (*CreateBootstrapResponse) ProtoMessage() {}
 
 func (x *CreateBootstrapResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[20]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1391,7 +1919,7 @@ func (x *CreateBootstrapResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateBootstrapResponse.ProtoReflect.Descriptor instead.
 func (*CreateBootstrapResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{20}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *CreateBootstrapResponse) GetToken() string {
@@ -1423,7 +1951,7 @@ type ListDevicesRequest struct {
 
 func (x *ListDevicesRequest) Reset() {
 	*x = ListDevicesRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[21]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1435,7 +1963,7 @@ func (x *ListDevicesRequest) String() string {
 func (*ListDevicesRequest) ProtoMessage() {}
 
 func (x *ListDevicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[21]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1448,7 +1976,7 @@ func (x *ListDevicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDevicesRequest.ProtoReflect.Descriptor instead.
 func (*ListDevicesRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{21}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{31}
 }
 
 type ListDevicesResponse struct {
@@ -1460,7 +1988,7 @@ type ListDevicesResponse struct {
 
 func (x *ListDevicesResponse) Reset() {
 	*x = ListDevicesResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[22]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1472,7 +2000,7 @@ func (x *ListDevicesResponse) String() string {
 func (*ListDevicesResponse) ProtoMessage() {}
 
 func (x *ListDevicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[22]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1485,7 +2013,7 @@ func (x *ListDevicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListDevicesResponse.ProtoReflect.Descriptor instead.
 func (*ListDevicesResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{22}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *ListDevicesResponse) GetDevices() []*Device {
@@ -1504,7 +2032,7 @@ type RevokeDeviceRequest struct {
 
 func (x *RevokeDeviceRequest) Reset() {
 	*x = RevokeDeviceRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[23]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1516,7 +2044,7 @@ func (x *RevokeDeviceRequest) String() string {
 func (*RevokeDeviceRequest) ProtoMessage() {}
 
 func (x *RevokeDeviceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[23]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1529,7 +2057,7 @@ func (x *RevokeDeviceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeDeviceRequest.ProtoReflect.Descriptor instead.
 func (*RevokeDeviceRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{23}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *RevokeDeviceRequest) GetName() string {
@@ -1547,7 +2075,7 @@ type RevokeDeviceResponse struct {
 
 func (x *RevokeDeviceResponse) Reset() {
 	*x = RevokeDeviceResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[24]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1559,7 +2087,7 @@ func (x *RevokeDeviceResponse) String() string {
 func (*RevokeDeviceResponse) ProtoMessage() {}
 
 func (x *RevokeDeviceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[24]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1572,7 +2100,7 @@ func (x *RevokeDeviceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RevokeDeviceResponse.ProtoReflect.Descriptor instead.
 func (*RevokeDeviceResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{24}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{34}
 }
 
 type Pairing struct {
@@ -1593,7 +2121,7 @@ type Pairing struct {
 
 func (x *Pairing) Reset() {
 	*x = Pairing{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[25]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1605,7 +2133,7 @@ func (x *Pairing) String() string {
 func (*Pairing) ProtoMessage() {}
 
 func (x *Pairing) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[25]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1618,7 +2146,7 @@ func (x *Pairing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Pairing.ProtoReflect.Descriptor instead.
 func (*Pairing) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{25}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *Pairing) GetPairing() string {
@@ -1678,7 +2206,7 @@ type ListPairingsRequest struct {
 
 func (x *ListPairingsRequest) Reset() {
 	*x = ListPairingsRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[26]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1690,7 +2218,7 @@ func (x *ListPairingsRequest) String() string {
 func (*ListPairingsRequest) ProtoMessage() {}
 
 func (x *ListPairingsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[26]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1703,7 +2231,7 @@ func (x *ListPairingsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPairingsRequest.ProtoReflect.Descriptor instead.
 func (*ListPairingsRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{26}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{36}
 }
 
 type ListPairingsResponse struct {
@@ -1715,7 +2243,7 @@ type ListPairingsResponse struct {
 
 func (x *ListPairingsResponse) Reset() {
 	*x = ListPairingsResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[27]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1727,7 +2255,7 @@ func (x *ListPairingsResponse) String() string {
 func (*ListPairingsResponse) ProtoMessage() {}
 
 func (x *ListPairingsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[27]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1740,7 +2268,7 @@ func (x *ListPairingsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPairingsResponse.ProtoReflect.Descriptor instead.
 func (*ListPairingsResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{27}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *ListPairingsResponse) GetPairings() []*Pairing {
@@ -1761,7 +2289,7 @@ type DecidePairingRequest struct {
 
 func (x *DecidePairingRequest) Reset() {
 	*x = DecidePairingRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[28]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1773,7 +2301,7 @@ func (x *DecidePairingRequest) String() string {
 func (*DecidePairingRequest) ProtoMessage() {}
 
 func (x *DecidePairingRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[28]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1786,7 +2314,7 @@ func (x *DecidePairingRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecidePairingRequest.ProtoReflect.Descriptor instead.
 func (*DecidePairingRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{28}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *DecidePairingRequest) GetPairing() string {
@@ -1811,7 +2339,7 @@ type DecidePairingResponse struct {
 
 func (x *DecidePairingResponse) Reset() {
 	*x = DecidePairingResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[29]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1823,7 +2351,7 @@ func (x *DecidePairingResponse) String() string {
 func (*DecidePairingResponse) ProtoMessage() {}
 
 func (x *DecidePairingResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[29]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1836,7 +2364,7 @@ func (x *DecidePairingResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DecidePairingResponse.ProtoReflect.Descriptor instead.
 func (*DecidePairingResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{29}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{39}
 }
 
 type ListEntriesRequest struct {
@@ -1847,7 +2375,7 @@ type ListEntriesRequest struct {
 
 func (x *ListEntriesRequest) Reset() {
 	*x = ListEntriesRequest{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[30]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1859,7 +2387,7 @@ func (x *ListEntriesRequest) String() string {
 func (*ListEntriesRequest) ProtoMessage() {}
 
 func (x *ListEntriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[30]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1872,7 +2400,7 @@ func (x *ListEntriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEntriesRequest.ProtoReflect.Descriptor instead.
 func (*ListEntriesRequest) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{30}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{40}
 }
 
 type ListEntriesResponse struct {
@@ -1884,7 +2412,7 @@ type ListEntriesResponse struct {
 
 func (x *ListEntriesResponse) Reset() {
 	*x = ListEntriesResponse{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[31]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1896,7 +2424,7 @@ func (x *ListEntriesResponse) String() string {
 func (*ListEntriesResponse) ProtoMessage() {}
 
 func (x *ListEntriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[31]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1909,7 +2437,7 @@ func (x *ListEntriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListEntriesResponse.ProtoReflect.Descriptor instead.
 func (*ListEntriesResponse) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{31}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *ListEntriesResponse) GetEntries() []*Entry {
@@ -1935,7 +2463,7 @@ type Entry struct {
 
 func (x *Entry) Reset() {
 	*x = Entry{}
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[32]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1947,7 +2475,7 @@ func (x *Entry) String() string {
 func (*Entry) ProtoMessage() {}
 
 func (x *Entry) ProtoReflect() protoreflect.Message {
-	mi := &file_tether_hub_v1_auth_proto_msgTypes[32]
+	mi := &file_tether_hub_v1_auth_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1960,7 +2488,7 @@ func (x *Entry) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Entry.ProtoReflect.Descriptor instead.
 func (*Entry) Descriptor() ([]byte, []int) {
-	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{32}
+	return file_tether_hub_v1_auth_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *Entry) GetName() string {
@@ -1995,7 +2523,41 @@ var File_tether_hub_v1_auth_proto protoreflect.FileDescriptor
 
 const file_tether_hub_v1_auth_proto_rawDesc = "" +
 	"\n" +
-	"\x18tether/hub/v1/auth.proto\x12\rtether.hub.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"$\n" +
+	"\x18tether/hub/v1/auth.proto\x12\rtether.hub.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\x1e\n" +
+	"\x1cGetPasswordTOTPStatusRequest\"^\n" +
+	"\x1dGetPasswordTOTPStatusResponse\x12\x1e\n" +
+	"\vcan_sign_in\x18\x01 \x01(\bR\tcanSignIn\x12\x1d\n" +
+	"\n" +
+	"can_enroll\x18\x02 \x01(\bR\tcanEnroll\";\n" +
+	"\x1dStartPasswordTOTPSetupRequest\x12\x1a\n" +
+	"\busername\x18\x01 \x01(\tR\busername\"o\n" +
+	"\x1eStartPasswordTOTPSetupResponse\x12\x18\n" +
+	"\apairing\x18\x01 \x01(\tR\apairing\x12\x12\n" +
+	"\x04code\x18\x02 \x01(\tR\x04code\x12\x1f\n" +
+	"\vsetup_token\x18\x03 \x01(\tR\n" +
+	"setupToken\"Z\n" +
+	"\x1dAwaitPasswordTOTPSetupRequest\x12\x18\n" +
+	"\apairing\x18\x01 \x01(\tR\apairing\x12\x1f\n" +
+	"\vsetup_token\x18\x02 \x01(\tR\n" +
+	"setupToken\"\x87\x01\n" +
+	"\x1eAwaitPasswordTOTPSetupResponse\x121\n" +
+	"\x05state\x18\x01 \x01(\x0e2\x1b.tether.hub.v1.PairingStateR\x05state\x12\x15\n" +
+	"\x06qr_png\x18\x02 \x01(\fR\x05qrPng\x12\x1b\n" +
+	"\tsetup_key\x18\x03 \x01(\tR\bsetupKey\"\x8b\x01\n" +
+	"\x1eFinishPasswordTOTPSetupRequest\x12\x18\n" +
+	"\apairing\x18\x01 \x01(\tR\apairing\x12\x1f\n" +
+	"\vsetup_token\x18\x02 \x01(\tR\n" +
+	"setupToken\x12\x1a\n" +
+	"\bpassword\x18\x03 \x01(\tR\bpassword\x12\x12\n" +
+	"\x04code\x18\x04 \x01(\tR\x04code\"P\n" +
+	"\x1fFinishPasswordTOTPSetupResponse\x12-\n" +
+	"\x06device\x18\x01 \x01(\v2\x15.tether.hub.v1.DeviceR\x06device\"k\n" +
+	"\x1dSignInWithPasswordTOTPRequest\x12\x1a\n" +
+	"\busername\x18\x01 \x01(\tR\busername\x12\x1a\n" +
+	"\bpassword\x18\x02 \x01(\tR\bpassword\x12\x12\n" +
+	"\x04code\x18\x03 \x01(\tR\x04code\"O\n" +
+	"\x1eSignInWithPasswordTOTPResponse\x12-\n" +
+	"\x06device\x18\x01 \x01(\v2\x15.tether.hub.v1.DeviceR\x06device\"$\n" +
 	"\fHelloRequest\x12\x14\n" +
 	"\x05nonce\x18\x01 \x01(\fR\x05nonce\"\x8b\x01\n" +
 	"\rHelloResponse\x12\x1f\n" +
@@ -2111,12 +2673,13 @@ const file_tether_hub_v1_auth_proto_rawDesc = "" +
 	"\x15PAIRING_STATE_PENDING\x10\x01\x12\x1a\n" +
 	"\x16PAIRING_STATE_APPROVED\x10\x02\x12\x18\n" +
 	"\x14PAIRING_STATE_DENIED\x10\x03\x12\x19\n" +
-	"\x15PAIRING_STATE_EXPIRED\x10\x04*^\n" +
+	"\x15PAIRING_STATE_EXPIRED\x10\x04*}\n" +
 	"\n" +
 	"DeviceKind\x12\x1b\n" +
 	"\x17DEVICE_KIND_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13DEVICE_KIND_PASSKEY\x10\x01\x12\x1a\n" +
-	"\x16DEVICE_KIND_DEVICE_KEY\x10\x022\x8a\x05\n" +
+	"\x16DEVICE_KIND_DEVICE_KEY\x10\x02\x12\x1d\n" +
+	"\x19DEVICE_KIND_PASSWORD_TOTP\x10\x032\x8a\x05\n" +
 	"\vAuthService\x12B\n" +
 	"\x05Hello\x12\x1b.tether.hub.v1.HelloRequest\x1a\x1c.tether.hub.v1.HelloResponse\x129\n" +
 	"\x02Me\x12\x18.tether.hub.v1.MeRequest\x1a\x19.tether.hub.v1.MeResponse\x12W\n" +
@@ -2126,7 +2689,13 @@ const file_tether_hub_v1_auth_proto_rawDesc = "" +
 	"\n" +
 	"StartLogin\x12 .tether.hub.v1.StartLoginRequest\x1a!.tether.hub.v1.StartLoginResponse\x12T\n" +
 	"\vFinishLogin\x12!.tether.hub.v1.FinishLoginRequest\x1a\".tether.hub.v1.FinishLoginResponse\x12E\n" +
-	"\x06Logout\x12\x1c.tether.hub.v1.LogoutRequest\x1a\x1d.tether.hub.v1.LogoutResponse2\xab\x04\n" +
+	"\x06Logout\x12\x1c.tether.hub.v1.LogoutRequest\x1a\x1d.tether.hub.v1.LogoutResponse2\xe8\x04\n" +
+	"\x13PasswordTOTPService\x12r\n" +
+	"\x15GetPasswordTOTPStatus\x12+.tether.hub.v1.GetPasswordTOTPStatusRequest\x1a,.tether.hub.v1.GetPasswordTOTPStatusResponse\x12u\n" +
+	"\x16StartPasswordTOTPSetup\x12,.tether.hub.v1.StartPasswordTOTPSetupRequest\x1a-.tether.hub.v1.StartPasswordTOTPSetupResponse\x12u\n" +
+	"\x16AwaitPasswordTOTPSetup\x12,.tether.hub.v1.AwaitPasswordTOTPSetupRequest\x1a-.tether.hub.v1.AwaitPasswordTOTPSetupResponse\x12x\n" +
+	"\x17FinishPasswordTOTPSetup\x12-.tether.hub.v1.FinishPasswordTOTPSetupRequest\x1a..tether.hub.v1.FinishPasswordTOTPSetupResponse\x12u\n" +
+	"\x16SignInWithPasswordTOTP\x12,.tether.hub.v1.SignInWithPasswordTOTPRequest\x1a-.tether.hub.v1.SignInWithPasswordTOTPResponse2\xab\x04\n" +
 	"\rDeviceService\x12T\n" +
 	"\vListDevices\x12!.tether.hub.v1.ListDevicesRequest\x1a\".tether.hub.v1.ListDevicesResponse\x12W\n" +
 	"\fRevokeDevice\x12\".tether.hub.v1.RevokeDeviceRequest\x1a#.tether.hub.v1.RevokeDeviceResponse\x12W\n" +
@@ -2149,97 +2718,120 @@ func file_tether_hub_v1_auth_proto_rawDescGZIP() []byte {
 }
 
 var file_tether_hub_v1_auth_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_tether_hub_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 33)
+var file_tether_hub_v1_auth_proto_msgTypes = make([]protoimpl.MessageInfo, 43)
 var file_tether_hub_v1_auth_proto_goTypes = []any{
-	(PairingState)(0),               // 0: tether.hub.v1.PairingState
-	(DeviceKind)(0),                 // 1: tether.hub.v1.DeviceKind
-	(*HelloRequest)(nil),            // 2: tether.hub.v1.HelloRequest
-	(*HelloResponse)(nil),           // 3: tether.hub.v1.HelloResponse
-	(*MeRequest)(nil),               // 4: tether.hub.v1.MeRequest
-	(*MeResponse)(nil),              // 5: tether.hub.v1.MeResponse
-	(*StartPairingRequest)(nil),     // 6: tether.hub.v1.StartPairingRequest
-	(*PasskeyCredential)(nil),       // 7: tether.hub.v1.PasskeyCredential
-	(*StartPairingResponse)(nil),    // 8: tether.hub.v1.StartPairingResponse
-	(*FinishPairingRequest)(nil),    // 9: tether.hub.v1.FinishPairingRequest
-	(*FinishPairingResponse)(nil),   // 10: tether.hub.v1.FinishPairingResponse
-	(*AwaitPairingRequest)(nil),     // 11: tether.hub.v1.AwaitPairingRequest
-	(*AwaitPairingResponse)(nil),    // 12: tether.hub.v1.AwaitPairingResponse
-	(*StartLoginRequest)(nil),       // 13: tether.hub.v1.StartLoginRequest
-	(*StartLoginResponse)(nil),      // 14: tether.hub.v1.StartLoginResponse
-	(*FinishLoginRequest)(nil),      // 15: tether.hub.v1.FinishLoginRequest
-	(*FinishLoginResponse)(nil),     // 16: tether.hub.v1.FinishLoginResponse
-	(*SignIn)(nil),                  // 17: tether.hub.v1.SignIn
-	(*LogoutRequest)(nil),           // 18: tether.hub.v1.LogoutRequest
-	(*LogoutResponse)(nil),          // 19: tether.hub.v1.LogoutResponse
-	(*Device)(nil),                  // 20: tether.hub.v1.Device
-	(*CreateBootstrapRequest)(nil),  // 21: tether.hub.v1.CreateBootstrapRequest
-	(*CreateBootstrapResponse)(nil), // 22: tether.hub.v1.CreateBootstrapResponse
-	(*ListDevicesRequest)(nil),      // 23: tether.hub.v1.ListDevicesRequest
-	(*ListDevicesResponse)(nil),     // 24: tether.hub.v1.ListDevicesResponse
-	(*RevokeDeviceRequest)(nil),     // 25: tether.hub.v1.RevokeDeviceRequest
-	(*RevokeDeviceResponse)(nil),    // 26: tether.hub.v1.RevokeDeviceResponse
-	(*Pairing)(nil),                 // 27: tether.hub.v1.Pairing
-	(*ListPairingsRequest)(nil),     // 28: tether.hub.v1.ListPairingsRequest
-	(*ListPairingsResponse)(nil),    // 29: tether.hub.v1.ListPairingsResponse
-	(*DecidePairingRequest)(nil),    // 30: tether.hub.v1.DecidePairingRequest
-	(*DecidePairingResponse)(nil),   // 31: tether.hub.v1.DecidePairingResponse
-	(*ListEntriesRequest)(nil),      // 32: tether.hub.v1.ListEntriesRequest
-	(*ListEntriesResponse)(nil),     // 33: tether.hub.v1.ListEntriesResponse
-	(*Entry)(nil),                   // 34: tether.hub.v1.Entry
-	(*timestamppb.Timestamp)(nil),   // 35: google.protobuf.Timestamp
+	(PairingState)(0),                       // 0: tether.hub.v1.PairingState
+	(DeviceKind)(0),                         // 1: tether.hub.v1.DeviceKind
+	(*GetPasswordTOTPStatusRequest)(nil),    // 2: tether.hub.v1.GetPasswordTOTPStatusRequest
+	(*GetPasswordTOTPStatusResponse)(nil),   // 3: tether.hub.v1.GetPasswordTOTPStatusResponse
+	(*StartPasswordTOTPSetupRequest)(nil),   // 4: tether.hub.v1.StartPasswordTOTPSetupRequest
+	(*StartPasswordTOTPSetupResponse)(nil),  // 5: tether.hub.v1.StartPasswordTOTPSetupResponse
+	(*AwaitPasswordTOTPSetupRequest)(nil),   // 6: tether.hub.v1.AwaitPasswordTOTPSetupRequest
+	(*AwaitPasswordTOTPSetupResponse)(nil),  // 7: tether.hub.v1.AwaitPasswordTOTPSetupResponse
+	(*FinishPasswordTOTPSetupRequest)(nil),  // 8: tether.hub.v1.FinishPasswordTOTPSetupRequest
+	(*FinishPasswordTOTPSetupResponse)(nil), // 9: tether.hub.v1.FinishPasswordTOTPSetupResponse
+	(*SignInWithPasswordTOTPRequest)(nil),   // 10: tether.hub.v1.SignInWithPasswordTOTPRequest
+	(*SignInWithPasswordTOTPResponse)(nil),  // 11: tether.hub.v1.SignInWithPasswordTOTPResponse
+	(*HelloRequest)(nil),                    // 12: tether.hub.v1.HelloRequest
+	(*HelloResponse)(nil),                   // 13: tether.hub.v1.HelloResponse
+	(*MeRequest)(nil),                       // 14: tether.hub.v1.MeRequest
+	(*MeResponse)(nil),                      // 15: tether.hub.v1.MeResponse
+	(*StartPairingRequest)(nil),             // 16: tether.hub.v1.StartPairingRequest
+	(*PasskeyCredential)(nil),               // 17: tether.hub.v1.PasskeyCredential
+	(*StartPairingResponse)(nil),            // 18: tether.hub.v1.StartPairingResponse
+	(*FinishPairingRequest)(nil),            // 19: tether.hub.v1.FinishPairingRequest
+	(*FinishPairingResponse)(nil),           // 20: tether.hub.v1.FinishPairingResponse
+	(*AwaitPairingRequest)(nil),             // 21: tether.hub.v1.AwaitPairingRequest
+	(*AwaitPairingResponse)(nil),            // 22: tether.hub.v1.AwaitPairingResponse
+	(*StartLoginRequest)(nil),               // 23: tether.hub.v1.StartLoginRequest
+	(*StartLoginResponse)(nil),              // 24: tether.hub.v1.StartLoginResponse
+	(*FinishLoginRequest)(nil),              // 25: tether.hub.v1.FinishLoginRequest
+	(*FinishLoginResponse)(nil),             // 26: tether.hub.v1.FinishLoginResponse
+	(*SignIn)(nil),                          // 27: tether.hub.v1.SignIn
+	(*LogoutRequest)(nil),                   // 28: tether.hub.v1.LogoutRequest
+	(*LogoutResponse)(nil),                  // 29: tether.hub.v1.LogoutResponse
+	(*Device)(nil),                          // 30: tether.hub.v1.Device
+	(*CreateBootstrapRequest)(nil),          // 31: tether.hub.v1.CreateBootstrapRequest
+	(*CreateBootstrapResponse)(nil),         // 32: tether.hub.v1.CreateBootstrapResponse
+	(*ListDevicesRequest)(nil),              // 33: tether.hub.v1.ListDevicesRequest
+	(*ListDevicesResponse)(nil),             // 34: tether.hub.v1.ListDevicesResponse
+	(*RevokeDeviceRequest)(nil),             // 35: tether.hub.v1.RevokeDeviceRequest
+	(*RevokeDeviceResponse)(nil),            // 36: tether.hub.v1.RevokeDeviceResponse
+	(*Pairing)(nil),                         // 37: tether.hub.v1.Pairing
+	(*ListPairingsRequest)(nil),             // 38: tether.hub.v1.ListPairingsRequest
+	(*ListPairingsResponse)(nil),            // 39: tether.hub.v1.ListPairingsResponse
+	(*DecidePairingRequest)(nil),            // 40: tether.hub.v1.DecidePairingRequest
+	(*DecidePairingResponse)(nil),           // 41: tether.hub.v1.DecidePairingResponse
+	(*ListEntriesRequest)(nil),              // 42: tether.hub.v1.ListEntriesRequest
+	(*ListEntriesResponse)(nil),             // 43: tether.hub.v1.ListEntriesResponse
+	(*Entry)(nil),                           // 44: tether.hub.v1.Entry
+	(*timestamppb.Timestamp)(nil),           // 45: google.protobuf.Timestamp
 }
 var file_tether_hub_v1_auth_proto_depIdxs = []int32{
-	20, // 0: tether.hub.v1.MeResponse.device:type_name -> tether.hub.v1.Device
-	7,  // 1: tether.hub.v1.StartPairingRequest.passkey:type_name -> tether.hub.v1.PasskeyCredential
-	35, // 2: tether.hub.v1.StartPairingResponse.expire_time:type_name -> google.protobuf.Timestamp
-	0,  // 3: tether.hub.v1.AwaitPairingResponse.state:type_name -> tether.hub.v1.PairingState
-	17, // 4: tether.hub.v1.AwaitPairingResponse.sign_in:type_name -> tether.hub.v1.SignIn
-	7,  // 5: tether.hub.v1.StartLoginRequest.passkey:type_name -> tether.hub.v1.PasskeyCredential
-	17, // 6: tether.hub.v1.FinishLoginResponse.sign_in:type_name -> tether.hub.v1.SignIn
-	20, // 7: tether.hub.v1.SignIn.device:type_name -> tether.hub.v1.Device
-	35, // 8: tether.hub.v1.SignIn.expire_time:type_name -> google.protobuf.Timestamp
-	1,  // 9: tether.hub.v1.Device.kind:type_name -> tether.hub.v1.DeviceKind
-	35, // 10: tether.hub.v1.Device.create_time:type_name -> google.protobuf.Timestamp
-	35, // 11: tether.hub.v1.Device.last_seen_time:type_name -> google.protobuf.Timestamp
-	35, // 12: tether.hub.v1.CreateBootstrapResponse.expire_time:type_name -> google.protobuf.Timestamp
-	20, // 13: tether.hub.v1.ListDevicesResponse.devices:type_name -> tether.hub.v1.Device
-	1,  // 14: tether.hub.v1.Pairing.kind:type_name -> tether.hub.v1.DeviceKind
-	35, // 15: tether.hub.v1.Pairing.expire_time:type_name -> google.protobuf.Timestamp
-	27, // 16: tether.hub.v1.ListPairingsResponse.pairings:type_name -> tether.hub.v1.Pairing
-	34, // 17: tether.hub.v1.ListEntriesResponse.entries:type_name -> tether.hub.v1.Entry
-	2,  // 18: tether.hub.v1.AuthService.Hello:input_type -> tether.hub.v1.HelloRequest
-	4,  // 19: tether.hub.v1.AuthService.Me:input_type -> tether.hub.v1.MeRequest
-	6,  // 20: tether.hub.v1.AuthService.StartPairing:input_type -> tether.hub.v1.StartPairingRequest
-	9,  // 21: tether.hub.v1.AuthService.FinishPairing:input_type -> tether.hub.v1.FinishPairingRequest
-	11, // 22: tether.hub.v1.AuthService.AwaitPairing:input_type -> tether.hub.v1.AwaitPairingRequest
-	13, // 23: tether.hub.v1.AuthService.StartLogin:input_type -> tether.hub.v1.StartLoginRequest
-	15, // 24: tether.hub.v1.AuthService.FinishLogin:input_type -> tether.hub.v1.FinishLoginRequest
-	18, // 25: tether.hub.v1.AuthService.Logout:input_type -> tether.hub.v1.LogoutRequest
-	23, // 26: tether.hub.v1.DeviceService.ListDevices:input_type -> tether.hub.v1.ListDevicesRequest
-	25, // 27: tether.hub.v1.DeviceService.RevokeDevice:input_type -> tether.hub.v1.RevokeDeviceRequest
-	28, // 28: tether.hub.v1.DeviceService.ListPairings:input_type -> tether.hub.v1.ListPairingsRequest
-	30, // 29: tether.hub.v1.DeviceService.DecidePairing:input_type -> tether.hub.v1.DecidePairingRequest
-	32, // 30: tether.hub.v1.DeviceService.ListEntries:input_type -> tether.hub.v1.ListEntriesRequest
-	21, // 31: tether.hub.v1.DeviceService.CreateBootstrap:input_type -> tether.hub.v1.CreateBootstrapRequest
-	3,  // 32: tether.hub.v1.AuthService.Hello:output_type -> tether.hub.v1.HelloResponse
-	5,  // 33: tether.hub.v1.AuthService.Me:output_type -> tether.hub.v1.MeResponse
-	8,  // 34: tether.hub.v1.AuthService.StartPairing:output_type -> tether.hub.v1.StartPairingResponse
-	10, // 35: tether.hub.v1.AuthService.FinishPairing:output_type -> tether.hub.v1.FinishPairingResponse
-	12, // 36: tether.hub.v1.AuthService.AwaitPairing:output_type -> tether.hub.v1.AwaitPairingResponse
-	14, // 37: tether.hub.v1.AuthService.StartLogin:output_type -> tether.hub.v1.StartLoginResponse
-	16, // 38: tether.hub.v1.AuthService.FinishLogin:output_type -> tether.hub.v1.FinishLoginResponse
-	19, // 39: tether.hub.v1.AuthService.Logout:output_type -> tether.hub.v1.LogoutResponse
-	24, // 40: tether.hub.v1.DeviceService.ListDevices:output_type -> tether.hub.v1.ListDevicesResponse
-	26, // 41: tether.hub.v1.DeviceService.RevokeDevice:output_type -> tether.hub.v1.RevokeDeviceResponse
-	29, // 42: tether.hub.v1.DeviceService.ListPairings:output_type -> tether.hub.v1.ListPairingsResponse
-	31, // 43: tether.hub.v1.DeviceService.DecidePairing:output_type -> tether.hub.v1.DecidePairingResponse
-	33, // 44: tether.hub.v1.DeviceService.ListEntries:output_type -> tether.hub.v1.ListEntriesResponse
-	22, // 45: tether.hub.v1.DeviceService.CreateBootstrap:output_type -> tether.hub.v1.CreateBootstrapResponse
-	32, // [32:46] is the sub-list for method output_type
-	18, // [18:32] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	0,  // 0: tether.hub.v1.AwaitPasswordTOTPSetupResponse.state:type_name -> tether.hub.v1.PairingState
+	30, // 1: tether.hub.v1.FinishPasswordTOTPSetupResponse.device:type_name -> tether.hub.v1.Device
+	30, // 2: tether.hub.v1.SignInWithPasswordTOTPResponse.device:type_name -> tether.hub.v1.Device
+	30, // 3: tether.hub.v1.MeResponse.device:type_name -> tether.hub.v1.Device
+	17, // 4: tether.hub.v1.StartPairingRequest.passkey:type_name -> tether.hub.v1.PasskeyCredential
+	45, // 5: tether.hub.v1.StartPairingResponse.expire_time:type_name -> google.protobuf.Timestamp
+	0,  // 6: tether.hub.v1.AwaitPairingResponse.state:type_name -> tether.hub.v1.PairingState
+	27, // 7: tether.hub.v1.AwaitPairingResponse.sign_in:type_name -> tether.hub.v1.SignIn
+	17, // 8: tether.hub.v1.StartLoginRequest.passkey:type_name -> tether.hub.v1.PasskeyCredential
+	27, // 9: tether.hub.v1.FinishLoginResponse.sign_in:type_name -> tether.hub.v1.SignIn
+	30, // 10: tether.hub.v1.SignIn.device:type_name -> tether.hub.v1.Device
+	45, // 11: tether.hub.v1.SignIn.expire_time:type_name -> google.protobuf.Timestamp
+	1,  // 12: tether.hub.v1.Device.kind:type_name -> tether.hub.v1.DeviceKind
+	45, // 13: tether.hub.v1.Device.create_time:type_name -> google.protobuf.Timestamp
+	45, // 14: tether.hub.v1.Device.last_seen_time:type_name -> google.protobuf.Timestamp
+	45, // 15: tether.hub.v1.CreateBootstrapResponse.expire_time:type_name -> google.protobuf.Timestamp
+	30, // 16: tether.hub.v1.ListDevicesResponse.devices:type_name -> tether.hub.v1.Device
+	1,  // 17: tether.hub.v1.Pairing.kind:type_name -> tether.hub.v1.DeviceKind
+	45, // 18: tether.hub.v1.Pairing.expire_time:type_name -> google.protobuf.Timestamp
+	37, // 19: tether.hub.v1.ListPairingsResponse.pairings:type_name -> tether.hub.v1.Pairing
+	44, // 20: tether.hub.v1.ListEntriesResponse.entries:type_name -> tether.hub.v1.Entry
+	12, // 21: tether.hub.v1.AuthService.Hello:input_type -> tether.hub.v1.HelloRequest
+	14, // 22: tether.hub.v1.AuthService.Me:input_type -> tether.hub.v1.MeRequest
+	16, // 23: tether.hub.v1.AuthService.StartPairing:input_type -> tether.hub.v1.StartPairingRequest
+	19, // 24: tether.hub.v1.AuthService.FinishPairing:input_type -> tether.hub.v1.FinishPairingRequest
+	21, // 25: tether.hub.v1.AuthService.AwaitPairing:input_type -> tether.hub.v1.AwaitPairingRequest
+	23, // 26: tether.hub.v1.AuthService.StartLogin:input_type -> tether.hub.v1.StartLoginRequest
+	25, // 27: tether.hub.v1.AuthService.FinishLogin:input_type -> tether.hub.v1.FinishLoginRequest
+	28, // 28: tether.hub.v1.AuthService.Logout:input_type -> tether.hub.v1.LogoutRequest
+	2,  // 29: tether.hub.v1.PasswordTOTPService.GetPasswordTOTPStatus:input_type -> tether.hub.v1.GetPasswordTOTPStatusRequest
+	4,  // 30: tether.hub.v1.PasswordTOTPService.StartPasswordTOTPSetup:input_type -> tether.hub.v1.StartPasswordTOTPSetupRequest
+	6,  // 31: tether.hub.v1.PasswordTOTPService.AwaitPasswordTOTPSetup:input_type -> tether.hub.v1.AwaitPasswordTOTPSetupRequest
+	8,  // 32: tether.hub.v1.PasswordTOTPService.FinishPasswordTOTPSetup:input_type -> tether.hub.v1.FinishPasswordTOTPSetupRequest
+	10, // 33: tether.hub.v1.PasswordTOTPService.SignInWithPasswordTOTP:input_type -> tether.hub.v1.SignInWithPasswordTOTPRequest
+	33, // 34: tether.hub.v1.DeviceService.ListDevices:input_type -> tether.hub.v1.ListDevicesRequest
+	35, // 35: tether.hub.v1.DeviceService.RevokeDevice:input_type -> tether.hub.v1.RevokeDeviceRequest
+	38, // 36: tether.hub.v1.DeviceService.ListPairings:input_type -> tether.hub.v1.ListPairingsRequest
+	40, // 37: tether.hub.v1.DeviceService.DecidePairing:input_type -> tether.hub.v1.DecidePairingRequest
+	42, // 38: tether.hub.v1.DeviceService.ListEntries:input_type -> tether.hub.v1.ListEntriesRequest
+	31, // 39: tether.hub.v1.DeviceService.CreateBootstrap:input_type -> tether.hub.v1.CreateBootstrapRequest
+	13, // 40: tether.hub.v1.AuthService.Hello:output_type -> tether.hub.v1.HelloResponse
+	15, // 41: tether.hub.v1.AuthService.Me:output_type -> tether.hub.v1.MeResponse
+	18, // 42: tether.hub.v1.AuthService.StartPairing:output_type -> tether.hub.v1.StartPairingResponse
+	20, // 43: tether.hub.v1.AuthService.FinishPairing:output_type -> tether.hub.v1.FinishPairingResponse
+	22, // 44: tether.hub.v1.AuthService.AwaitPairing:output_type -> tether.hub.v1.AwaitPairingResponse
+	24, // 45: tether.hub.v1.AuthService.StartLogin:output_type -> tether.hub.v1.StartLoginResponse
+	26, // 46: tether.hub.v1.AuthService.FinishLogin:output_type -> tether.hub.v1.FinishLoginResponse
+	29, // 47: tether.hub.v1.AuthService.Logout:output_type -> tether.hub.v1.LogoutResponse
+	3,  // 48: tether.hub.v1.PasswordTOTPService.GetPasswordTOTPStatus:output_type -> tether.hub.v1.GetPasswordTOTPStatusResponse
+	5,  // 49: tether.hub.v1.PasswordTOTPService.StartPasswordTOTPSetup:output_type -> tether.hub.v1.StartPasswordTOTPSetupResponse
+	7,  // 50: tether.hub.v1.PasswordTOTPService.AwaitPasswordTOTPSetup:output_type -> tether.hub.v1.AwaitPasswordTOTPSetupResponse
+	9,  // 51: tether.hub.v1.PasswordTOTPService.FinishPasswordTOTPSetup:output_type -> tether.hub.v1.FinishPasswordTOTPSetupResponse
+	11, // 52: tether.hub.v1.PasswordTOTPService.SignInWithPasswordTOTP:output_type -> tether.hub.v1.SignInWithPasswordTOTPResponse
+	34, // 53: tether.hub.v1.DeviceService.ListDevices:output_type -> tether.hub.v1.ListDevicesResponse
+	36, // 54: tether.hub.v1.DeviceService.RevokeDevice:output_type -> tether.hub.v1.RevokeDeviceResponse
+	39, // 55: tether.hub.v1.DeviceService.ListPairings:output_type -> tether.hub.v1.ListPairingsResponse
+	41, // 56: tether.hub.v1.DeviceService.DecidePairing:output_type -> tether.hub.v1.DecidePairingResponse
+	43, // 57: tether.hub.v1.DeviceService.ListEntries:output_type -> tether.hub.v1.ListEntriesResponse
+	32, // 58: tether.hub.v1.DeviceService.CreateBootstrap:output_type -> tether.hub.v1.CreateBootstrapResponse
+	40, // [40:59] is the sub-list for method output_type
+	21, // [21:40] is the sub-list for method input_type
+	21, // [21:21] is the sub-list for extension type_name
+	21, // [21:21] is the sub-list for extension extendee
+	0,  // [0:21] is the sub-list for field type_name
 }
 
 func init() { file_tether_hub_v1_auth_proto_init() }
@@ -2247,27 +2839,27 @@ func file_tether_hub_v1_auth_proto_init() {
 	if File_tether_hub_v1_auth_proto != nil {
 		return
 	}
-	file_tether_hub_v1_auth_proto_msgTypes[4].OneofWrappers = []any{
+	file_tether_hub_v1_auth_proto_msgTypes[14].OneofWrappers = []any{
 		(*StartPairingRequest_Passkey)(nil),
 		(*StartPairingRequest_DeviceKey)(nil),
 	}
-	file_tether_hub_v1_auth_proto_msgTypes[6].OneofWrappers = []any{
+	file_tether_hub_v1_auth_proto_msgTypes[16].OneofWrappers = []any{
 		(*StartPairingResponse_PasskeyCreationOptions)(nil),
 		(*StartPairingResponse_Challenge)(nil),
 	}
-	file_tether_hub_v1_auth_proto_msgTypes[7].OneofWrappers = []any{
+	file_tether_hub_v1_auth_proto_msgTypes[17].OneofWrappers = []any{
 		(*FinishPairingRequest_PasskeyCredential)(nil),
 		(*FinishPairingRequest_Signature)(nil),
 	}
-	file_tether_hub_v1_auth_proto_msgTypes[11].OneofWrappers = []any{
+	file_tether_hub_v1_auth_proto_msgTypes[21].OneofWrappers = []any{
 		(*StartLoginRequest_Passkey)(nil),
 		(*StartLoginRequest_Device)(nil),
 	}
-	file_tether_hub_v1_auth_proto_msgTypes[12].OneofWrappers = []any{
+	file_tether_hub_v1_auth_proto_msgTypes[22].OneofWrappers = []any{
 		(*StartLoginResponse_PasskeyRequestOptions)(nil),
 		(*StartLoginResponse_Challenge)(nil),
 	}
-	file_tether_hub_v1_auth_proto_msgTypes[13].OneofWrappers = []any{
+	file_tether_hub_v1_auth_proto_msgTypes[23].OneofWrappers = []any{
 		(*FinishLoginRequest_PasskeyAssertion)(nil),
 		(*FinishLoginRequest_Signature)(nil),
 	}
@@ -2277,9 +2869,9 @@ func file_tether_hub_v1_auth_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tether_hub_v1_auth_proto_rawDesc), len(file_tether_hub_v1_auth_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   33,
+			NumMessages:   43,
 			NumExtensions: 0,
-			NumServices:   2,
+			NumServices:   3,
 		},
 		GoTypes:           file_tether_hub_v1_auth_proto_goTypes,
 		DependencyIndexes: file_tether_hub_v1_auth_proto_depIdxs,

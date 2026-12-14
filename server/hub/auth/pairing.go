@@ -25,6 +25,7 @@ import (
 	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
 	"github.com/kheesu/tether/server/internal/ids"
 	"github.com/kheesu/tether/server/internal/roster"
+	"github.com/kheesu/tether/server/internal/totp"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -69,6 +70,9 @@ type pairing struct {
 	// bootstrap holds the sha256 hash of a bootstrap token accepted at
 	// StartPairing so FinishPairing can auto-approve once the proof checks.
 	bootstrap *[32]byte
+	// Password and TOTP setup has a private browser token and starts after
+	// the administrator approves the pairing.
+	passwordSetup *passwordSetup
 
 	proven bool
 	state  hubv1.PairingState
@@ -122,21 +126,9 @@ func (a *Auth) StartPairing(req *hubv1.StartPairingRequest, info requestInfo) (*
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	now := time.Now()
-	a.pruneLocked(now)
-	a.starts = slices.DeleteFunc(a.starts, func(t time.Time) bool { return now.Sub(t) > startWindow })
-	if len(a.starts) >= maxStarts || len(a.pendingLocked()) >= maxPending {
-		return nil, connect.NewError(connect.CodeResourceExhausted, l10n.T("Too many pairing requests; try again later"))
-	}
-	a.starts = append(a.starts, now)
-
-	p := &pairing{
-		id:         ids.New(),
-		code:       a.uniqueSixDigitsLocked(),
-		title:      req.Title,
-		remoteAddr: info.remoteAddr,
-		expires:    now.Add(pairingTTL),
-		state:      hubv1.PairingState_PAIRING_STATE_PENDING,
-		decided:    make(chan struct{}),
+	p, err := a.newPairingLocked(req.Title, info, now)
+	if err != nil {
+		return nil, err
 	}
 	if req.Bootstrap != "" {
 		sum := sha256.Sum256([]byte(req.Bootstrap))
@@ -183,6 +175,21 @@ func (a *Auth) StartPairing(req *hubv1.StartPairingRequest, info requestInfo) (*
 	a.pairings[p.id] = p
 	a.publishPairingsLocked()
 	return res, nil
+}
+
+func (a *Auth) newPairingLocked(title string, info requestInfo, now time.Time) (*pairing, error) {
+	a.pruneLocked(now)
+	a.starts = slices.DeleteFunc(a.starts, func(t time.Time) bool { return now.Sub(t) > startWindow })
+	if len(a.starts) >= maxStarts || len(a.pendingLocked()) >= maxPending {
+		return nil, connect.NewError(connect.CodeResourceExhausted, l10n.T("Too many pairing requests; try again later"))
+	}
+	a.starts = append(a.starts, now)
+	return &pairing{
+		id: ids.New(), code: a.uniqueSixDigitsLocked(), title: title,
+		remoteAddr: info.remoteAddr, origin: info.origin,
+		expires: now.Add(pairingTTL), state: hubv1.PairingState_PAIRING_STATE_PENDING,
+		decided: make(chan struct{}),
+	}, nil
 }
 
 // FinishPairing checks the device's proof of its credential.
@@ -244,7 +251,7 @@ func (a *Auth) FinishPairing(req *hubv1.FinishPairingRequest, info requestInfo) 
 
 // DecidePairing lets the owner approve or deny a pairing, named by id or code.
 // An approved device joins once it collects its sign-in with AwaitPairing.
-func (a *Auth) DecidePairing(ref string, approve bool) error {
+func (a *Auth) decidePairing(ref string, approve, admin bool) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	now := time.Now()
@@ -264,7 +271,11 @@ func (a *Auth) DecidePairing(ref string, approve bool) error {
 		a.publishPairingsLocked()
 		return nil
 	}
-	if !p.proven {
+	if p.passwordSetup != nil {
+		if !admin || ref != p.code {
+			return connect.NewError(connect.CodePermissionDenied, l10n.T("Approve password setup with its six-digit code on the hub's own machine"))
+		}
+	} else if !p.proven {
 		return connect.NewError(connect.CodeFailedPrecondition, l10n.T("This device hasn't finished verifying, so it can't be approved"))
 	}
 	if err := a.approveLocked(p, now); err != nil {
@@ -285,6 +296,9 @@ func (a *Auth) approveLocked(p *pairing, now time.Time) error {
 			return err
 		}
 		p.member.Id, p.member.Passkey = p.user.id, string(cred)
+	case hubv1.DeviceKind_DEVICE_KIND_PASSWORD_TOTP:
+		p.member = nil
+		p.passwordSetup.secret = totp.NewSecret()
 	}
 	p.state = hubv1.PairingState_PAIRING_STATE_APPROVED
 	p.expires = now.Add(pairingTTL)
@@ -297,6 +311,10 @@ func (a *Auth) approveLocked(p *pairing, now time.Time) error {
 func (a *Auth) AwaitPairing(done <-chan struct{}, id string) (*hubv1.AwaitPairingResponse, error) {
 	a.mu.Lock()
 	p, ok := a.pairings[id]
+	if ok && p.passwordSetup != nil {
+		a.mu.Unlock()
+		return nil, connect.NewError(connect.CodePermissionDenied, l10n.T("This pairing requires authenticator setup"))
+	}
 	var expires time.Time
 	if ok {
 		expires = p.expires
@@ -305,11 +323,7 @@ func (a *Auth) AwaitPairing(done <-chan struct{}, id string) (*hubv1.AwaitPairin
 	if !ok {
 		return &hubv1.AwaitPairingResponse{State: hubv1.PairingState_PAIRING_STATE_EXPIRED}, nil
 	}
-	select {
-	case <-p.decided:
-	case <-time.After(min(awaitTimeout, time.Until(expires))):
-	case <-done:
-	}
+	waitForDecision(done, p.decided, expires)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.pruneLocked(time.Now())
@@ -337,6 +351,14 @@ func (a *Auth) AwaitPairing(done <-chan struct{}, id string) (*hubv1.AwaitPairin
 		delete(a.pairings, id)
 	}
 	return res, nil
+}
+
+func waitForDecision(done, decided <-chan struct{}, expires time.Time) {
+	select {
+	case <-decided:
+	case <-time.After(min(awaitTimeout, time.Until(expires))):
+	case <-done:
+	}
 }
 
 // admitted returns the roster's member for the device m admitted: the
@@ -438,7 +460,7 @@ func (a *Auth) StartLogin(req *hubv1.StartLoginRequest, info requestInfo) (*hubv
 			return nil, connect.Errorf(connect.CodeInvalidArgument, "%q is not a device name", cred.Device)
 		}
 		device := a.roster.Current().FindID(rosterv1.Role_ROLE_DEVICE, id)
-		if device == nil || device.Proto.Passkey != "" {
+		if device == nil || device.Proto.Passkey != "" || device.Proto.PasswordTotp {
 			return nil, connect.NewError(connect.CodeNotFound, l10n.T("This device isn't paired, or was removed"))
 		}
 		l.device, l.challenge = device, randomBytes(32)

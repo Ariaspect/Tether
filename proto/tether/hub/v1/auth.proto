@@ -6,8 +6,7 @@ import "google/protobuf/timestamp.proto";
 
 option java_multiple_files = true;
 
-// AuthService proves the hub's identity and signs devices in. It is the only
-// service reachable without signing in.
+// AuthService proves the hub's identity and signs paired devices in.
 //
 // A device is either a browser holding a passkey or an app holding a device
 // key (P-256, kept by the platform's keystore behind biometrics). A new
@@ -30,6 +29,70 @@ service AuthService {
   rpc StartLogin(StartLoginRequest) returns (StartLoginResponse);
   rpc FinishLogin(FinishLoginRequest) returns (FinishLoginResponse);
   rpc Logout(LogoutRequest) returns (LogoutResponse);
+}
+
+// PasswordTOTPService enrolls and signs in browser users on this entry.
+// Only the local hub administrator can approve enrollment.
+service PasswordTOTPService {
+  rpc GetPasswordTOTPStatus(GetPasswordTOTPStatusRequest) returns (GetPasswordTOTPStatusResponse);
+  rpc StartPasswordTOTPSetup(StartPasswordTOTPSetupRequest) returns (StartPasswordTOTPSetupResponse);
+  rpc AwaitPasswordTOTPSetup(AwaitPasswordTOTPSetupRequest) returns (AwaitPasswordTOTPSetupResponse);
+  rpc FinishPasswordTOTPSetup(FinishPasswordTOTPSetupRequest) returns (FinishPasswordTOTPSetupResponse);
+  rpc SignInWithPasswordTOTP(SignInWithPasswordTOTPRequest) returns (SignInWithPasswordTOTPResponse);
+}
+
+message GetPasswordTOTPStatusRequest {}
+
+message GetPasswordTOTPStatusResponse {
+  bool can_sign_in = 1;
+  bool can_enroll = 2;
+}
+
+message StartPasswordTOTPSetupRequest {
+  string username = 1;
+}
+
+message StartPasswordTOTPSetupResponse {
+  string pairing = 1;
+  // Six digits the owner compares before approving.
+  string code = 2;
+  // A private, short-lived token held by the initiating browser.
+  string setup_token = 3;
+}
+
+message AwaitPasswordTOTPSetupRequest {
+  string pairing = 1;
+  string setup_token = 2;
+}
+
+message AwaitPasswordTOTPSetupResponse {
+  PairingState state = 1;
+  // Returned only after approval. The QR is generated on the hub.
+  bytes qr_png = 2;
+  string setup_key = 3;
+}
+
+message FinishPasswordTOTPSetupRequest {
+  string pairing = 1;
+  string setup_token = 2;
+  string password = 3;
+  string code = 4;
+}
+
+message FinishPasswordTOTPSetupResponse {
+  // The session token is returned only in the browser's HttpOnly cookie.
+  Device device = 1;
+}
+
+message SignInWithPasswordTOTPRequest {
+  string username = 1;
+  string password = 2;
+  string code = 3;
+}
+
+message SignInWithPasswordTOTPResponse {
+  // The session token is returned only in the browser's HttpOnly cookie.
+  Device device = 1;
 }
 
 message HelloRequest {
@@ -169,6 +232,7 @@ enum DeviceKind {
   DEVICE_KIND_UNSPECIFIED = 0;
   DEVICE_KIND_PASSKEY = 1;
   DEVICE_KIND_DEVICE_KEY = 2;
+  DEVICE_KIND_PASSWORD_TOTP = 3;
 }
 
 // DeviceService manages the devices that may sign in. It needs a signed-in

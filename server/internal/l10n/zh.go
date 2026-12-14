@@ -4,6 +4,22 @@ package l10n
 
 // zh is the Chinese for the server's English text.
 var zh = map[string]string{
+	"Approve password setup with its six-digit code on the hub's own machine": "请在 Hub 所在机器上使用六位配对码批准密码设置",
+	"Invalid authenticator code":                                                    "验证器验证码无效",
+	"Invalid username, password or authenticator code":                              "用户名、密码或验证器验证码无效",
+	"Open the hub's configured HTTPS address to set up an authenticator":            "请打开 Hub 配置的 HTTPS 地址以设置验证器",
+	"Password setup is awaiting approval or has expired":                            "密码设置正在等待批准或已过期",
+	"Sign in from the hub's configured HTTPS address":                               "请从 Hub 配置的 HTTPS 地址登录",
+	"The hub could not enroll this device":                                          "Hub 无法注册此设备",
+	"This pairing requires authenticator setup":                                     "此配对需要设置验证器",
+	"This username is already enrolled":                                             "此用户名已注册",
+	"Too many incorrect authenticator codes. Start setup again":                     "验证器验证码错误次数过多，请重新设置",
+	"Too many sign-in attempts. Try again in a minute":                              "登录尝试次数过多，请一分钟后重试",
+	"Use a password with at least 15 characters and at most 1024 bytes":             "请使用至少 15 个字符且不超过 1024 字节的密码",
+	"Use a username with up to 64 letters, digits, periods, underscores or hyphens": "用户名最多 64 个字符，可以使用英文字母、数字、句点、下划线或连字符",
+	"after approval":  "批准后验证",
+	"password + TOTP": "密码 + TOTP",
+
 	"\n--- [%s | round %d":                                    "\n--- [%s | 第%d轮",
 	"\nDiscussion tree:\n":                                    "\n讨论树：\n",
 	"\nEnd reason: %s\n":                                      "\n结束原因：%s\n",

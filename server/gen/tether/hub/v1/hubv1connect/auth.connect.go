@@ -14,6 +14,8 @@ import (
 const (
 	// AuthServiceName is the fully-qualified name of the AuthService service.
 	AuthServiceName = "tether.hub.v1.AuthService"
+	// PasswordTOTPServiceName is the fully-qualified name of the PasswordTOTPService service.
+	PasswordTOTPServiceName = "tether.hub.v1.PasswordTOTPService"
 	// DeviceServiceName is the fully-qualified name of the DeviceService service.
 	DeviceServiceName = "tether.hub.v1.DeviceService"
 )
@@ -42,6 +44,21 @@ const (
 	AuthServiceFinishLoginProcedure = "/tether.hub.v1.AuthService/FinishLogin"
 	// AuthServiceLogoutProcedure is the procedure name of the AuthService's Logout RPC.
 	AuthServiceLogoutProcedure = "/tether.hub.v1.AuthService/Logout"
+	// PasswordTOTPServiceGetPasswordTOTPStatusProcedure is the procedure name of the
+	// PasswordTOTPService's GetPasswordTOTPStatus RPC.
+	PasswordTOTPServiceGetPasswordTOTPStatusProcedure = "/tether.hub.v1.PasswordTOTPService/GetPasswordTOTPStatus"
+	// PasswordTOTPServiceStartPasswordTOTPSetupProcedure is the procedure name of the
+	// PasswordTOTPService's StartPasswordTOTPSetup RPC.
+	PasswordTOTPServiceStartPasswordTOTPSetupProcedure = "/tether.hub.v1.PasswordTOTPService/StartPasswordTOTPSetup"
+	// PasswordTOTPServiceAwaitPasswordTOTPSetupProcedure is the procedure name of the
+	// PasswordTOTPService's AwaitPasswordTOTPSetup RPC.
+	PasswordTOTPServiceAwaitPasswordTOTPSetupProcedure = "/tether.hub.v1.PasswordTOTPService/AwaitPasswordTOTPSetup"
+	// PasswordTOTPServiceFinishPasswordTOTPSetupProcedure is the procedure name of the
+	// PasswordTOTPService's FinishPasswordTOTPSetup RPC.
+	PasswordTOTPServiceFinishPasswordTOTPSetupProcedure = "/tether.hub.v1.PasswordTOTPService/FinishPasswordTOTPSetup"
+	// PasswordTOTPServiceSignInWithPasswordTOTPProcedure is the procedure name of the
+	// PasswordTOTPService's SignInWithPasswordTOTP RPC.
+	PasswordTOTPServiceSignInWithPasswordTOTPProcedure = "/tether.hub.v1.PasswordTOTPService/SignInWithPasswordTOTP"
 	// DeviceServiceListDevicesProcedure is the procedure name of the DeviceService's ListDevices RPC.
 	DeviceServiceListDevicesProcedure = "/tether.hub.v1.DeviceService/ListDevices"
 	// DeviceServiceRevokeDeviceProcedure is the procedure name of the DeviceService's RevokeDevice RPC.
@@ -370,6 +387,210 @@ func (h authServiceHandler) logout(ctx context.Context, _ connect.Spec, stream c
 		return err
 	}
 	res, err := h.svc.Logout(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+var (
+	passwordTOTPServiceGetPasswordTOTPStatusSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_hub_v1_auth_proto.Services().ByName("PasswordTOTPService").Methods().ByName("GetPasswordTOTPStatus"),
+			Procedure:  PasswordTOTPServiceGetPasswordTOTPStatusProcedure,
+		}
+	})
+	passwordTOTPServiceStartPasswordTOTPSetupSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_hub_v1_auth_proto.Services().ByName("PasswordTOTPService").Methods().ByName("StartPasswordTOTPSetup"),
+			Procedure:  PasswordTOTPServiceStartPasswordTOTPSetupProcedure,
+		}
+	})
+	passwordTOTPServiceAwaitPasswordTOTPSetupSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_hub_v1_auth_proto.Services().ByName("PasswordTOTPService").Methods().ByName("AwaitPasswordTOTPSetup"),
+			Procedure:  PasswordTOTPServiceAwaitPasswordTOTPSetupProcedure,
+		}
+	})
+	passwordTOTPServiceFinishPasswordTOTPSetupSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_hub_v1_auth_proto.Services().ByName("PasswordTOTPService").Methods().ByName("FinishPasswordTOTPSetup"),
+			Procedure:  PasswordTOTPServiceFinishPasswordTOTPSetupProcedure,
+		}
+	})
+	passwordTOTPServiceSignInWithPasswordTOTPSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_hub_v1_auth_proto.Services().ByName("PasswordTOTPService").Methods().ByName("SignInWithPasswordTOTP"),
+			Procedure:  PasswordTOTPServiceSignInWithPasswordTOTPProcedure,
+		}
+	})
+)
+
+// PasswordTOTPServiceClient is a client for the tether.hub.v1.PasswordTOTPService service.
+type PasswordTOTPServiceClient interface {
+	GetPasswordTOTPStatus(context.Context, *v1.GetPasswordTOTPStatusRequest) (*v1.GetPasswordTOTPStatusResponse, error)
+	StartPasswordTOTPSetup(context.Context, *v1.StartPasswordTOTPSetupRequest) (*v1.StartPasswordTOTPSetupResponse, error)
+	AwaitPasswordTOTPSetup(context.Context, *v1.AwaitPasswordTOTPSetupRequest) (*v1.AwaitPasswordTOTPSetupResponse, error)
+	FinishPasswordTOTPSetup(context.Context, *v1.FinishPasswordTOTPSetupRequest) (*v1.FinishPasswordTOTPSetupResponse, error)
+	SignInWithPasswordTOTP(context.Context, *v1.SignInWithPasswordTOTPRequest) (*v1.SignInWithPasswordTOTPResponse, error)
+}
+
+// NewPasswordTOTPServiceClient constructs a client for the tether.hub.v1.PasswordTOTPService
+// service. Multiple service clients may share a single connect.Client.
+func NewPasswordTOTPServiceClient(client *connect.Client) PasswordTOTPServiceClient {
+	return &passwordTOTPServiceClient{client: client}
+}
+
+// PasswordTOTPServiceHandler is an implementation of the tether.hub.v1.PasswordTOTPService service.
+type PasswordTOTPServiceHandler interface {
+	GetPasswordTOTPStatus(context.Context, *v1.GetPasswordTOTPStatusRequest) (*v1.GetPasswordTOTPStatusResponse, error)
+	StartPasswordTOTPSetup(context.Context, *v1.StartPasswordTOTPSetupRequest) (*v1.StartPasswordTOTPSetupResponse, error)
+	AwaitPasswordTOTPSetup(context.Context, *v1.AwaitPasswordTOTPSetupRequest) (*v1.AwaitPasswordTOTPSetupResponse, error)
+	FinishPasswordTOTPSetup(context.Context, *v1.FinishPasswordTOTPSetupRequest) (*v1.FinishPasswordTOTPSetupResponse, error)
+	SignInWithPasswordTOTP(context.Context, *v1.SignInWithPasswordTOTPRequest) (*v1.SignInWithPasswordTOTPResponse, error)
+}
+
+// RegisterPasswordTOTPServiceHandler registers svc as the tether.hub.v1.PasswordTOTPService
+// implementation on server.
+func RegisterPasswordTOTPServiceHandler(server *connect.Server, svc PasswordTOTPServiceHandler) {
+	adapter := passwordTOTPServiceHandler{svc: svc}
+	server.Register(
+		connect.Method{Spec: passwordTOTPServiceGetPasswordTOTPStatusSpec(), Handler: adapter.getPasswordTOTPStatus},
+		connect.Method{Spec: passwordTOTPServiceStartPasswordTOTPSetupSpec(), Handler: adapter.startPasswordTOTPSetup},
+		connect.Method{Spec: passwordTOTPServiceAwaitPasswordTOTPSetupSpec(), Handler: adapter.awaitPasswordTOTPSetup},
+		connect.Method{Spec: passwordTOTPServiceFinishPasswordTOTPSetupSpec(), Handler: adapter.finishPasswordTOTPSetup},
+		connect.Method{Spec: passwordTOTPServiceSignInWithPasswordTOTPSpec(), Handler: adapter.signInWithPasswordTOTP},
+	)
+}
+
+// UnimplementedPasswordTOTPServiceHandler returns CodeUnimplemented from all methods.
+type UnimplementedPasswordTOTPServiceHandler struct{}
+
+func (UnimplementedPasswordTOTPServiceHandler) GetPasswordTOTPStatus(context.Context, *v1.GetPasswordTOTPStatusRequest) (*v1.GetPasswordTOTPStatusResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.hub.v1.PasswordTOTPService.GetPasswordTOTPStatus is not implemented")
+}
+
+func (UnimplementedPasswordTOTPServiceHandler) StartPasswordTOTPSetup(context.Context, *v1.StartPasswordTOTPSetupRequest) (*v1.StartPasswordTOTPSetupResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.hub.v1.PasswordTOTPService.StartPasswordTOTPSetup is not implemented")
+}
+
+func (UnimplementedPasswordTOTPServiceHandler) AwaitPasswordTOTPSetup(context.Context, *v1.AwaitPasswordTOTPSetupRequest) (*v1.AwaitPasswordTOTPSetupResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.hub.v1.PasswordTOTPService.AwaitPasswordTOTPSetup is not implemented")
+}
+
+func (UnimplementedPasswordTOTPServiceHandler) FinishPasswordTOTPSetup(context.Context, *v1.FinishPasswordTOTPSetupRequest) (*v1.FinishPasswordTOTPSetupResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.hub.v1.PasswordTOTPService.FinishPasswordTOTPSetup is not implemented")
+}
+
+func (UnimplementedPasswordTOTPServiceHandler) SignInWithPasswordTOTP(context.Context, *v1.SignInWithPasswordTOTPRequest) (*v1.SignInWithPasswordTOTPResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.hub.v1.PasswordTOTPService.SignInWithPasswordTOTP is not implemented")
+}
+
+type passwordTOTPServiceClient struct {
+	client *connect.Client
+}
+
+func (c *passwordTOTPServiceClient) GetPasswordTOTPStatus(ctx context.Context, req *v1.GetPasswordTOTPStatusRequest) (*v1.GetPasswordTOTPStatusResponse, error) {
+	var res v1.GetPasswordTOTPStatusResponse
+	if err := c.client.CallUnary(ctx, passwordTOTPServiceGetPasswordTOTPStatusSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *passwordTOTPServiceClient) StartPasswordTOTPSetup(ctx context.Context, req *v1.StartPasswordTOTPSetupRequest) (*v1.StartPasswordTOTPSetupResponse, error) {
+	var res v1.StartPasswordTOTPSetupResponse
+	if err := c.client.CallUnary(ctx, passwordTOTPServiceStartPasswordTOTPSetupSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *passwordTOTPServiceClient) AwaitPasswordTOTPSetup(ctx context.Context, req *v1.AwaitPasswordTOTPSetupRequest) (*v1.AwaitPasswordTOTPSetupResponse, error) {
+	var res v1.AwaitPasswordTOTPSetupResponse
+	if err := c.client.CallUnary(ctx, passwordTOTPServiceAwaitPasswordTOTPSetupSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *passwordTOTPServiceClient) FinishPasswordTOTPSetup(ctx context.Context, req *v1.FinishPasswordTOTPSetupRequest) (*v1.FinishPasswordTOTPSetupResponse, error) {
+	var res v1.FinishPasswordTOTPSetupResponse
+	if err := c.client.CallUnary(ctx, passwordTOTPServiceFinishPasswordTOTPSetupSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *passwordTOTPServiceClient) SignInWithPasswordTOTP(ctx context.Context, req *v1.SignInWithPasswordTOTPRequest) (*v1.SignInWithPasswordTOTPResponse, error) {
+	var res v1.SignInWithPasswordTOTPResponse
+	if err := c.client.CallUnary(ctx, passwordTOTPServiceSignInWithPasswordTOTPSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+type passwordTOTPServiceHandler struct{ svc PasswordTOTPServiceHandler }
+
+func (h passwordTOTPServiceHandler) getPasswordTOTPStatus(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.GetPasswordTOTPStatusRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.GetPasswordTOTPStatus(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h passwordTOTPServiceHandler) startPasswordTOTPSetup(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.StartPasswordTOTPSetupRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.StartPasswordTOTPSetup(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h passwordTOTPServiceHandler) awaitPasswordTOTPSetup(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AwaitPasswordTOTPSetupRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AwaitPasswordTOTPSetup(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h passwordTOTPServiceHandler) finishPasswordTOTPSetup(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.FinishPasswordTOTPSetupRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.FinishPasswordTOTPSetup(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h passwordTOTPServiceHandler) signInWithPasswordTOTP(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SignInWithPasswordTOTPRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SignInWithPasswordTOTP(ctx, &req)
 	if err != nil {
 		return err
 	}

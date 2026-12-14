@@ -87,6 +87,14 @@ var migrations = []string{
 		id      BLOB PRIMARY KEY,
 		expires INTEGER NOT NULL
 	);`,
+	`CREATE TABLE password_totp (
+		device_id    TEXT PRIMARY KEY,
+		username     TEXT NOT NULL UNIQUE,
+		password_salt BLOB NOT NULL,
+		password_hash BLOB NOT NULL,
+		secret       BLOB NOT NULL,
+		last_step    INTEGER NOT NULL
+	);`,
 }
 
 type Store struct {
