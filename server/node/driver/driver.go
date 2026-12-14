@@ -52,6 +52,8 @@ type Spec struct {
 	Settings Settings
 	// Report the native turn ID so local history sync can skip its own turns.
 	TrackNativeTurns bool
+	// An observed Codex thread already has a writer in the shared App Server.
+	UseSharedCodex bool
 	// Extra KEY=VALUE environment variables injected into the agent subprocess.
 	Env []string
 	// ExtraMCPServers are additional stdio MCP servers (e.g. from enabled node

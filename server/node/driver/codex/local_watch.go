@@ -19,30 +19,46 @@ import (
 // WatchLocalThread joins the socket used by Codex's SSH connection on this
 // node. Resume subscribes the client without sending any execution overrides.
 func (d *Driver) WatchLocalThread(ctx context.Context, handle string, attached, changed func()) error {
+	socket, err := localAppServerSocket()
+	if err != nil {
+		return err
+	}
+	return watchThreadSocket(ctx, socket, handle, attached, changed)
+}
+
+func localAppServerSocket() (string, error) {
 	home := os.Getenv("CODEX_HOME")
 	if home == "" {
 		userHome, err := os.UserHomeDir()
 		if err != nil {
-			return err
+			return "", err
 		}
 		home = filepath.Join(userHome, ".codex")
 	}
-	return watchThreadSocket(ctx, filepath.Join(home, "app-server-control", "app-server-control.sock"), handle, attached, changed)
+	return filepath.Join(home, "app-server-control", "app-server-control.sock"), nil
+}
+
+func dialLocalAppServer(ctx context.Context, socket string) (*websocket.Conn, error) {
+	transport := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
+		return (&net.Dialer{}).DialContext(ctx, "unix", socket)
+	}}
+	defer transport.CloseIdleConnections()
+	w, _, err := websocket.Dial(ctx, "ws://localhost/rpc", &websocket.DialOptions{HTTPClient: &http.Client{Transport: transport}})
+	if err != nil {
+		return nil, err
+	}
+	w.SetReadLimit(64 << 20)
+	return w, nil
 }
 
 func watchThreadSocket(ctx context.Context, socket, handle string, attached, changed func()) error {
 	setup, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	transport := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
-		return (&net.Dialer{}).DialContext(ctx, "unix", socket)
-	}}
-	defer transport.CloseIdleConnections()
-	w, _, err := websocket.Dial(setup, "ws://localhost/rpc", &websocket.DialOptions{HTTPClient: &http.Client{Transport: transport}})
+	w, err := dialLocalAppServer(setup, socket)
 	if err != nil {
 		return err
 	}
 	defer w.CloseNow()
-	w.SetReadLimit(64 << 20)
 	exited := make(chan struct{})
 	done := make(chan error, 1)
 	peer := rpc.New(localSocketWriter{ctx, w}, exited, "")
@@ -63,19 +79,26 @@ func watchThreadSocket(ctx context.Context, socket, handle string, attached, cha
 	if err := initialize(setup, peer); err != nil {
 		return err
 	}
+	if _, err := resumeSharedThread(setup, peer, handle); err != nil {
+		return err
+	}
+	attached()
+	return <-done
+}
+
+func resumeSharedThread(ctx context.Context, peer *rpc.Peer, handle string) (*threadResponse, error) {
 	var res threadResponse
 	params := struct {
 		ThreadID     string `json:"threadId"`
 		ExcludeTurns bool   `json:"excludeTurns"`
 	}{handle, true}
-	if err := callInto(setup, peer, "thread/resume", params, &res); err != nil {
-		return err
+	if err := callInto(ctx, peer, "thread/resume", params, &res); err != nil {
+		return nil, err
 	}
 	if res.Thread.ID != handle {
-		return fmt.Errorf("codex app server resumed a different thread")
+		return nil, fmt.Errorf("codex app server resumed a different thread")
 	}
-	attached()
-	return <-done
+	return &res, nil
 }
 
 type localSocketWriter struct {

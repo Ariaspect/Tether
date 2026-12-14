@@ -18,6 +18,13 @@ import (
 // Request handles Codex asking the client: approvals, questions and MCP
 // form elicitations become prompts.
 func (c *conn) Request(id json.RawMessage, method string, params json.RawMessage) error {
+	if c.shared != nil {
+		return c.sharedMessage(sharedCodexMessage{requestID: id, method: method, params: params})
+	}
+	return c.request(id, method, params)
+}
+
+func (c *conn) request(id json.RawMessage, method string, params json.RawMessage) error {
 	var prompt *nodev1.Prompt
 	reply := decide
 	switch method {

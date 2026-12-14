@@ -1116,6 +1116,7 @@ func (s *Session) startConn(ctx context.Context) error {
 		Env:              s.mgr.sessionEnv(s.data.Name, int(s.data.GetParent().GetHopCount())),
 		ExtraMCPServers:  s.mgr.extraMCP(),
 		TrackNativeTurns: s.data.LocalCodexRollout != "",
+		UseSharedCodex:   s.data.LocalCodexLive,
 		Remote:           remote,
 		Network:          network,
 	})
