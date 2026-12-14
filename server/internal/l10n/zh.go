@@ -15,7 +15,7 @@ var zh = map[string]string{
 	"This username is already enrolled":                                             "此用户名已注册",
 	"Too many incorrect authenticator codes. Start setup again":                     "验证器验证码错误次数过多，请重新设置",
 	"Too many sign-in attempts. Try again in a minute":                              "登录尝试次数过多，请一分钟后重试",
-	"Use a password with at least 15 characters and at most 1024 bytes":             "请使用至少 15 个字符且不超过 1024 字节的密码",
+	"Use a password with at least 8 characters and at most 1024 bytes":              "请使用至少 8 个字符且不超过 1024 字节的密码",
 	"Use a username with up to 64 letters, digits, periods, underscores or hyphens": "用户名最多 64 个字符，可以使用英文字母、数字、句点、下划线或连字符",
 	"after approval":  "批准后验证",
 	"password + TOTP": "密码 + TOTP",

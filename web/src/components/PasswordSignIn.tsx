@@ -120,8 +120,8 @@ export function PasswordSignIn({ mode, onBack }: { mode: "sign-in" | "setup"; on
                 <label className="flex flex-col gap-1.5 text-sm">
                   <span>{tr("Password")}</span>
                   <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
-                    autoComplete={enrolling ? "new-password" : "current-password"} required minLength={enrolling ? 15 : undefined} maxLength={1024} />
-                  {enrolling && <span className="text-muted-foreground text-xs">{tr("At least 15 characters")}</span>}
+                    autoComplete={enrolling ? "new-password" : "current-password"} required minLength={enrolling ? 8 : undefined} maxLength={1024} />
+                  {enrolling && <span className="text-muted-foreground text-xs">{tr("At least 8 characters")}</span>}
                 </label>
                 <label className="flex flex-col gap-1.5 text-sm">
                   <span>{tr("Authenticator code")}</span>

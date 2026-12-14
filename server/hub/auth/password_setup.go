@@ -111,8 +111,8 @@ func (a *Auth) takePasswordSetup(req *hubv1.FinishPasswordTOTPSetupRequest, info
 	if p == nil || p.state != hubv1.PairingState_PAIRING_STATE_APPROVED || p.passwordSetup.finishing {
 		return nil, 0, connect.NewError(connect.CodeFailedPrecondition, l10n.T("Password setup is awaiting approval or has expired"))
 	}
-	if !utf8.ValidString(req.Password) || utf8.RuneCountInString(req.Password) < 15 || len(req.Password) > passwordMaxBytes {
-		return nil, 0, connect.NewError(connect.CodeInvalidArgument, l10n.T("Use a password with at least 15 characters and at most 1024 bytes"))
+	if !utf8.ValidString(req.Password) || utf8.RuneCountInString(req.Password) < 8 || len(req.Password) > passwordMaxBytes {
+		return nil, 0, connect.NewError(connect.CodeInvalidArgument, l10n.T("Use a password with at least 8 characters and at most 1024 bytes"))
 	}
 	setup := p.passwordSetup
 	step, ok := totp.Match(setup.secret, req.Code, time.Now())

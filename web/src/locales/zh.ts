@@ -3,7 +3,7 @@
 const zh: Record<string, string> = {
   "Approve from the hub terminal": "请在 Hub 终端批准",
   "Ask the hub owner to approve this code in the hub terminal.": "请让 Hub 管理员在终端批准此配对码。",
-  "At least 15 characters": "至少 15 个字符",
+  "At least 8 characters": "至少 8 个字符",
   "Authenticator code": "验证器验证码",
   "Authenticator setup QR code": "验证器设置二维码",
   "Finish setup": "完成设置",

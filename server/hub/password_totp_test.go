@@ -71,7 +71,7 @@ func TestPasswordTOTPBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	await := &hubv1.AwaitPasswordTOTPSetupRequest{Pairing: start.Pairing, SetupToken: start.SetupToken}
-	const password = "A unique password for this test"
+	const password = "p9#Rst2!"
 	finish := &hubv1.FinishPasswordTOTPSetupRequest{
 		Pairing: start.Pairing, SetupToken: start.SetupToken, Password: password, Code: "abcdef",
 	}
@@ -113,6 +113,11 @@ func TestPasswordTOTPBrowser(t *testing.T) {
 	}
 	step := time.Now().Unix() / 30
 	finish.Code = testOTP(secret, step)
+	finish.Password = password[:7]
+	if _, err := passwordAPI.FinishPasswordTOTPSetup(ctx, finish); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("seven-character password = %v", err)
+	}
+	finish.Password = password
 	res, err := passwordAPI.FinishPasswordTOTPSetup(ctx, finish)
 	if err != nil || res.GetDevice().GetKind() != hubv1.DeviceKind_DEVICE_KIND_PASSWORD_TOTP {
 		t.Fatalf("finish setup = %v, %v", res, err)
