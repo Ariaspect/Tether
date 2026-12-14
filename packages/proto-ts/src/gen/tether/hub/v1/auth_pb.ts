@@ -12,7 +12,238 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tether/hub/v1/auth.proto.
  */
 export const file_tether_hub_v1_auth: GenFile = /*@__PURE__*/
-  fileDesc("Chh0ZXRoZXIvaHViL3YxL2F1dGgucHJvdG8SDXRldGhlci5odWIudjEiHQoMSGVsbG9SZXF1ZXN0Eg0KBW5vbmNlGAEgASgMIl4KDUhlbGxvUmVzcG9uc2USEwoLaW5zdGFuY2VfaWQYASABKAkSEgoKcHVibGljX2tleRgCIAEoDBIRCgl0aW1lc3RhbXAYAyABKAMSEQoJc2lnbmF0dXJlGAQgASgMIgsKCU1lUmVxdWVzdCIzCgpNZVJlc3BvbnNlEiUKBmRldmljZRgBIAEoCzIVLnRldGhlci5odWIudjEuRGV2aWNlIpABChNTdGFydFBhaXJpbmdSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEjMKB3Bhc3NrZXkYAiABKAsyIC50ZXRoZXIuaHViLnYxLlBhc3NrZXlDcmVkZW50aWFsSAASFAoKZGV2aWNlX2tleRgDIAEoDEgAEhEKCWJvb3RzdHJhcBgEIAEoCUIMCgpjcmVkZW50aWFsIhMKEVBhc3NrZXlDcmVkZW50aWFsIrABChRTdGFydFBhaXJpbmdSZXNwb25zZRIPCgdwYWlyaW5nGAEgASgJEgwKBGNvZGUYAiABKAkSLwoLZXhwaXJlX3RpbWUYAyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEiIKGHBhc3NrZXlfY3JlYXRpb25fb3B0aW9ucxgEIAEoCUgAEhMKCWNoYWxsZW5nZRgFIAEoDEgAQg8KDXByb29mX3JlcXVlc3QiYwoURmluaXNoUGFpcmluZ1JlcXVlc3QSDwoHcGFpcmluZxgBIAEoCRIcChJwYXNza2V5X2NyZWRlbnRpYWwYAiABKAlIABITCglzaWduYXR1cmUYAyABKAxIAEIHCgVwcm9vZiIXChVGaW5pc2hQYWlyaW5nUmVzcG9uc2UiJgoTQXdhaXRQYWlyaW5nUmVxdWVzdBIPCgdwYWlyaW5nGAEgASgJImoKFEF3YWl0UGFpcmluZ1Jlc3BvbnNlEioKBXN0YXRlGAEgASgOMhsudGV0aGVyLmh1Yi52MS5QYWlyaW5nU3RhdGUSJgoHc2lnbl9pbhgCIAEoCzIVLnRldGhlci5odWIudjEuU2lnbkluImgKEVN0YXJ0TG9naW5SZXF1ZXN0EjMKB3Bhc3NrZXkYASABKAsyIC50ZXRoZXIuaHViLnYxLlBhc3NrZXlDcmVkZW50aWFsSAASEAoGZGV2aWNlGAIgASgJSABCDAoKY3JlZGVudGlhbCJsChJTdGFydExvZ2luUmVzcG9uc2USDQoFbG9naW4YASABKAkSIQoXcGFzc2tleV9yZXF1ZXN0X29wdGlvbnMYAiABKAlIABITCgljaGFsbGVuZ2UYAyABKAxIAEIPCg1wcm9vZl9yZXF1ZXN0Il4KEkZpbmlzaExvZ2luUmVxdWVzdBINCgVsb2dpbhgBIAEoCRIbChFwYXNza2V5X2Fzc2VydGlvbhgCIAEoCUgAEhMKCXNpZ25hdHVyZRgDIAEoDEgAQgcKBXByb29mIj0KE0ZpbmlzaExvZ2luUmVzcG9uc2USJgoHc2lnbl9pbhgBIAEoCzIVLnRldGhlci5odWIudjEuU2lnbkluIm8KBlNpZ25JbhINCgV0b2tlbhgBIAEoCRIlCgZkZXZpY2UYAiABKAsyFS50ZXRoZXIuaHViLnYxLkRldmljZRIvCgtleHBpcmVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiDwoNTG9nb3V0UmVxdWVzdCIQCg5Mb2dvdXRSZXNwb25zZSKzAQoGRGV2aWNlEgwKBG5hbWUYASABKAkSDQoFdGl0bGUYAiABKAkSJwoEa2luZBgDIAEoDjIZLnRldGhlci5odWIudjEuRGV2aWNlS2luZBIvCgtjcmVhdGVfdGltZRgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMgoObGFzdF9zZWVuX3RpbWUYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wIhgKFkNyZWF0ZUJvb3RzdHJhcFJlcXVlc3QiZgoXQ3JlYXRlQm9vdHN0cmFwUmVzcG9uc2USDQoFdG9rZW4YASABKAkSLwoLZXhwaXJlX3RpbWUYAiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEgsKA3VybBgDIAEoCSIUChJMaXN0RGV2aWNlc1JlcXVlc3QiPQoTTGlzdERldmljZXNSZXNwb25zZRImCgdkZXZpY2VzGAEgAygLMhUudGV0aGVyLmh1Yi52MS5EZXZpY2UiIwoTUmV2b2tlRGV2aWNlUmVxdWVzdBIMCgRuYW1lGAEgASgJIhYKFFJldm9rZURldmljZVJlc3BvbnNlIrYBCgdQYWlyaW5nEg8KB3BhaXJpbmcYASABKAkSDQoFdGl0bGUYAiABKAkSJwoEa2luZBgDIAEoDjIZLnRldGhlci5odWIudjEuRGV2aWNlS2luZBIMCgRjb2RlGAQgASgJEhMKC3JlbW90ZV9hZGRyGAUgASgJEg4KBnByb3ZlbhgGIAEoCBIvCgtleHBpcmVfdGltZRgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiFQoTTGlzdFBhaXJpbmdzUmVxdWVzdCJAChRMaXN0UGFpcmluZ3NSZXNwb25zZRIoCghwYWlyaW5ncxgBIAMoCzIWLnRldGhlci5odWIudjEuUGFpcmluZyI4ChREZWNpZGVQYWlyaW5nUmVxdWVzdBIPCgdwYWlyaW5nGAEgASgJEg8KB2FwcHJvdmUYAiABKAgiFwoVRGVjaWRlUGFpcmluZ1Jlc3BvbnNlIhQKEkxpc3RFbnRyaWVzUmVxdWVzdCI8ChNMaXN0RW50cmllc1Jlc3BvbnNlEiUKB2VudHJpZXMYASADKAsyFC50ZXRoZXIuaHViLnYxLkVudHJ5IkgKBUVudHJ5EgwKBG5hbWUYASABKAkSDQoFdGl0bGUYAiABKAkSDgoGb3JpZ2luGAMgASgJEhIKCnB1YmxpY19rZXkYBCABKAwqmQEKDFBhaXJpbmdTdGF0ZRIdChlQQUlSSU5HX1NUQVRFX1VOU1BFQ0lGSUVEEAASGQoVUEFJUklOR19TVEFURV9QRU5ESU5HEAESGgoWUEFJUklOR19TVEFURV9BUFBST1ZFRBACEhgKFFBBSVJJTkdfU1RBVEVfREVOSUVEEAMSGQoVUEFJUklOR19TVEFURV9FWFBJUkVEEAQqXgoKRGV2aWNlS2luZBIbChdERVZJQ0VfS0lORF9VTlNQRUNJRklFRBAAEhcKE0RFVklDRV9LSU5EX1BBU1NLRVkQARIaChZERVZJQ0VfS0lORF9ERVZJQ0VfS0VZEAIyigUKC0F1dGhTZXJ2aWNlEkIKBUhlbGxvEhsudGV0aGVyLmh1Yi52MS5IZWxsb1JlcXVlc3QaHC50ZXRoZXIuaHViLnYxLkhlbGxvUmVzcG9uc2USOQoCTWUSGC50ZXRoZXIuaHViLnYxLk1lUmVxdWVzdBoZLnRldGhlci5odWIudjEuTWVSZXNwb25zZRJXCgxTdGFydFBhaXJpbmcSIi50ZXRoZXIuaHViLnYxLlN0YXJ0UGFpcmluZ1JlcXVlc3QaIy50ZXRoZXIuaHViLnYxLlN0YXJ0UGFpcmluZ1Jlc3BvbnNlEloKDUZpbmlzaFBhaXJpbmcSIy50ZXRoZXIuaHViLnYxLkZpbmlzaFBhaXJpbmdSZXF1ZXN0GiQudGV0aGVyLmh1Yi52MS5GaW5pc2hQYWlyaW5nUmVzcG9uc2USVwoMQXdhaXRQYWlyaW5nEiIudGV0aGVyLmh1Yi52MS5Bd2FpdFBhaXJpbmdSZXF1ZXN0GiMudGV0aGVyLmh1Yi52MS5Bd2FpdFBhaXJpbmdSZXNwb25zZRJRCgpTdGFydExvZ2luEiAudGV0aGVyLmh1Yi52MS5TdGFydExvZ2luUmVxdWVzdBohLnRldGhlci5odWIudjEuU3RhcnRMb2dpblJlc3BvbnNlElQKC0ZpbmlzaExvZ2luEiEudGV0aGVyLmh1Yi52MS5GaW5pc2hMb2dpblJlcXVlc3QaIi50ZXRoZXIuaHViLnYxLkZpbmlzaExvZ2luUmVzcG9uc2USRQoGTG9nb3V0EhwudGV0aGVyLmh1Yi52MS5Mb2dvdXRSZXF1ZXN0Gh0udGV0aGVyLmh1Yi52MS5Mb2dvdXRSZXNwb25zZTKrBAoNRGV2aWNlU2VydmljZRJUCgtMaXN0RGV2aWNlcxIhLnRldGhlci5odWIudjEuTGlzdERldmljZXNSZXF1ZXN0GiIudGV0aGVyLmh1Yi52MS5MaXN0RGV2aWNlc1Jlc3BvbnNlElcKDFJldm9rZURldmljZRIiLnRldGhlci5odWIudjEuUmV2b2tlRGV2aWNlUmVxdWVzdBojLnRldGhlci5odWIudjEuUmV2b2tlRGV2aWNlUmVzcG9uc2USVwoMTGlzdFBhaXJpbmdzEiIudGV0aGVyLmh1Yi52MS5MaXN0UGFpcmluZ3NSZXF1ZXN0GiMudGV0aGVyLmh1Yi52MS5MaXN0UGFpcmluZ3NSZXNwb25zZRJaCg1EZWNpZGVQYWlyaW5nEiMudGV0aGVyLmh1Yi52MS5EZWNpZGVQYWlyaW5nUmVxdWVzdBokLnRldGhlci5odWIudjEuRGVjaWRlUGFpcmluZ1Jlc3BvbnNlElQKC0xpc3RFbnRyaWVzEiEudGV0aGVyLmh1Yi52MS5MaXN0RW50cmllc1JlcXVlc3QaIi50ZXRoZXIuaHViLnYxLkxpc3RFbnRyaWVzUmVzcG9uc2USYAoPQ3JlYXRlQm9vdHN0cmFwEiUudGV0aGVyLmh1Yi52MS5DcmVhdGVCb290c3RyYXBSZXF1ZXN0GiYudGV0aGVyLmh1Yi52MS5DcmVhdGVCb290c3RyYXBSZXNwb25zZUKtAQoRY29tLnRldGhlci5odWIudjFCCUF1dGhQcm90b1ABWjdnaXRodWIuY29tL2toZWVzdS90ZXRoZXIvc2VydmVyL2dlbi90ZXRoZXIvaHViL3YxO2h1YnYxogIDVEhYqgINVGV0aGVyLkh1Yi5WMcoCDVRldGhlclxIdWJcVjHiAhlUZXRoZXJcSHViXFYxXEdQQk1ldGFkYXRh6gIPVGV0aGVyOjpIdWI6OlYxYgZwcm90bzM", [file_google_protobuf_timestamp]);
+  fileDesc("Chh0ZXRoZXIvaHViL3YxL2F1dGgucHJvdG8SDXRldGhlci5odWIudjEiHgocR2V0UGFzc3dvcmRUT1RQU3RhdHVzUmVxdWVzdCJICh1HZXRQYXNzd29yZFRPVFBTdGF0dXNSZXNwb25zZRITCgtjYW5fc2lnbl9pbhgBIAEoCBISCgpjYW5fZW5yb2xsGAIgASgIIjEKHVN0YXJ0UGFzc3dvcmRUT1RQU2V0dXBSZXF1ZXN0EhAKCHVzZXJuYW1lGAEgASgJIlQKHlN0YXJ0UGFzc3dvcmRUT1RQU2V0dXBSZXNwb25zZRIPCgdwYWlyaW5nGAEgASgJEgwKBGNvZGUYAiABKAkSEwoLc2V0dXBfdG9rZW4YAyABKAkiRQodQXdhaXRQYXNzd29yZFRPVFBTZXR1cFJlcXVlc3QSDwoHcGFpcmluZxgBIAEoCRITCgtzZXR1cF90b2tlbhgCIAEoCSJvCh5Bd2FpdFBhc3N3b3JkVE9UUFNldHVwUmVzcG9uc2USKgoFc3RhdGUYASABKA4yGy50ZXRoZXIuaHViLnYxLlBhaXJpbmdTdGF0ZRIOCgZxcl9wbmcYAiABKAwSEQoJc2V0dXBfa2V5GAMgASgJImYKHkZpbmlzaFBhc3N3b3JkVE9UUFNldHVwUmVxdWVzdBIPCgdwYWlyaW5nGAEgASgJEhMKC3NldHVwX3Rva2VuGAIgASgJEhAKCHBhc3N3b3JkGAMgASgJEgwKBGNvZGUYBCABKAkiSAofRmluaXNoUGFzc3dvcmRUT1RQU2V0dXBSZXNwb25zZRIlCgZkZXZpY2UYASABKAsyFS50ZXRoZXIuaHViLnYxLkRldmljZSJRCh1TaWduSW5XaXRoUGFzc3dvcmRUT1RQUmVxdWVzdBIQCgh1c2VybmFtZRgBIAEoCRIQCghwYXNzd29yZBgCIAEoCRIMCgRjb2RlGAMgASgJIkcKHlNpZ25JbldpdGhQYXNzd29yZFRPVFBSZXNwb25zZRIlCgZkZXZpY2UYASABKAsyFS50ZXRoZXIuaHViLnYxLkRldmljZSIdCgxIZWxsb1JlcXVlc3QSDQoFbm9uY2UYASABKAwiXgoNSGVsbG9SZXNwb25zZRITCgtpbnN0YW5jZV9pZBgBIAEoCRISCgpwdWJsaWNfa2V5GAIgASgMEhEKCXRpbWVzdGFtcBgDIAEoAxIRCglzaWduYXR1cmUYBCABKAwiCwoJTWVSZXF1ZXN0IjMKCk1lUmVzcG9uc2USJQoGZGV2aWNlGAEgASgLMhUudGV0aGVyLmh1Yi52MS5EZXZpY2UikAEKE1N0YXJ0UGFpcmluZ1JlcXVlc3QSDQoFdGl0bGUYASABKAkSMwoHcGFzc2tleRgCIAEoCzIgLnRldGhlci5odWIudjEuUGFzc2tleUNyZWRlbnRpYWxIABIUCgpkZXZpY2Vfa2V5GAMgASgMSAASEQoJYm9vdHN0cmFwGAQgASgJQgwKCmNyZWRlbnRpYWwiEwoRUGFzc2tleUNyZWRlbnRpYWwisAEKFFN0YXJ0UGFpcmluZ1Jlc3BvbnNlEg8KB3BhaXJpbmcYASABKAkSDAoEY29kZRgCIAEoCRIvCgtleHBpcmVfdGltZRgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASIgoYcGFzc2tleV9jcmVhdGlvbl9vcHRpb25zGAQgASgJSAASEwoJY2hhbGxlbmdlGAUgASgMSABCDwoNcHJvb2ZfcmVxdWVzdCJjChRGaW5pc2hQYWlyaW5nUmVxdWVzdBIPCgdwYWlyaW5nGAEgASgJEhwKEnBhc3NrZXlfY3JlZGVudGlhbBgCIAEoCUgAEhMKCXNpZ25hdHVyZRgDIAEoDEgAQgcKBXByb29mIhcKFUZpbmlzaFBhaXJpbmdSZXNwb25zZSImChNBd2FpdFBhaXJpbmdSZXF1ZXN0Eg8KB3BhaXJpbmcYASABKAkiagoUQXdhaXRQYWlyaW5nUmVzcG9uc2USKgoFc3RhdGUYASABKA4yGy50ZXRoZXIuaHViLnYxLlBhaXJpbmdTdGF0ZRImCgdzaWduX2luGAIgASgLMhUudGV0aGVyLmh1Yi52MS5TaWduSW4iaAoRU3RhcnRMb2dpblJlcXVlc3QSMwoHcGFzc2tleRgBIAEoCzIgLnRldGhlci5odWIudjEuUGFzc2tleUNyZWRlbnRpYWxIABIQCgZkZXZpY2UYAiABKAlIAEIMCgpjcmVkZW50aWFsImwKElN0YXJ0TG9naW5SZXNwb25zZRINCgVsb2dpbhgBIAEoCRIhChdwYXNza2V5X3JlcXVlc3Rfb3B0aW9ucxgCIAEoCUgAEhMKCWNoYWxsZW5nZRgDIAEoDEgAQg8KDXByb29mX3JlcXVlc3QiXgoSRmluaXNoTG9naW5SZXF1ZXN0Eg0KBWxvZ2luGAEgASgJEhsKEXBhc3NrZXlfYXNzZXJ0aW9uGAIgASgJSAASEwoJc2lnbmF0dXJlGAMgASgMSABCBwoFcHJvb2YiPQoTRmluaXNoTG9naW5SZXNwb25zZRImCgdzaWduX2luGAEgASgLMhUudGV0aGVyLmh1Yi52MS5TaWduSW4ibwoGU2lnbkluEg0KBXRva2VuGAEgASgJEiUKBmRldmljZRgCIAEoCzIVLnRldGhlci5odWIudjEuRGV2aWNlEi8KC2V4cGlyZV90aW1lGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIPCg1Mb2dvdXRSZXF1ZXN0IhAKDkxvZ291dFJlc3BvbnNlIrMBCgZEZXZpY2USDAoEbmFtZRgBIAEoCRINCgV0aXRsZRgCIAEoCRInCgRraW5kGAMgASgOMhkudGV0aGVyLmh1Yi52MS5EZXZpY2VLaW5kEi8KC2NyZWF0ZV90aW1lGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIyCg5sYXN0X3NlZW5fdGltZRgFIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiGAoWQ3JlYXRlQm9vdHN0cmFwUmVxdWVzdCJmChdDcmVhdGVCb290c3RyYXBSZXNwb25zZRINCgV0b2tlbhgBIAEoCRIvCgtleHBpcmVfdGltZRgCIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASCwoDdXJsGAMgASgJIhQKEkxpc3REZXZpY2VzUmVxdWVzdCI9ChNMaXN0RGV2aWNlc1Jlc3BvbnNlEiYKB2RldmljZXMYASADKAsyFS50ZXRoZXIuaHViLnYxLkRldmljZSIjChNSZXZva2VEZXZpY2VSZXF1ZXN0EgwKBG5hbWUYASABKAkiFgoUUmV2b2tlRGV2aWNlUmVzcG9uc2UitgEKB1BhaXJpbmcSDwoHcGFpcmluZxgBIAEoCRINCgV0aXRsZRgCIAEoCRInCgRraW5kGAMgASgOMhkudGV0aGVyLmh1Yi52MS5EZXZpY2VLaW5kEgwKBGNvZGUYBCABKAkSEwoLcmVtb3RlX2FkZHIYBSABKAkSDgoGcHJvdmVuGAYgASgIEi8KC2V4cGlyZV90aW1lGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCIVChNMaXN0UGFpcmluZ3NSZXF1ZXN0IkAKFExpc3RQYWlyaW5nc1Jlc3BvbnNlEigKCHBhaXJpbmdzGAEgAygLMhYudGV0aGVyLmh1Yi52MS5QYWlyaW5nIjgKFERlY2lkZVBhaXJpbmdSZXF1ZXN0Eg8KB3BhaXJpbmcYASABKAkSDwoHYXBwcm92ZRgCIAEoCCIXChVEZWNpZGVQYWlyaW5nUmVzcG9uc2UiFAoSTGlzdEVudHJpZXNSZXF1ZXN0IjwKE0xpc3RFbnRyaWVzUmVzcG9uc2USJQoHZW50cmllcxgBIAMoCzIULnRldGhlci5odWIudjEuRW50cnkiSAoFRW50cnkSDAoEbmFtZRgBIAEoCRINCgV0aXRsZRgCIAEoCRIOCgZvcmlnaW4YAyABKAkSEgoKcHVibGljX2tleRgEIAEoDCqZAQoMUGFpcmluZ1N0YXRlEh0KGVBBSVJJTkdfU1RBVEVfVU5TUEVDSUZJRUQQABIZChVQQUlSSU5HX1NUQVRFX1BFTkRJTkcQARIaChZQQUlSSU5HX1NUQVRFX0FQUFJPVkVEEAISGAoUUEFJUklOR19TVEFURV9ERU5JRUQQAxIZChVQQUlSSU5HX1NUQVRFX0VYUElSRUQQBCp9CgpEZXZpY2VLaW5kEhsKF0RFVklDRV9LSU5EX1VOU1BFQ0lGSUVEEAASFwoTREVWSUNFX0tJTkRfUEFTU0tFWRABEhoKFkRFVklDRV9LSU5EX0RFVklDRV9LRVkQAhIdChlERVZJQ0VfS0lORF9QQVNTV09SRF9UT1RQEAMyigUKC0F1dGhTZXJ2aWNlEkIKBUhlbGxvEhsudGV0aGVyLmh1Yi52MS5IZWxsb1JlcXVlc3QaHC50ZXRoZXIuaHViLnYxLkhlbGxvUmVzcG9uc2USOQoCTWUSGC50ZXRoZXIuaHViLnYxLk1lUmVxdWVzdBoZLnRldGhlci5odWIudjEuTWVSZXNwb25zZRJXCgxTdGFydFBhaXJpbmcSIi50ZXRoZXIuaHViLnYxLlN0YXJ0UGFpcmluZ1JlcXVlc3QaIy50ZXRoZXIuaHViLnYxLlN0YXJ0UGFpcmluZ1Jlc3BvbnNlEloKDUZpbmlzaFBhaXJpbmcSIy50ZXRoZXIuaHViLnYxLkZpbmlzaFBhaXJpbmdSZXF1ZXN0GiQudGV0aGVyLmh1Yi52MS5GaW5pc2hQYWlyaW5nUmVzcG9uc2USVwoMQXdhaXRQYWlyaW5nEiIudGV0aGVyLmh1Yi52MS5Bd2FpdFBhaXJpbmdSZXF1ZXN0GiMudGV0aGVyLmh1Yi52MS5Bd2FpdFBhaXJpbmdSZXNwb25zZRJRCgpTdGFydExvZ2luEiAudGV0aGVyLmh1Yi52MS5TdGFydExvZ2luUmVxdWVzdBohLnRldGhlci5odWIudjEuU3RhcnRMb2dpblJlc3BvbnNlElQKC0ZpbmlzaExvZ2luEiEudGV0aGVyLmh1Yi52MS5GaW5pc2hMb2dpblJlcXVlc3QaIi50ZXRoZXIuaHViLnYxLkZpbmlzaExvZ2luUmVzcG9uc2USRQoGTG9nb3V0EhwudGV0aGVyLmh1Yi52MS5Mb2dvdXRSZXF1ZXN0Gh0udGV0aGVyLmh1Yi52MS5Mb2dvdXRSZXNwb25zZTLoBAoTUGFzc3dvcmRUT1RQU2VydmljZRJyChVHZXRQYXNzd29yZFRPVFBTdGF0dXMSKy50ZXRoZXIuaHViLnYxLkdldFBhc3N3b3JkVE9UUFN0YXR1c1JlcXVlc3QaLC50ZXRoZXIuaHViLnYxLkdldFBhc3N3b3JkVE9UUFN0YXR1c1Jlc3BvbnNlEnUKFlN0YXJ0UGFzc3dvcmRUT1RQU2V0dXASLC50ZXRoZXIuaHViLnYxLlN0YXJ0UGFzc3dvcmRUT1RQU2V0dXBSZXF1ZXN0Gi0udGV0aGVyLmh1Yi52MS5TdGFydFBhc3N3b3JkVE9UUFNldHVwUmVzcG9uc2USdQoWQXdhaXRQYXNzd29yZFRPVFBTZXR1cBIsLnRldGhlci5odWIudjEuQXdhaXRQYXNzd29yZFRPVFBTZXR1cFJlcXVlc3QaLS50ZXRoZXIuaHViLnYxLkF3YWl0UGFzc3dvcmRUT1RQU2V0dXBSZXNwb25zZRJ4ChdGaW5pc2hQYXNzd29yZFRPVFBTZXR1cBItLnRldGhlci5odWIudjEuRmluaXNoUGFzc3dvcmRUT1RQU2V0dXBSZXF1ZXN0Gi4udGV0aGVyLmh1Yi52MS5GaW5pc2hQYXNzd29yZFRPVFBTZXR1cFJlc3BvbnNlEnUKFlNpZ25JbldpdGhQYXNzd29yZFRPVFASLC50ZXRoZXIuaHViLnYxLlNpZ25JbldpdGhQYXNzd29yZFRPVFBSZXF1ZXN0Gi0udGV0aGVyLmh1Yi52MS5TaWduSW5XaXRoUGFzc3dvcmRUT1RQUmVzcG9uc2UyqwQKDURldmljZVNlcnZpY2USVAoLTGlzdERldmljZXMSIS50ZXRoZXIuaHViLnYxLkxpc3REZXZpY2VzUmVxdWVzdBoiLnRldGhlci5odWIudjEuTGlzdERldmljZXNSZXNwb25zZRJXCgxSZXZva2VEZXZpY2USIi50ZXRoZXIuaHViLnYxLlJldm9rZURldmljZVJlcXVlc3QaIy50ZXRoZXIuaHViLnYxLlJldm9rZURldmljZVJlc3BvbnNlElcKDExpc3RQYWlyaW5ncxIiLnRldGhlci5odWIudjEuTGlzdFBhaXJpbmdzUmVxdWVzdBojLnRldGhlci5odWIudjEuTGlzdFBhaXJpbmdzUmVzcG9uc2USWgoNRGVjaWRlUGFpcmluZxIjLnRldGhlci5odWIudjEuRGVjaWRlUGFpcmluZ1JlcXVlc3QaJC50ZXRoZXIuaHViLnYxLkRlY2lkZVBhaXJpbmdSZXNwb25zZRJUCgtMaXN0RW50cmllcxIhLnRldGhlci5odWIudjEuTGlzdEVudHJpZXNSZXF1ZXN0GiIudGV0aGVyLmh1Yi52MS5MaXN0RW50cmllc1Jlc3BvbnNlEmAKD0NyZWF0ZUJvb3RzdHJhcBIlLnRldGhlci5odWIudjEuQ3JlYXRlQm9vdHN0cmFwUmVxdWVzdBomLnRldGhlci5odWIudjEuQ3JlYXRlQm9vdHN0cmFwUmVzcG9uc2VCrQEKEWNvbS50ZXRoZXIuaHViLnYxQglBdXRoUHJvdG9QAVo3Z2l0aHViLmNvbS9raGVlc3UvdGV0aGVyL3NlcnZlci9nZW4vdGV0aGVyL2h1Yi92MTtodWJ2MaICA1RIWKoCDVRldGhlci5IdWIuVjHKAg1UZXRoZXJcSHViXFYx4gIZVGV0aGVyXEh1YlxWMVxHUEJNZXRhZGF0YeoCD1RldGhlcjo6SHViOjpWMWIGcHJvdG8z", [file_google_protobuf_timestamp]);
+
+/**
+ * @generated from message tether.hub.v1.GetPasswordTOTPStatusRequest
+ */
+export type GetPasswordTOTPStatusRequest = Message<"tether.hub.v1.GetPasswordTOTPStatusRequest"> & {
+};
+
+/**
+ * Describes the message tether.hub.v1.GetPasswordTOTPStatusRequest.
+ * Use `create(GetPasswordTOTPStatusRequestSchema)` to create a new message.
+ */
+export const GetPasswordTOTPStatusRequestSchema: GenMessage<GetPasswordTOTPStatusRequest> = /*@__PURE__*/
+  messageDesc(file_tether_hub_v1_auth, 0);
+
+/**
+ * @generated from message tether.hub.v1.GetPasswordTOTPStatusResponse
+ */
+export type GetPasswordTOTPStatusResponse = Message<"tether.hub.v1.GetPasswordTOTPStatusResponse"> & {
+  /**
+   * @generated from field: bool can_sign_in = 1;
+   */
+  canSignIn: boolean;
+
+  /**
+   * @generated from field: bool can_enroll = 2;
+   */
+  canEnroll: boolean;
+};
+
+/**
+ * Describes the message tether.hub.v1.GetPasswordTOTPStatusResponse.
+ * Use `create(GetPasswordTOTPStatusResponseSchema)` to create a new message.
+ */
+export const GetPasswordTOTPStatusResponseSchema: GenMessage<GetPasswordTOTPStatusResponse> = /*@__PURE__*/
+  messageDesc(file_tether_hub_v1_auth, 1);
+
+/**
+ * @generated from message tether.hub.v1.StartPasswordTOTPSetupRequest
+ */
+export type StartPasswordTOTPSetupRequest = Message<"tether.hub.v1.StartPasswordTOTPSetupRequest"> & {
+  /**
+   * @generated from field: string username = 1;
+   */
+  username: string;
+};
+
+/**
+ * Describes the message tether.hub.v1.StartPasswordTOTPSetupRequest.
+ * Use `create(StartPasswordTOTPSetupRequestSchema)` to create a new message.
+ */
+export const StartPasswordTOTPSetupRequestSchema: GenMessage<StartPasswordTOTPSetupRequest> = /*@__PURE__*/
+  messageDesc(file_tether_hub_v1_auth, 2);
+
+/**
+ * @generated from message tether.hub.v1.StartPasswordTOTPSetupResponse
+ */
+export type StartPasswordTOTPSetupResponse = Message<"tether.hub.v1.StartPasswordTOTPSetupResponse"> & {
+  /**
+   * @generated from field: string pairing = 1;
+   */
+  pairing: string;
+
+  /**
+   * Six digits the owner compares before approving.
+   *
+   * @generated from field: string code = 2;
+   */
+  code: string;
+
+  /**
+   * A private, short-lived token held by the initiating browser.
+   *
+   * @generated from field: string setup_token = 3;
+   */
+  setupToken: string;
+};
+
+/**
+ * Describes the message tether.hub.v1.StartPasswordTOTPSetupResponse.
+ * Use `create(StartPasswordTOTPSetupResponseSchema)` to create a new message.
+ */
+export const StartPasswordTOTPSetupResponseSchema: GenMessage<StartPasswordTOTPSetupResponse> = /*@__PURE__*/
+  messageDesc(file_tether_hub_v1_auth, 3);
+
+/**
+ * @generated from message tether.hub.v1.AwaitPasswordTOTPSetupRequest
+ */
+export type AwaitPasswordTOTPSetupRequest = Message<"tether.hub.v1.AwaitPasswordTOTPSetupRequest"> & {
+  /**
+   * @generated from field: string pairing = 1;
+   */
+  pairing: string;
+
+  /**
+   * @generated from field: string setup_token = 2;
+   */
+  setupToken: string;
+};
+
+/**
+ * Describes the message tether.hub.v1.AwaitPasswordTOTPSetupRequest.
+ * Use `create(AwaitPasswordTOTPSetupRequestSchema)` to create a new message.
+ */
+export const AwaitPasswordTOTPSetupRequestSchema: GenMessage<AwaitPasswordTOTPSetupRequest> = /*@__PURE__*/
+  messageDesc(file_tether_hub_v1_auth, 4);
+
+/**
+ * @generated from message tether.hub.v1.AwaitPasswordTOTPSetupResponse
+ */
+export type AwaitPasswordTOTPSetupResponse = Message<"tether.hub.v1.AwaitPasswordTOTPSetupResponse"> & {
+  /**
+   * @generated from field: tether.hub.v1.PairingState state = 1;
+   */
+  state: PairingState;
+
+  /**
+   * Returned only after approval. The QR is generated on the hub.
+   *
+   * @generated from field: bytes qr_png = 2;
+   */
+  qrPng: Uint8Array;
+
+  /**
+   * @generated from field: string setup_key = 3;
+   */
+  setupKey: string;
+};
+
+/**
+ * Describes the message tether.hub.v1.AwaitPasswordTOTPSetupResponse.
+ * Use `create(AwaitPasswordTOTPSetupResponseSchema)` to create a new message.
+ */
+export const AwaitPasswordTOTPSetupResponseSchema: GenMessage<AwaitPasswordTOTPSetupResponse> = /*@__PURE__*/
+  messageDesc(file_tether_hub_v1_auth, 5);
+
+/**
+ * @generated from message tether.hub.v1.FinishPasswordTOTPSetupRequest
+ */
+export type FinishPasswordTOTPSetupRequest = Message<"tether.hub.v1.FinishPasswordTOTPSetupRequest"> & {
+  /**
+   * @generated from field: string pairing = 1;
+   */
+  pairing: string;
+
+  /**
+   * @generated from field: string setup_token = 2;
+   */
+  setupToken: string;
+
+  /**
+   * @generated from field: string password = 3;
+   */
+  password: string;
+
+  /**
+   * @generated from field: string code = 4;
+   */
+  code: string;
+};
+
+/**
+ * Describes the message tether.hub.v1.FinishPasswordTOTPSetupRequest.
+ * Use `create(FinishPasswordTOTPSetupRequestSchema)` to create a new message.
+ */
+export const FinishPasswordTOTPSetupRequestSchema: GenMessage<FinishPasswordTOTPSetupRequest> = /*@__PURE__*/
+  messageDesc(file_tether_hub_v1_auth, 6);
+
+/**
+ * @generated from message tether.hub.v1.FinishPasswordTOTPSetupResponse
+ */
+export type FinishPasswordTOTPSetupResponse = Message<"tether.hub.v1.FinishPasswordTOTPSetupResponse"> & {
+  /**
+   * The session token is returned only in the browser's HttpOnly cookie.
+   *
+   * @generated from field: tether.hub.v1.Device device = 1;
+   */
+  device?: Device | undefined;
+};
+
+/**
+ * Describes the message tether.hub.v1.FinishPasswordTOTPSetupResponse.
+ * Use `create(FinishPasswordTOTPSetupResponseSchema)` to create a new message.
+ */
+export const FinishPasswordTOTPSetupResponseSchema: GenMessage<FinishPasswordTOTPSetupResponse> = /*@__PURE__*/
+  messageDesc(file_tether_hub_v1_auth, 7);
+
+/**
+ * @generated from message tether.hub.v1.SignInWithPasswordTOTPRequest
+ */
+export type SignInWithPasswordTOTPRequest = Message<"tether.hub.v1.SignInWithPasswordTOTPRequest"> & {
+  /**
+   * @generated from field: string username = 1;
+   */
+  username: string;
+
+  /**
+   * @generated from field: string password = 2;
+   */
+  password: string;
+
+  /**
+   * @generated from field: string code = 3;
+   */
+  code: string;
+};
+
+/**
+ * Describes the message tether.hub.v1.SignInWithPasswordTOTPRequest.
+ * Use `create(SignInWithPasswordTOTPRequestSchema)` to create a new message.
+ */
+export const SignInWithPasswordTOTPRequestSchema: GenMessage<SignInWithPasswordTOTPRequest> = /*@__PURE__*/
+  messageDesc(file_tether_hub_v1_auth, 8);
+
+/**
+ * @generated from message tether.hub.v1.SignInWithPasswordTOTPResponse
+ */
+export type SignInWithPasswordTOTPResponse = Message<"tether.hub.v1.SignInWithPasswordTOTPResponse"> & {
+  /**
+   * The session token is returned only in the browser's HttpOnly cookie.
+   *
+   * @generated from field: tether.hub.v1.Device device = 1;
+   */
+  device?: Device | undefined;
+};
+
+/**
+ * Describes the message tether.hub.v1.SignInWithPasswordTOTPResponse.
+ * Use `create(SignInWithPasswordTOTPResponseSchema)` to create a new message.
+ */
+export const SignInWithPasswordTOTPResponseSchema: GenMessage<SignInWithPasswordTOTPResponse> = /*@__PURE__*/
+  messageDesc(file_tether_hub_v1_auth, 9);
 
 /**
  * @generated from message tether.hub.v1.HelloRequest
@@ -29,7 +260,7 @@ export type HelloRequest = Message<"tether.hub.v1.HelloRequest"> & {
  * Use `create(HelloRequestSchema)` to create a new message.
  */
 export const HelloRequestSchema: GenMessage<HelloRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 0);
+  messageDesc(file_tether_hub_v1_auth, 10);
 
 /**
  * @generated from message tether.hub.v1.HelloResponse
@@ -69,7 +300,7 @@ export type HelloResponse = Message<"tether.hub.v1.HelloResponse"> & {
  * Use `create(HelloResponseSchema)` to create a new message.
  */
 export const HelloResponseSchema: GenMessage<HelloResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 1);
+  messageDesc(file_tether_hub_v1_auth, 11);
 
 /**
  * @generated from message tether.hub.v1.MeRequest
@@ -82,7 +313,7 @@ export type MeRequest = Message<"tether.hub.v1.MeRequest"> & {
  * Use `create(MeRequestSchema)` to create a new message.
  */
 export const MeRequestSchema: GenMessage<MeRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 2);
+  messageDesc(file_tether_hub_v1_auth, 12);
 
 /**
  * @generated from message tether.hub.v1.MeResponse
@@ -99,7 +330,7 @@ export type MeResponse = Message<"tether.hub.v1.MeResponse"> & {
  * Use `create(MeResponseSchema)` to create a new message.
  */
 export const MeResponseSchema: GenMessage<MeResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 3);
+  messageDesc(file_tether_hub_v1_auth, 13);
 
 /**
  * @generated from message tether.hub.v1.StartPairingRequest
@@ -147,7 +378,7 @@ export type StartPairingRequest = Message<"tether.hub.v1.StartPairingRequest"> &
  * Use `create(StartPairingRequestSchema)` to create a new message.
  */
 export const StartPairingRequestSchema: GenMessage<StartPairingRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 4);
+  messageDesc(file_tether_hub_v1_auth, 14);
 
 /**
  * @generated from message tether.hub.v1.PasskeyCredential
@@ -160,7 +391,7 @@ export type PasskeyCredential = Message<"tether.hub.v1.PasskeyCredential"> & {
  * Use `create(PasskeyCredentialSchema)` to create a new message.
  */
 export const PasskeyCredentialSchema: GenMessage<PasskeyCredential> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 5);
+  messageDesc(file_tether_hub_v1_auth, 15);
 
 /**
  * @generated from message tether.hub.v1.StartPairingResponse
@@ -210,7 +441,7 @@ export type StartPairingResponse = Message<"tether.hub.v1.StartPairingResponse">
  * Use `create(StartPairingResponseSchema)` to create a new message.
  */
 export const StartPairingResponseSchema: GenMessage<StartPairingResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 6);
+  messageDesc(file_tether_hub_v1_auth, 16);
 
 /**
  * @generated from message tether.hub.v1.FinishPairingRequest
@@ -248,7 +479,7 @@ export type FinishPairingRequest = Message<"tether.hub.v1.FinishPairingRequest">
  * Use `create(FinishPairingRequestSchema)` to create a new message.
  */
 export const FinishPairingRequestSchema: GenMessage<FinishPairingRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 7);
+  messageDesc(file_tether_hub_v1_auth, 17);
 
 /**
  * @generated from message tether.hub.v1.FinishPairingResponse
@@ -261,7 +492,7 @@ export type FinishPairingResponse = Message<"tether.hub.v1.FinishPairingResponse
  * Use `create(FinishPairingResponseSchema)` to create a new message.
  */
 export const FinishPairingResponseSchema: GenMessage<FinishPairingResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 8);
+  messageDesc(file_tether_hub_v1_auth, 18);
 
 /**
  * @generated from message tether.hub.v1.AwaitPairingRequest
@@ -278,7 +509,7 @@ export type AwaitPairingRequest = Message<"tether.hub.v1.AwaitPairingRequest"> &
  * Use `create(AwaitPairingRequestSchema)` to create a new message.
  */
 export const AwaitPairingRequestSchema: GenMessage<AwaitPairingRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 9);
+  messageDesc(file_tether_hub_v1_auth, 19);
 
 /**
  * @generated from message tether.hub.v1.AwaitPairingResponse
@@ -302,7 +533,7 @@ export type AwaitPairingResponse = Message<"tether.hub.v1.AwaitPairingResponse">
  * Use `create(AwaitPairingResponseSchema)` to create a new message.
  */
 export const AwaitPairingResponseSchema: GenMessage<AwaitPairingResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 10);
+  messageDesc(file_tether_hub_v1_auth, 20);
 
 /**
  * @generated from message tether.hub.v1.StartLoginRequest
@@ -333,7 +564,7 @@ export type StartLoginRequest = Message<"tether.hub.v1.StartLoginRequest"> & {
  * Use `create(StartLoginRequestSchema)` to create a new message.
  */
 export const StartLoginRequestSchema: GenMessage<StartLoginRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 11);
+  messageDesc(file_tether_hub_v1_auth, 21);
 
 /**
  * @generated from message tether.hub.v1.StartLoginResponse
@@ -371,7 +602,7 @@ export type StartLoginResponse = Message<"tether.hub.v1.StartLoginResponse"> & {
  * Use `create(StartLoginResponseSchema)` to create a new message.
  */
 export const StartLoginResponseSchema: GenMessage<StartLoginResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 12);
+  messageDesc(file_tether_hub_v1_auth, 22);
 
 /**
  * @generated from message tether.hub.v1.FinishLoginRequest
@@ -407,7 +638,7 @@ export type FinishLoginRequest = Message<"tether.hub.v1.FinishLoginRequest"> & {
  * Use `create(FinishLoginRequestSchema)` to create a new message.
  */
 export const FinishLoginRequestSchema: GenMessage<FinishLoginRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 13);
+  messageDesc(file_tether_hub_v1_auth, 23);
 
 /**
  * @generated from message tether.hub.v1.FinishLoginResponse
@@ -424,7 +655,7 @@ export type FinishLoginResponse = Message<"tether.hub.v1.FinishLoginResponse"> &
  * Use `create(FinishLoginResponseSchema)` to create a new message.
  */
 export const FinishLoginResponseSchema: GenMessage<FinishLoginResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 14);
+  messageDesc(file_tether_hub_v1_auth, 24);
 
 /**
  * @generated from message tether.hub.v1.SignIn
@@ -453,7 +684,7 @@ export type SignIn = Message<"tether.hub.v1.SignIn"> & {
  * Use `create(SignInSchema)` to create a new message.
  */
 export const SignInSchema: GenMessage<SignIn> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 15);
+  messageDesc(file_tether_hub_v1_auth, 25);
 
 /**
  * @generated from message tether.hub.v1.LogoutRequest
@@ -466,7 +697,7 @@ export type LogoutRequest = Message<"tether.hub.v1.LogoutRequest"> & {
  * Use `create(LogoutRequestSchema)` to create a new message.
  */
 export const LogoutRequestSchema: GenMessage<LogoutRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 16);
+  messageDesc(file_tether_hub_v1_auth, 26);
 
 /**
  * @generated from message tether.hub.v1.LogoutResponse
@@ -479,7 +710,7 @@ export type LogoutResponse = Message<"tether.hub.v1.LogoutResponse"> & {
  * Use `create(LogoutResponseSchema)` to create a new message.
  */
 export const LogoutResponseSchema: GenMessage<LogoutResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 17);
+  messageDesc(file_tether_hub_v1_auth, 27);
 
 /**
  * @generated from message tether.hub.v1.Device
@@ -518,7 +749,7 @@ export type Device = Message<"tether.hub.v1.Device"> & {
  * Use `create(DeviceSchema)` to create a new message.
  */
 export const DeviceSchema: GenMessage<Device> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 18);
+  messageDesc(file_tether_hub_v1_auth, 28);
 
 /**
  * @generated from message tether.hub.v1.CreateBootstrapRequest
@@ -531,7 +762,7 @@ export type CreateBootstrapRequest = Message<"tether.hub.v1.CreateBootstrapReque
  * Use `create(CreateBootstrapRequestSchema)` to create a new message.
  */
 export const CreateBootstrapRequestSchema: GenMessage<CreateBootstrapRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 19);
+  messageDesc(file_tether_hub_v1_auth, 29);
 
 /**
  * @generated from message tether.hub.v1.CreateBootstrapResponse
@@ -562,7 +793,7 @@ export type CreateBootstrapResponse = Message<"tether.hub.v1.CreateBootstrapResp
  * Use `create(CreateBootstrapResponseSchema)` to create a new message.
  */
 export const CreateBootstrapResponseSchema: GenMessage<CreateBootstrapResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 20);
+  messageDesc(file_tether_hub_v1_auth, 30);
 
 /**
  * @generated from message tether.hub.v1.ListDevicesRequest
@@ -575,7 +806,7 @@ export type ListDevicesRequest = Message<"tether.hub.v1.ListDevicesRequest"> & {
  * Use `create(ListDevicesRequestSchema)` to create a new message.
  */
 export const ListDevicesRequestSchema: GenMessage<ListDevicesRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 21);
+  messageDesc(file_tether_hub_v1_auth, 31);
 
 /**
  * @generated from message tether.hub.v1.ListDevicesResponse
@@ -592,7 +823,7 @@ export type ListDevicesResponse = Message<"tether.hub.v1.ListDevicesResponse"> &
  * Use `create(ListDevicesResponseSchema)` to create a new message.
  */
 export const ListDevicesResponseSchema: GenMessage<ListDevicesResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 22);
+  messageDesc(file_tether_hub_v1_auth, 32);
 
 /**
  * @generated from message tether.hub.v1.RevokeDeviceRequest
@@ -609,7 +840,7 @@ export type RevokeDeviceRequest = Message<"tether.hub.v1.RevokeDeviceRequest"> &
  * Use `create(RevokeDeviceRequestSchema)` to create a new message.
  */
 export const RevokeDeviceRequestSchema: GenMessage<RevokeDeviceRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 23);
+  messageDesc(file_tether_hub_v1_auth, 33);
 
 /**
  * @generated from message tether.hub.v1.RevokeDeviceResponse
@@ -622,7 +853,7 @@ export type RevokeDeviceResponse = Message<"tether.hub.v1.RevokeDeviceResponse">
  * Use `create(RevokeDeviceResponseSchema)` to create a new message.
  */
 export const RevokeDeviceResponseSchema: GenMessage<RevokeDeviceResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 24);
+  messageDesc(file_tether_hub_v1_auth, 34);
 
 /**
  * @generated from message tether.hub.v1.Pairing
@@ -674,7 +905,7 @@ export type Pairing = Message<"tether.hub.v1.Pairing"> & {
  * Use `create(PairingSchema)` to create a new message.
  */
 export const PairingSchema: GenMessage<Pairing> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 25);
+  messageDesc(file_tether_hub_v1_auth, 35);
 
 /**
  * @generated from message tether.hub.v1.ListPairingsRequest
@@ -687,7 +918,7 @@ export type ListPairingsRequest = Message<"tether.hub.v1.ListPairingsRequest"> &
  * Use `create(ListPairingsRequestSchema)` to create a new message.
  */
 export const ListPairingsRequestSchema: GenMessage<ListPairingsRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 26);
+  messageDesc(file_tether_hub_v1_auth, 36);
 
 /**
  * @generated from message tether.hub.v1.ListPairingsResponse
@@ -704,7 +935,7 @@ export type ListPairingsResponse = Message<"tether.hub.v1.ListPairingsResponse">
  * Use `create(ListPairingsResponseSchema)` to create a new message.
  */
 export const ListPairingsResponseSchema: GenMessage<ListPairingsResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 27);
+  messageDesc(file_tether_hub_v1_auth, 37);
 
 /**
  * @generated from message tether.hub.v1.DecidePairingRequest
@@ -728,7 +959,7 @@ export type DecidePairingRequest = Message<"tether.hub.v1.DecidePairingRequest">
  * Use `create(DecidePairingRequestSchema)` to create a new message.
  */
 export const DecidePairingRequestSchema: GenMessage<DecidePairingRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 28);
+  messageDesc(file_tether_hub_v1_auth, 38);
 
 /**
  * @generated from message tether.hub.v1.DecidePairingResponse
@@ -741,7 +972,7 @@ export type DecidePairingResponse = Message<"tether.hub.v1.DecidePairingResponse
  * Use `create(DecidePairingResponseSchema)` to create a new message.
  */
 export const DecidePairingResponseSchema: GenMessage<DecidePairingResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 29);
+  messageDesc(file_tether_hub_v1_auth, 39);
 
 /**
  * @generated from message tether.hub.v1.ListEntriesRequest
@@ -754,7 +985,7 @@ export type ListEntriesRequest = Message<"tether.hub.v1.ListEntriesRequest"> & {
  * Use `create(ListEntriesRequestSchema)` to create a new message.
  */
 export const ListEntriesRequestSchema: GenMessage<ListEntriesRequest> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 30);
+  messageDesc(file_tether_hub_v1_auth, 40);
 
 /**
  * @generated from message tether.hub.v1.ListEntriesResponse
@@ -771,7 +1002,7 @@ export type ListEntriesResponse = Message<"tether.hub.v1.ListEntriesResponse"> &
  * Use `create(ListEntriesResponseSchema)` to create a new message.
  */
 export const ListEntriesResponseSchema: GenMessage<ListEntriesResponse> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 31);
+  messageDesc(file_tether_hub_v1_auth, 41);
 
 /**
  * Entry is an entry of the roster that clients can reach.
@@ -811,7 +1042,7 @@ export type Entry = Message<"tether.hub.v1.Entry"> & {
  * Use `create(EntrySchema)` to create a new message.
  */
 export const EntrySchema: GenMessage<Entry> = /*@__PURE__*/
-  messageDesc(file_tether_hub_v1_auth, 32);
+  messageDesc(file_tether_hub_v1_auth, 42);
 
 /**
  * @generated from enum tether.hub.v1.PairingState
@@ -869,6 +1100,11 @@ export enum DeviceKind {
    * @generated from enum value: DEVICE_KIND_DEVICE_KEY = 2;
    */
   DEVICE_KEY = 2,
+
+  /**
+   * @generated from enum value: DEVICE_KIND_PASSWORD_TOTP = 3;
+   */
+  PASSWORD_TOTP = 3,
 }
 
 /**
@@ -878,8 +1114,7 @@ export const DeviceKindSchema: GenEnum<DeviceKind> = /*@__PURE__*/
   enumDesc(file_tether_hub_v1_auth, 1);
 
 /**
- * AuthService proves the hub's identity and signs devices in. It is the only
- * service reachable without signing in.
+ * AuthService proves the hub's identity and signs paired devices in.
  *
  * A device is either a browser holding a passkey or an app holding a device
  * key (P-256, kept by the platform's keystore behind biometrics). A new
@@ -969,6 +1204,56 @@ export const AuthService: GenService<{
   serviceDesc(file_tether_hub_v1_auth, 0);
 
 /**
+ * PasswordTOTPService enrolls and signs in browser users on this entry.
+ * Only the local hub administrator can approve enrollment.
+ *
+ * @generated from service tether.hub.v1.PasswordTOTPService
+ */
+export const PasswordTOTPService: GenService<{
+  /**
+   * @generated from rpc tether.hub.v1.PasswordTOTPService.GetPasswordTOTPStatus
+   */
+  getPasswordTOTPStatus: {
+    methodKind: "unary";
+    input: typeof GetPasswordTOTPStatusRequestSchema;
+    output: typeof GetPasswordTOTPStatusResponseSchema;
+  },
+  /**
+   * @generated from rpc tether.hub.v1.PasswordTOTPService.StartPasswordTOTPSetup
+   */
+  startPasswordTOTPSetup: {
+    methodKind: "unary";
+    input: typeof StartPasswordTOTPSetupRequestSchema;
+    output: typeof StartPasswordTOTPSetupResponseSchema;
+  },
+  /**
+   * @generated from rpc tether.hub.v1.PasswordTOTPService.AwaitPasswordTOTPSetup
+   */
+  awaitPasswordTOTPSetup: {
+    methodKind: "unary";
+    input: typeof AwaitPasswordTOTPSetupRequestSchema;
+    output: typeof AwaitPasswordTOTPSetupResponseSchema;
+  },
+  /**
+   * @generated from rpc tether.hub.v1.PasswordTOTPService.FinishPasswordTOTPSetup
+   */
+  finishPasswordTOTPSetup: {
+    methodKind: "unary";
+    input: typeof FinishPasswordTOTPSetupRequestSchema;
+    output: typeof FinishPasswordTOTPSetupResponseSchema;
+  },
+  /**
+   * @generated from rpc tether.hub.v1.PasswordTOTPService.SignInWithPasswordTOTP
+   */
+  signInWithPasswordTOTP: {
+    methodKind: "unary";
+    input: typeof SignInWithPasswordTOTPRequestSchema;
+    output: typeof SignInWithPasswordTOTPResponseSchema;
+  },
+}> = /*@__PURE__*/
+  serviceDesc(file_tether_hub_v1_auth, 1);
+
+/**
  * DeviceService manages the devices that may sign in. It needs a signed-in
  * device, or a caller on the hub's admin socket.
  *
@@ -1033,5 +1318,5 @@ export const DeviceService: GenService<{
     output: typeof CreateBootstrapResponseSchema;
   },
 }> = /*@__PURE__*/
-  serviceDesc(file_tether_hub_v1_auth, 1);
+  serviceDesc(file_tether_hub_v1_auth, 2);
 

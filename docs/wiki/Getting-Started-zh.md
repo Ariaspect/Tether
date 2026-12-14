@@ -67,6 +67,7 @@ curl -fsSL https://github.com/kheesu/Tether/releases/latest/download/setup.sh | 
 当你已经有一个运行中的 Hub 地址（例如 `https://mac-mini.tailnet.ts.net` 或本机 `http://localhost:47900`），可以按需接入三种客户端：
 
 - **浏览器（Web）**：打开 Hub 网址，点 **「配对这台设备」**，给设备起个好认的名字，点 **「创建 passkey 并请求批准」** 并完成指纹/面容/系统密码验证（需 Chrome 132+、Safari 18.4+ 或其他支持现代 WebAuthn JSON 接口的浏览器）。
+- **浏览器（密码和验证器）**：选择 **「设置密码和验证器」**，输入用户名，把六位配对码交给 Hub 管理员。管理员在 Hub 终端运行 `tether-hub approve <code>`。二维码出现后，用验证器应用扫描，设置密码并输入应用当前显示的验证码。下次访问时，在同一入口选择 **「使用密码和验证器登录」**，输入密码和新的验证码。
 - **安卓手机（Android）**：从 GitHub Releases 下载 `tether_<version>_android.apk`（要求 Android 12 及以上）。打开后在 **「连接 Hub」** 页填入 **「Hub 地址」** 和 **「设备名称（审批时显示）」**，点 **「配对设备」** 并验证指纹或锁屏。安卓不依赖 Google 推送服务（GMS）。
 - **桌面端（连接远程 Hub）**：在启动页切换到 **「连接已有 Hub」**，填入目标网址和当前设备名称，点 **「将当前设备配对到此 Hub」**。如果之前用的是「本机独立端点」，之后也可以在 **设置 → 设备** 里点 **「切换到网址…」** 改连远程 Hub（切换会停止本机独立端点和它的节点）。
 

@@ -64,7 +64,11 @@ func admin(defaultData, cmd string, args []string) error {
 		if len(res.Pairings) > 0 {
 			fmt.Fprintln(out, "CODE\tDEVICE\tKIND\tFROM\tVERIFIED\tEXPIRES")
 			for _, p := range res.Pairings {
-				fmt.Fprintf(out, "%s\t%s\t%s\t%s\t%v\t%s\n", p.Code, p.Title, kind(p.Kind), p.RemoteAddr, p.Proven,
+				verified := fmt.Sprint(p.Proven)
+				if p.Kind == hubv1.DeviceKind_DEVICE_KIND_PASSWORD_TOTP {
+					verified = l10n.T("after approval")
+				}
+				fmt.Fprintf(out, "%s\t%s\t%s\t%s\t%s\t%s\n", p.Code, p.Title, kind(p.Kind), p.RemoteAddr, verified,
 					time.Until(p.ExpireTime.AsTime()).Round(time.Second))
 			}
 		}
@@ -139,7 +143,8 @@ func role(r hubv1.EnrollmentRole) string {
 
 func kind(k hubv1.DeviceKind) string {
 	return map[hubv1.DeviceKind]string{
-		hubv1.DeviceKind_DEVICE_KIND_PASSKEY:    "passkey",
-		hubv1.DeviceKind_DEVICE_KIND_DEVICE_KEY: "device key",
+		hubv1.DeviceKind_DEVICE_KIND_PASSKEY:       "passkey",
+		hubv1.DeviceKind_DEVICE_KIND_DEVICE_KEY:    "device key",
+		hubv1.DeviceKind_DEVICE_KIND_PASSWORD_TOTP: l10n.T("password + TOTP"),
 	}[k]
 }

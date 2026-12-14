@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from "react";
 import { ConnectError } from "@connectrpc/connect";
 import { PairingState } from "@tether/proto/hub/v1/auth";
 
+import { PasswordSignIn } from "~/components/PasswordSignIn";
 import { Alert, AlertDescription } from "~/components/ui/alert";
 import { Button } from "~/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardPanel, CardTitle } from "~/components/ui/card";
@@ -542,8 +543,19 @@ function BrowserSignIn() {
   const [step, setStep] = useState<Step>(() => (bootstrapToken ? { kind: "naming" } : { kind: "choose" }));
   const [title, setTitle] = useState(guessDeviceTitle);
   const [busy, setBusy] = useState(false);
+  const [passwordMethods, setPasswordMethods] = useState({ canSignIn: false, canEnroll: false });
+  const [passwordForm, setPasswordForm] = useState<"sign-in" | "setup" | null>(null);
   const pairing = useRef<AbortController | null>(null);
   useEffect(() => () => pairing.current?.abort(), []);
+  useEffect(() => {
+    if (!window.isSecureContext) return;
+    const abort = new AbortController();
+    void hub.passwordTOTP.getPasswordTOTPStatus({}, { signal: abort.signal }).then(
+      ({ canSignIn, canEnroll }) => setPasswordMethods({ canSignIn, canEnroll }),
+      () => {}, // Older hubs may not implement this service.
+    );
+    return () => abort.abort();
+  }, []);
 
   const login = async () => {
     setBusy(true);
@@ -602,6 +614,8 @@ function BrowserSignIn() {
     setBusy(false);
   };
 
+  if (passwordForm) return <PasswordSignIn mode={passwordForm} onBack={() => setPasswordForm(null)} />;
+
   return (
     <main className="flex min-h-0 flex-1 items-center-safe justify-center overflow-y-auto bg-background p-4">
       <Card className="w-full max-w-sm">
@@ -646,6 +660,16 @@ function BrowserSignIn() {
                 {busy ? <Spinner /> : <KeyRoundIcon />}{tr("Sign in with passkey")}</Button>
               <Button variant="outline" onClick={() => setStep({ kind: "naming" })} disabled={!!blocker}>
                 <LaptopIcon />{tr("Pair this device")}</Button>
+              {passwordMethods.canSignIn && (
+                <Button variant="outline" onClick={() => setPasswordForm("sign-in")} disabled={busy}>
+                  {tr("Sign in with password and authenticator")}
+                </Button>
+              )}
+              {passwordMethods.canEnroll && (
+                <Button variant="outline" onClick={() => setPasswordForm("setup")} disabled={busy}>
+                  {tr("Set up password and authenticator")}
+                </Button>
+              )}
             </>
           )}
           {step.kind === "naming" && (

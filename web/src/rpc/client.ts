@@ -2,7 +2,7 @@ import { Code, ConnectError, createClient, type Client, type Interceptor } from 
 import { createConnectTransport } from "@connectrpc/connect-web";
 import type { DescService } from "@bufbuild/protobuf";
 
-import { AuthService, DeviceService } from "@tether/proto/hub/v1/auth";
+import { AuthService, DeviceService, PasswordTOTPService } from "@tether/proto/hub/v1/auth";
 import { EventService as HubEventService } from "@tether/proto/hub/v1/event";
 import { FleetService } from "@tether/proto/hub/v1/fleet";
 import { NodeService } from "@tether/proto/hub/v1/node";
@@ -60,6 +60,7 @@ const hubTransport = transport(window.location.origin);
 
 export const hub = {
   auth: createClient(AuthService, hubTransport),
+  passwordTOTP: createClient(PasswordTOTPService, hubTransport),
   devices: createClient(DeviceService, hubTransport),
   nodes: createClient(NodeService, hubTransport),
   events: createClient(HubEventService, hubTransport),

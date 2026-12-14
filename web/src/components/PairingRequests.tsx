@@ -58,8 +58,9 @@ function PairingCard({ pairing: p }: { pairing: Pairing }) {
   const [busy, run] = useAction();
   const decide = (approve: boolean) =>
     run(approve ? tr("Couldn't approve") : tr("Couldn't deny"), (signal) => hub.devices.decidePairing({ pairing: p.pairing, approve }, { signal }));
+  const passwordSetup = p.kind === DeviceKind.PASSWORD_TOTP;
   const Icon =
-    p.kind === DeviceKind.PASSKEY
+    p.kind === DeviceKind.PASSKEY || passwordSetup
       ? KeyRoundIcon
       : p.title.includes(tr("Desktop")) || p.title.includes("Desktop")
         ? LaptopIcon
@@ -83,9 +84,11 @@ function PairingCard({ pairing: p }: { pairing: Pairing }) {
       </div>
       <div className="mt-2 flex justify-end gap-2">
         <Button variant="ghost" size="sm" onClick={() => void decide(false)} disabled={busy}>{tr("Deny")}</Button>
-        <Button size="sm" onClick={() => void decide(true)} disabled={busy || !p.proven}>
-          {p.proven ? tr("Approve") : tr("Waiting for the other side to verify…")}
-        </Button>
+        {passwordSetup
+          ? <span className="self-center text-muted-foreground text-xs">{tr("Approve from the hub terminal")}</span>
+          : <Button size="sm" onClick={() => void decide(true)} disabled={busy || !p.proven}>
+              {p.proven ? tr("Approve") : tr("Waiting for the other side to verify…")}
+            </Button>}
       </div>
     </div>
   );

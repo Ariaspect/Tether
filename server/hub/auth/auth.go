@@ -86,6 +86,9 @@ type Auth struct {
 	// seen is when each device signed in with a ticket was last recorded
 	// as seen.
 	seen map[string]time.Time
+
+	passwordEnrollMu sync.Mutex
+	passwordAttempts passwordAttempts
 }
 
 // New loads the hub's identity key from keyPath, creating it on first use.
@@ -375,6 +378,7 @@ type requestInfo struct {
 	remoteAddr string
 	origin     string
 	secure     bool
+	trustedTLS bool
 	token      string
 	// cookie is whether token came in the session cookie.
 	cookie bool
@@ -394,10 +398,13 @@ type activeRequest struct{ cancel context.CancelFunc }
 // device is revoked.
 func (a *Auth) Wrap(next http.Handler, public func(path string) bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		forwardedTLS := r.Header.Get("X-Forwarded-Proto") == "https"
+		peer, _ := netip.ParseAddr(peerHost(r.RemoteAddr))
 		info := requestInfo{
 			remoteAddr: clientAddr(r),
 			origin:     r.Header.Get("Origin"),
-			secure:     r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https",
+			secure:     r.TLS != nil || forwardedTLS,
+			trustedTLS: r.TLS != nil || (peer.IsLoopback() && forwardedTLS),
 		}
 		info.token, info.cookie = tokenOf(r.Header.Get("Authorization"), r.Header.Get("Cookie"))
 		ctx := context.WithValue(r.Context(), requestKey{}, info)
@@ -468,7 +475,15 @@ func (a *Auth) Cut(deviceID string) error {
 	for r := range running {
 		r.cancel()
 	}
-	return nil
+	return a.store.DeletePasswordTOTP(deviceID)
+}
+
+func peerHost(address string) string {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return address
+	}
+	return host
 }
 
 // clientAddr returns the best-effort client IP without trusting client-spoofable
@@ -481,10 +496,7 @@ func (a *Auth) Cut(deviceID string) error {
 //     leftmost XFF entries are ignored because clients can spoof them whenever
 //     the proxy in front is not Cloudflare.
 func clientAddr(r *http.Request) string {
-	host, _, err := net.SplitHostPort(r.RemoteAddr)
-	if err != nil {
-		host = r.RemoteAddr
-	}
+	host := peerHost(r.RemoteAddr)
 	peer, err := netip.ParseAddr(host)
 	if err != nil {
 		return host
@@ -556,7 +568,10 @@ func (a *Auth) deviceProto(d *roster.Member) (*hubv1.Device, error) {
 // deviceProto describes a device with when it was last seen here, if it was.
 func deviceProto(d *roster.Member, seen map[string]time.Time) *hubv1.Device {
 	kind := hubv1.DeviceKind_DEVICE_KIND_DEVICE_KEY
-	if d.Proto.Passkey != "" {
+	switch {
+	case d.Proto.PasswordTotp:
+		kind = hubv1.DeviceKind_DEVICE_KIND_PASSWORD_TOTP
+	case d.Proto.Passkey != "":
 		kind = hubv1.DeviceKind_DEVICE_KIND_PASSKEY
 	}
 	out := &hubv1.Device{Name: "devices/" + d.ID, Title: d.Proto.Title, Kind: kind, CreateTime: d.Proto.CreateTime}

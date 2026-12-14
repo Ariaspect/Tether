@@ -17,7 +17,7 @@ hub 通过公开接口 `AuthService.Hello(nonce)` 证明自己持有该私钥：
 
 ![设备配对三步流程](../assets/pairing-flow-zh.svg)
 
-新设备无法自助注册，必须通过 6 位验证码经你显式批准后才能进入名册（`server/hub/auth/pairing.go`）：
+使用 passkey 或设备密钥的客户端必须先证明其持有凭据，再请求批准（`server/hub/auth/pairing.go`）：
 
 1. 客户端调用 `AuthService.StartPairing` 提交设备名与凭据类型（`passkey` 或 `device_key`），获得配对 ID、随机 6 位码与证明要求（WebAuthn 创建参数或 32 字节 challenge）。
 2. 客户端完成本地证明后调用 `AuthService.FinishPairing` 提交签名或 passkey 凭据。**只有通过证明（`proven = true`）的配对才能被批准**，同时 hub 日志会打印来源 IP、6 位码和批准命令 `tether-hub approve <code>`。
@@ -33,11 +33,12 @@ hub 通过公开接口 `AuthService.Hello(nonce)` 证明自己持有该私钥：
 | 6 位码可见性 | 公开审批接口可见，由你核对后点批准 | 公开 `ListNodeEnrollments` 与事件流**不返回 6 位码**，你必须在 Web/安卓审批卡**手动输入节点终端显示的 6 位码**（连续输错 5 次自动作废），防跨页误点与钓鱼审批；仅本机 `admin.sock` 返回码供 `tether-hub pairings` 查看 |
 | 验证码互斥 | 设备配对与节点注册共享去重检查，不会撞码 | 同左 |
 
-## 两种设备登录方式
+## 设备登录方式
 
 已配对设备的票据过期或主动退出后，可通过原凭据重新登录（`StartLogin` 的 challenge 2 分钟有效），不需要重新配对：
 
 - **浏览器 Passkey（WebAuthn）**：注册与登录均强制要求 `ResidentKey = required` 和 `UserVerification = required`（由 Touch ID、指纹、Windows Hello 等平台认证器核验）。每个 passkey 独立作为一台设备，`user handle` 即设备 ID，登录采用可发现凭据无需输入用户名，名册冻结保存批准时的凭据 JSON，登录后不回写签名计数。WebAuthn 的 `RPID` 取自 `--origin` 的主机名，要求处于安全上下文且不能是纯 IP，因此本机打开必须用 `http://localhost:<port>`（不能用 `127.0.0.1`），远程必须走 HTTPS 并配置 `--origin`。
+- **浏览器密码和验证器**：管理员在注册入口上运行 `tether-hub approve <code>` 批准设置。只有发起设置的浏览器可以取得验证器二维码。登录同时要求密码和新的六位 TOTP 验证码。入口对尝试次数限流，并记录上次接受的计数器。密码以加盐的 Argon2id 哈希保存，TOTP 密钥由从入口身份密钥派生的密钥加密。凭据保留在注册入口，名册与签发的会话票据可在多个入口之间使用。在 **设置 → 设备** 中撤销注册，或运行 `tether-hub revoke`。Passkey 可防范钓鱼攻击。
 - **设备密钥签名（安卓端与桌面端）**：使用客户端本地 P-256 密钥对，配对时对 `tether-pair-v1\n{pairing}\n{b64(challenge)}` 签名，登录时对 `tether-login-v1\n{login}\n{b64(challenge)}` 签名。安卓端将私钥存放在系统 Keystore 并要求 `BIOMETRIC_STRONG` 或 `DEVICE_CREDENTIAL`，每次签名经过 `BiometricPrompt`；桌面端将私钥保存在应用数据目录的 `device_key.pem`（无生物识别）。
 
 ## 会话票据、换发、注销与吊销
@@ -62,6 +63,7 @@ hub 的鉴权中间件（`server/hub/hub.go`）采用默认拒绝策略：除明
 | 路径 | 用途与自身防护 |
 |---|---|
 | `/tether.hub.v1.AuthService/*` | `Hello`、配对、登录、注销与 `Me`（`Me` 内部自行校验票据） |
+| `/tether.hub.v1.PasswordTOTPService/*` | 通过已配置的地址设置密码和验证器并登录；单次请求体上限 **8 KiB** |
 | `/tether.hub.v1.NodeEnrollmentService/*` | 反向节点/新入口注册与连接握手；单次请求体上限 **8 KiB**，带 IP 与全局限速 |
 | `/tether.hub.v1.EntryService/*` | 入口间 `SyncRoster`；请求体上限 **4 MiB**，校验 ±5 分钟时间戳、绑定接收方公钥的 P-256 签名及名册内有效入口身份 |
 | `GET /nodes-connect` | 反向节点 WebSocket 入口；Upgrade 前原子消费一次性 challenge（30 秒有效，单节点上限 8、全局 1024、单 IP 60 次/分）并验节点签名，Upgrade 后在 WS 内再跑钉住双方 P-256 公钥的双向 TLS 1.3（ALPN `tether-node-h2`） |
