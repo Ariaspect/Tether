@@ -71,7 +71,7 @@ export function ModeMenu({
         </PopoverTrigger>
       </Hint>
       {/* Opens on the current mode, so focusing it describes the mode in use. */}
-      <PopoverPopup side="top" align="start" sideOffset={8} initialFocus={currentRef} className="w-72 rounded-menu shadow-panel">
+      <PopoverPopup side="top" align="start" sideOffset={8} initialFocus={currentRef} className="w-72 max-w-[calc(100vw-1rem)] rounded-menu shadow-panel">
         <div className="flex flex-col gap-2">
           <p className="font-medium text-muted-foreground text-xs">{tr("Permissions")}</p>
           <Segmented
@@ -81,7 +81,8 @@ export function ModeMenu({
               onChange(id);
               setOpen(false);
             }}
-            className="w-full"
+            className="w-full gap-0"
+            onPointerLeave={() => setPreview(undefined)}
           >
             {modes.map((m) => {
               const ModeIcon = levelIcons[m.level];
@@ -91,9 +92,8 @@ export function ModeMenu({
                   ref={m === current ? currentRef : undefined}
                   value={m.id}
                   aria-label={m.title}
-                  className="flex-1"
+                  className="relative min-w-0 flex-1 px-0 before:absolute before:inset-0"
                   onPointerEnter={() => setPreview(m.id)}
-                  onPointerLeave={() => setPreview(undefined)}
                   onFocus={() => setPreview(m.id)}
                   onBlur={() => setPreview(undefined)}
                 >
@@ -102,10 +102,17 @@ export function ModeMenu({
               );
             })}
           </Segmented>
-          <div className="grid gap-0.5" aria-hidden>
-            <span className={cn("text-sm", shown === current ? "text-foreground" : "text-muted-foreground")}>{shown.title}</span>
-            {/* Two lines kept free so previewing another mode does not move the menu. */}
-            <span className="line-clamp-2 min-h-8 text-muted-foreground text-xs leading-4">{shown.description}</span>
+          {/* Overlap the previews so the tallest one sizes the menu even when hidden. */}
+          <div className="grid" aria-hidden>
+            {modes.map((m) => (
+              <div
+                key={m.id}
+                className={cn("col-start-1 row-start-1 grid min-w-0 content-start gap-0.5 wrap-anywhere", m !== shown && "invisible")}
+              >
+                <span className={cn("text-sm", m === current ? "text-foreground" : "text-muted-foreground")}>{m.title}</span>
+                <span className="text-muted-foreground text-xs leading-4">{m.description}</span>
+              </div>
+            ))}
           </div>
         </div>
       </PopoverPopup>
