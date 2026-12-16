@@ -8,7 +8,7 @@ import { Segmented, SegmentedItem } from "~/components/ui/segmented";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
 import { setSetting, useSetting, type DeviceSettings } from "~/lib/settings";
-import { isComposing } from "~/lib/utils";
+import { cn, isComposing } from "~/lib/utils";
 
 type Key = keyof DeviceSettings;
 type KeyOf<T> = { [K in Key]: DeviceSettings[K] extends T ? K : never }[Key];
@@ -24,16 +24,18 @@ export function ChoiceSelect<V>({
   value,
   onValueChange,
   options,
+  className,
   "aria-label": ariaLabel,
 }: {
   value: V;
   onValueChange: (value: V) => void;
   options: Choice<V>[];
+  className?: string;
   "aria-label"?: string;
 }) {
   return (
     <Select<V> value={value} onValueChange={(v) => onValueChange(v as V)} items={options}>
-      <SelectTrigger size="sm" className="w-full sm:w-44" aria-label={ariaLabel}>
+      <SelectTrigger size="sm" className={cn("w-full min-w-0 sm:w-44", className)} aria-label={ariaLabel}>
         <SelectValue />
       </SelectTrigger>
       <SelectPopup align="end" alignItemWithTrigger={false}>
