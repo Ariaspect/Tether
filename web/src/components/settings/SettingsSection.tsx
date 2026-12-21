@@ -61,7 +61,7 @@ export function SettingsRow({
 }) {
   return (
     <div id={id} className="@container/settings-row scroll-my-6 border-border/50 border-t px-3 py-3 first:border-t-0 sm:px-4">
-      <div className="grid grid-cols-1 gap-3 has-[>div>[data-slot=switch]]:grid-cols-[minmax(0,1fr)_auto] has-[>div>[data-slot=switch]]:items-center @[32rem]/settings-row:flex @[32rem]/settings-row:flex-wrap @[32rem]/settings-row:items-center @[32rem]/settings-row:gap-x-8">
+      <div className="grid grid-cols-1 gap-3 has-[>div>[data-slot=switch]]:grid-cols-[minmax(0,1fr)_auto] has-[>div>[data-slot=switch]]:items-center @[640px]/settings-row:flex @[640px]/settings-row:flex-wrap @[640px]/settings-row:items-center @[640px]/settings-row:gap-x-8">
         <div className="min-w-0 flex-[1_1_20rem]">
           <h3 className="flex min-h-5 items-center gap-1.5 font-medium text-sm">
             {title}
@@ -70,7 +70,7 @@ export function SettingsRow({
           {description && <div className="mt-0.5 max-w-2xl text-muted-foreground text-xs">{description}</div>}
         </div>
         {control && (
-          <div className="flex min-w-0 max-w-full items-center gap-2 has-[>[data-slot=switch]]:justify-end">{control}</div>
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 has-[>[data-slot=switch]]:justify-end">{control}</div>
         )}
       </div>
       {children}

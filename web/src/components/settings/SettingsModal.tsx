@@ -85,7 +85,7 @@ export function SettingsModal({ section: requested }: { section: string }) {
                 <span className="text-muted-foreground/60">/</span>
                 <span className="truncate font-medium">{section.title}</span>
               </nav>
-              <div className="min-w-0 md:hidden">
+              <div className="min-w-36 shrink-0 md:hidden">
                 <ChoiceSelect
                   value={section.id}
                   onValueChange={(id) => open(id)}

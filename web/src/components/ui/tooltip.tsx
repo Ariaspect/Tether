@@ -47,7 +47,7 @@ function TooltipPopup({
           {/* Keep both labels at their intrinsic widths during the resize. Shortcut
               keys use the label's font weight so a late font swap cannot change the measured width. */}
           <TooltipPrimitive.Viewport
-            className="relative size-full overflow-clip data-instant:transition-none *:w-max *:max-w-[min(16rem-2px,100vw-1rem-2px)] *:px-2 *:py-1 *:wrap-anywhere *:transition-opacity *:data-starting-style:opacity-0 *:data-ending-style:opacity-0 [&_kbd]:font-normal"
+            className="relative size-full overflow-clip data-instant:transition-none not-data-transitioning:*:w-full not-data-transitioning:*:max-w-full data-transitioning:*:w-max data-transitioning:*:max-w-[min(16rem-2px,100vw-1rem-2px)] *:px-2 *:py-1 *:wrap-anywhere *:transition-opacity *:data-starting-style:opacity-0 *:data-ending-style:opacity-0 [&_kbd]:font-normal"
             data-slot="tooltip-viewport"
           >
             {children}

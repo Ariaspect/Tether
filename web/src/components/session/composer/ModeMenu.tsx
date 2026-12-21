@@ -92,7 +92,7 @@ export function ModeMenu({
                   ref={m === current ? currentRef : undefined}
                   value={m.id}
                   aria-label={m.title}
-                  className="relative min-w-0 flex-1 px-0 before:absolute before:inset-0"
+                  className="relative z-0 min-w-0 flex-1 px-0 before:absolute before:inset-0 focus-visible:z-10"
                   onPointerEnter={() => setPreview(m.id)}
                   onFocus={() => setPreview(m.id)}
                   onBlur={() => setPreview(undefined)}

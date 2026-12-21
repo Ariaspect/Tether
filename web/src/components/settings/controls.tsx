@@ -35,7 +35,7 @@ export function ChoiceSelect<V>({
 }) {
   return (
     <Select<V> value={value} onValueChange={(v) => onValueChange(v as V)} items={options}>
-      <SelectTrigger size="sm" className={cn("w-full min-w-0 sm:w-44", className)} aria-label={ariaLabel}>
+      <SelectTrigger size="sm" className={cn("w-full min-w-36 sm:w-44", className)} aria-label={ariaLabel}>
         <SelectValue />
       </SelectTrigger>
       <SelectPopup align="end" alignItemWithTrigger={false}>

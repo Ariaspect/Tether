@@ -256,7 +256,7 @@ export function DeviceSettings() {
             id="desktop-standalone"
             title={tr("Standalone local endpoint (T3code mode · local web)")}
             action={
-              <div className="flex items-center gap-1.5">
+              <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5">
                 {desktopState.mode === "standalone" && (
                   <Button size="xs" disabled={busy} onClick={() => setSwitching(true)}>
                     <Link2Icon className="size-3.5" />{tr("Switch to address…")}</Button>
@@ -375,7 +375,7 @@ export function DeviceSettings() {
                   }
                   description={<span className="font-mono">{h.url}</span>}
                   control={
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex min-w-0 max-w-full flex-wrap items-center gap-1.5">
                       {!active && (
                         <Button size="xs" variant="outline" disabled={busy} onClick={() => void switchHub(h.id)}>{tr("Switch sync")}</Button>
                       )}

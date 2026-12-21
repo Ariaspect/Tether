@@ -235,7 +235,7 @@ function NotificationsRow() {
       }
       setting="notifications"
       control={
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 @max-[640px]/settings-row:w-full">
           {wantsSystem && supported && permission === "default" && (
             <Button
               variant="outline"
