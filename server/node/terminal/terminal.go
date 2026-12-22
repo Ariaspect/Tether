@@ -127,6 +127,7 @@ func (m *Manager) reattachTmux(rec store.StoredTerminal) error {
 		id:           rec.ID,
 		workspace:    rec.Workspace,
 		agent:        rec.Agent,
+		session:      rec.Session,
 		script:       rec.Script,
 		shell:        rec.Shell,
 		docked:       rec.Docked,
@@ -167,6 +168,7 @@ type Terminal struct {
 	id           string
 	workspace    string
 	agent        string
+	session      string
 	script       string
 	shell        string
 	docked       bool
@@ -199,6 +201,7 @@ type Terminal struct {
 // Spec is what a terminal runs.
 type Spec struct {
 	Workspace, Dir string
+	Session        string
 	Size           *nodev1.TerminalSize
 	// Agent, when set, runs Argv: that agent's own interactive CLI.
 	Agent *nodev1.Agent
@@ -359,6 +362,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		id:           id,
 		workspace:    spec.Workspace,
 		agent:        spec.Agent.GetId(),
+		session:      spec.Session,
 		script:       spec.Script.GetId(),
 		shell:        shellID,
 		docked:       spec.Docked,
@@ -384,6 +388,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 			Dir:         localDir,
 			Title:       title,
 			Agent:       t.agent,
+			Session:     t.session,
 			Script:      t.script,
 			Shell:       t.shell,
 			TmuxSession: tmuxSession,
@@ -448,6 +453,7 @@ func (m *Manager) Rename(name, title string) (*nodev1.Terminal, error) {
 			Dir:         t.dir,
 			Title:       title,
 			Agent:       t.agent,
+			Session:     t.session,
 			Script:      t.script,
 			Shell:       t.shell,
 			TmuxSession: tmux,
@@ -623,6 +629,7 @@ func (t *Terminal) proto() *nodev1.Terminal {
 		Name:            "terminals/" + t.id,
 		Workspace:       t.workspace,
 		Agent:           t.agent,
+		Session:         t.session,
 		Title:           t.title,
 		State:           state,
 		ExitCode:        t.exitCode,

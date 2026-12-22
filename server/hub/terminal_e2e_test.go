@@ -234,6 +234,13 @@ func TestResumeCodexTerminal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if created.Terminal.Session != req.Session {
+		t.Fatalf("missing source session: %v", created.Terminal)
+	}
+	renamed, err := terminals.UpdateTerminal(th.ctx, &nodev1.UpdateTerminalRequest{Name: created.Terminal.Name, Title: "CLI"})
+	if err != nil || renamed.Terminal.Session != req.Session {
+		t.Fatalf("renamed terminal: %v, %v", renamed, err)
+	}
 	tc := attachAgentTerminal(t, th, created.Terminal.Name)
 	tc.outputUntil("fake codex interactive resume fake-thread-1")
 	tc.input("/exit\r")

@@ -35,7 +35,7 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 	if err != nil {
 		return nil, err
 	}
-	spec := terminal.Spec{Workspace: req.Workspace, Dir: dir, Size: req.Size, Command: req.Command, Shell: req.Shell, Docked: req.Docked}
+	spec := terminal.Spec{Workspace: req.Workspace, Session: req.Session, Dir: dir, Size: req.Size, Command: req.Command, Shell: req.Shell, Docked: req.Docked}
 	if req.Agent != "" || req.Session != "" {
 		var cwd string
 		if spec.Agent, spec.Argv, cwd, err = s.n.sessions.InteractiveIn(ctx, req.Agent, req.Workspace, req.Session); err != nil {

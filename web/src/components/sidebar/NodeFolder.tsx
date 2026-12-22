@@ -37,9 +37,10 @@ export function NodeFolder({ nodeId, query, delegation }: { nodeId: string; quer
     : undefined;
   const sort = useSetting("sessionSort");
   const seenRev = useSeenRevision();
+  const hideChildSessions = useSetting("hideChildSessions");
   const { workspaces, sessions, terminals, shown } = useMemo(
-    () => nodeFolderLists(nodeId, data, sort, query, delegation.nested),
-    [nodeId, data, sort, query, delegation.nested],
+    () => nodeFolderLists(nodeId, data, sort, query, delegation, hideChildSessions),
+    [nodeId, data, sort, query, delegation, hideChildSessions],
   );
 
   const open = query !== "" || !folded;

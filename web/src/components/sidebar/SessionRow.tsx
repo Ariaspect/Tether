@@ -18,6 +18,7 @@ import {
 
 import { NodeState } from "@tether/proto/hub/v1/node";
 import type { Session } from "@tether/proto/node/v1/session";
+import type { Terminal } from "@tether/proto/node/v1/terminal";
 
 import { AgentIcon } from "~/components/AgentIcon";
 import { StatusPill, useSessionStatus, useTurnElapsed } from "~/components/SessionBits";
@@ -31,6 +32,7 @@ import { cn, isComposing } from "~/lib/utils";
 import { useFocusedContent } from "~/state/split";
 import { sessionIdOf, useAppStore, useNode } from "~/state/store";
 
+import { TerminalRow } from "./TerminalRow";
 import { MAX_TREE_DEPTH, type ChildStats } from "./model";
 import { tr, trx } from "~/lib/i18n";
 
@@ -44,6 +46,7 @@ import { tr, trx } from "~/lib/i18n";
 export function SessionRow({
   nodeId,
   session,
+  terminals,
   place = false,
   showRole = false,
   roleChildCount = 0,
@@ -57,6 +60,7 @@ export function SessionRow({
 }: {
   nodeId: string;
   session: Session;
+  terminals?: Terminal[];
   place?: boolean;
   showRole?: boolean;
   roleChildCount?: number;
@@ -93,23 +97,6 @@ export function SessionRow({
   const renameShown = () => {
     if (shownAtClick.current) setRenaming(true);
   };
-
-  if (renaming) {
-    return (
-      <li
-        className={cn("flex list-none items-center pe-2", place ? "h-11 ps-2.5" : "h-9 ps-9")}
-        style={indentPx ? { paddingInlineStart: `${36 + indentPx}px` } : undefined}
-      >
-        <RenameInput
-          title={session.title}
-          onDone={(title) => {
-            setRenaming(false);
-            renameSession(nodeId, session, title);
-          }}
-        />
-      </li>
-    );
-  }
 
   const isBold =
     nodeOnline &&
@@ -158,60 +145,106 @@ export function SessionRow({
       </span>
     ) : undefined;
 
+  const row = renaming ? (
+    <li
+      className={cn("flex list-none items-center pe-2", place ? "h-11 ps-2.5" : "h-9 ps-9")}
+      style={indentPx ? { paddingInlineStart: `${36 + indentPx}px` } : undefined}
+    >
+      <RenameInput
+        title={session.title}
+        onDone={(title) => {
+          setRenaming(false);
+          renameSession(nodeId, session, title);
+        }}
+      />
+    </li>
+  ) : (
+    <ContextMenu>
+      <ContextMenuTrigger
+        render={
+          <Row
+            link={<Link to="/s/$node/$session" params={{ node: nodeId, session: id }} onClick={noteClick} />}
+            active={active}
+            flush={place}
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData(
+                "application/x-tether-session",
+                JSON.stringify({ nodeId, sessionName: session.name, title: session.title }),
+              );
+              e.dataTransfer.setData("text/plain", session.title);
+              e.dataTransfer.effectAllowed = "copy";
+            }}
+            depth={shownDepth}
+            isLastChild={isLastChild}
+            ancestorsLast={shownAncestors}
+            prefix={
+              hasChildren && onToggleChildren ? (
+                <button
+                  type="button"
+                  aria-label={childrenOpen ? tr("Collapse child sessions") : tr("Expand child sessions")}
+                  aria-expanded={childrenOpen}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    onToggleChildren();
+                  }}
+                  className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-sidebar-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
+                >
+                  <ChevronDownIcon className={cn("size-3 transition-transform", !childrenOpen && "-rotate-90")} />
+                </button>
+              ) : undefined
+            }
+            icon={icon}
+            title={session.title}
+            titleClass={titleTone}
+            titleGenerating={nodeOnline && session.titleGenerating}
+            subtitle={place ? <Place nodeId={nodeId} session={session} showRole={showRole} roleChildCount={roleChildCount} /> : metaBadges}
+            onTitleDoubleClick={renameShown}
+            meta={meta}
+            action={<ArchiveButton onArchive={() => void setArchived(nodeId, session, true)} />}
+          />
+        }
+      />
+      {/* Focus stays where the menu leaves it, on the rename field. */}
+      <ContextMenuPopup className="w-52" finalFocus={false}>
+        <SessionActionItems actions={actions} />
+      </ContextMenuPopup>
+    </ContextMenu>
+  );
+
+  // Use the workspace gutter for a bracket. In trees and shelves that
+  // space already holds guides or a chevron, so branch below the icon.
+  const bracket = !place && depth === 0 && !hasChildren;
+  const iconStart = (place ? 10 : 36 + indentPx) + (hasChildren ? (place ? 24 : 6) : 0);
+  const terminalStart = bracket ? iconStart : iconStart + 22;
   return (
     <>
-      <ContextMenu>
-        <ContextMenuTrigger
-          render={
-            <Row
-              link={<Link to="/s/$node/$session" params={{ node: nodeId, session: id }} onClick={noteClick} />}
-              active={active}
-              flush={place}
-              draggable
-              onDragStart={(e) => {
-                e.dataTransfer.setData(
-                  "application/x-tether-session",
-                  JSON.stringify({ nodeId, sessionName: session.name, title: session.title }),
-                );
-                e.dataTransfer.setData("text/plain", session.title);
-                e.dataTransfer.effectAllowed = "copy";
-              }}
-              depth={shownDepth}
-              isLastChild={isLastChild}
-              ancestorsLast={shownAncestors}
-              prefix={
-                hasChildren && onToggleChildren ? (
-                  <button
-                    type="button"
-                    aria-label={childrenOpen ? tr("Collapse child sessions") : tr("Expand child sessions")}
-                    aria-expanded={childrenOpen}
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      onToggleChildren();
-                    }}
-                    className="flex size-4 shrink-0 cursor-pointer items-center justify-center rounded text-sidebar-muted-foreground hover:bg-sidebar-accent hover:text-sidebar-foreground"
-                  >
-                    <ChevronDownIcon className={cn("size-3 transition-transform", !childrenOpen && "-rotate-90")} />
-                  </button>
-                ) : undefined
-              }
-              icon={icon}
-              title={session.title}
-              titleClass={titleTone}
-              titleGenerating={nodeOnline && session.titleGenerating}
-              subtitle={place ? <Place nodeId={nodeId} session={session} showRole={showRole} roleChildCount={roleChildCount} /> : metaBadges}
-              onTitleDoubleClick={renameShown}
-              meta={meta}
-              action={<ArchiveButton onArchive={() => void setArchived(nodeId, session, true)} />}
-            />
-          }
-        />
-        {/* Focus stays where the menu leaves it, on the rename field. */}
-        <ContextMenuPopup className="w-52" finalFocus={false}>
-          <SessionActionItems actions={actions} />
-        </ContextMenuPopup>
-      </ContextMenu>
+      {terminals?.length ? (
+        <li className="relative list-none">
+          <ul className="flex flex-col gap-px" aria-label={session.title}>
+            {row}
+            {terminals.map((terminal) => (
+              <TerminalRow key={terminal.name} nodeId={nodeId} terminal={terminal} linkedInset={terminalStart} />
+            ))}
+          </ul>
+          <span
+            aria-hidden
+            className={cn(
+              "pointer-events-none absolute bottom-4 z-10 w-2.5 rounded-es-md border-s-[1.5px] border-b-[1.5px] border-sidebar-muted-foreground/65",
+              bracket && "rounded-ss-md border-t-[1.5px]",
+            )}
+            style={{
+              insetInlineStart: terminalStart - 14,
+              top: (place || metaBadges ? 20 : 16) + (bracket ? 0 : 10),
+            }}
+          >
+            {terminals.slice(1).map((t, i) => (
+              <span key={t.name} className="absolute start-0 w-full border-t-[1.5px] border-inherit" style={{ bottom: `calc(${i + 1} * (2rem + 1px))` }} />
+            ))}
+          </span>
+        </li>
+      ) : row}
       {hasChildren && !childrenOpen && onToggleChildren && (
         <li
           className="relative flex list-none items-center gap-1 pe-2"

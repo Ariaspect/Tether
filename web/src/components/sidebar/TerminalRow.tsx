@@ -22,7 +22,9 @@ import { attempt } from "~/state/toast";
 import { tr } from "~/lib/i18n";
 
 /** A live shell or agent CLI terminal under a workspace in the sidebar. */
-export function TerminalRow({ nodeId, terminal }: { nodeId: string; terminal: Terminal }) {
+export function TerminalRow({ nodeId, terminal, linkedInset }: { nodeId: string; terminal: Terminal; linkedInset?: number }) {
+  const linked = linkedInset !== undefined;
+  const inset = linked ? { paddingInlineStart: linkedInset } : undefined;
   const params = useParams({ strict: false });
   const navigate = useNavigate();
   const [renaming, setRenaming] = useState(false);
@@ -50,7 +52,7 @@ export function TerminalRow({ nodeId, terminal }: { nodeId: string; terminal: Te
     if (done && active) void navigate({ to: "/" });
   };
 
-  const icon = terminal.agent ? (
+  const icon = terminal.agent && !linked ? (
     <AgentIcon agent={terminal.agent} />
   ) : (
     <SquareTerminalIcon className={cn("size-4 shrink-0", terminal.persistent ? "text-clay/80" : "text-sidebar-muted-foreground")} />
@@ -58,7 +60,7 @@ export function TerminalRow({ nodeId, terminal }: { nodeId: string; terminal: Te
 
   if (renaming) {
     return (
-      <li className="flex h-8 list-none items-center gap-2 rounded-lg ps-9 pe-2">
+      <li className="flex h-8 list-none items-center gap-2 rounded-lg ps-9 pe-2" style={inset}>
         {icon}
         <input
           autoFocus
@@ -87,6 +89,8 @@ export function TerminalRow({ nodeId, terminal }: { nodeId: string; terminal: Te
         <Link
           to="/t/$node/$terminal"
           params={{ node: nodeId, terminal: id }}
+          style={inset}
+          aria-label={linked ? `${terminal.title} · ${tr("Original CLI")}` : undefined}
           className={cn(
             "flex h-8 items-center gap-2 rounded-lg ps-9 pe-2 text-[13px] outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
             active
@@ -114,7 +118,7 @@ export function TerminalRow({ nodeId, terminal }: { nodeId: string; terminal: Te
             ) : terminal.busy ? (
               <span title={tr("Command running")} className="size-1.5 shrink-0 rounded-full bg-clay status-pulse" aria-label={tr("Command running")} />
             ) : null}
-            {terminal.agent && (
+            {terminal.agent && !linked && (
               <span title={terminal.persistent ? tr("Persistent tmux original CLI") : tr("Original CLI")}>
                 <SquareTerminalIcon
                   className={cn("size-3.5 shrink-0", terminal.persistent ? "text-clay/80" : "text-muted-foreground")}

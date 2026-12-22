@@ -326,6 +326,7 @@ func TestMigrateTerminalShell(t *testing.T) {
 
 	if err := st.PutTerminal(StoredTerminal{
 		ID:          "t2",
+		Session:     "sessions/source",
 		Workspace:   "workspaces/w",
 		Dir:         "/tmp",
 		Title:       "bash",
@@ -339,7 +340,7 @@ func TestMigrateTerminalShell(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(terms) != 2 || terms[0].ID != "t1" || terms[0].Shell != "" || terms[1].ID != "t2" || terms[1].Shell != "bash" {
+	if len(terms) != 2 || terms[0].ID != "t1" || terms[0].Shell != "" || terms[1].ID != "t2" || terms[1].Shell != "bash" || terms[0].Session != "" || terms[1].Session != "sessions/source" {
 		t.Fatalf("terminals = %+v", terms)
 	}
 }
