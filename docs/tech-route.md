@@ -351,7 +351,7 @@ type RateLimitReader interface {
 | `claude` | 直接启动 `claude` CLI，走 stream-json 输入输出，加 `control_request`/`control_response` 控制协议（`initialize`、`can_use_tool`、`set_permission_mode`、`set_model`、`interrupt`…）。这正是 Claude Agent SDK 在底层做的事 | orca `src/main/claude/claude-stream-json-connection.ts`、paseo `providers/claude/agent.ts`、t3code `ClaudeAdapter` |
 | `codex` | 启动 `codex app-server`，走 stdio 上的 JSONL JSON-RPC。类型照 `codex app-server generate-json-schema` 打印的 JSON schema 手写，只声明用到的字段 | paseo `codex-app-server-agent.ts`、t3code `CodexAdapter`、orca `src/main/codex/app-server/` |
 | `acp` | 通用 ACP 客户端（协议版本 1），类型照 ACP schema 手写，只含用到的部分。预置的智能体在 `acp.go` 的 `Agents` 里注册：`{ID, Title, Command, Args, Env, ProbeEnv}`，可执行文件可在节点设置里换 | orca `src/main/acp/`（含 `acp-dialects/*`）、paseo HEAD `acp-agent.ts`（Apache-2.0） |
-| 原生界面 | 不是单独的驱动，而是"智能体终端"：每个驱动用 `Interactive()` 声明自己的交互式 CLI（`claude`、`codex`、`agy`、`opencode`、`copilot`），`CreateTerminal{agent}` 在工作区的 PTY 里启动它。从会话菜单打开时还传入 `session`，节点校验工作区和智能体，用会话的原生 ID 和工作目录恢复对话（远程工作区复用会话的临时目录），没有原生 ID 时返回错误。多个客户端可同时接入，和 shell 终端共用快照、WS 桥和 tmux 持久化。尚未做：启动时注入提示词 | orca `src/shared/agent-launch/catalog/tui-agent-config.ts` |
+| 原生界面 | 不是单独的驱动，而是"智能体终端"：每个驱动用 `Interactive()` 声明自己的交互式 CLI（`claude`、`codex`、`agy`、`opencode`、`copilot`），`CreateTerminal{agent}` 在工作区的 PTY 里启动它。从会话菜单打开时还传入 `session`，节点校验工作区和智能体，用会话的原生 ID 和工作目录恢复对话（远程工作区复用会话的临时目录），没有原生 ID 时返回错误。支持的 Unix 版 Codex 通过会话专属 Unix socket 运行 App Server，终端用 `resume --remote` 接入同一进程，依靠 `clientId` 区分 CLI 消息与 Tether 的回显。多个客户端可同时接入，和 shell 终端共用快照、WS 桥和 tmux 持久化。尚未做：启动时注入提示词 | orca `src/shared/agent-launch/catalog/tui-agent-config.ts` |
 
 `acp` 驱动的实现要点：
 

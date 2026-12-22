@@ -74,6 +74,9 @@ func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, erro
 			return nil, err
 		}
 	}
+	if spec.InteractiveServer {
+		return d.startInteractiveServer(ctx, spec)
+	}
 	p, err := proc.StartWithEnv(spec.Cwd, spec.Env, d.Bin, "app-server")
 	if err != nil {
 		return nil, err
@@ -111,6 +114,7 @@ type conn struct {
 	ready    chan struct{}
 	readyErr error
 	shared   *sharedTurnEvents
+	endpoint string
 	// Written before ready is closed.
 	threadID    string
 	threadModel string // what thread/start chose when the settings name no model
@@ -526,7 +530,7 @@ func (c *conn) notification(method string, params json.RawMessage) error {
 			return err
 		}
 		c.setTurn(n.Turn.ID)
-		if c.spec.TrackNativeTurns && n.Turn.ID != "" && c.shared == nil {
+		if (c.spec.TrackNativeTurns || c.endpoint != "") && n.Turn.ID != "" && c.shared == nil {
 			c.emit(driver.NativeTurnStarted{ID: n.Turn.ID})
 		}
 	case "turn/completed":
@@ -547,6 +551,9 @@ func (c *conn) notification(method string, params json.RawMessage) error {
 		var n itemNotification
 		if err := json.Unmarshal(params, &n); err != nil {
 			return err
+		}
+		if c.endpoint != "" && c.shared == nil && method == "item/started" && n.Item.Type == "userMessage" {
+			c.terminalInput(n.Item)
 		}
 		if it := renderItem(&n.Item, method == "item/completed"); it != nil {
 			c.items[it.Id] = it

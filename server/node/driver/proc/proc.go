@@ -149,6 +149,17 @@ func (p *Process) Wait() error {
 // Exited is closed once the process has exited.
 func (p *Process) Exited() <-chan struct{} { return p.exited }
 
+// Terminate stops an agent that listens on a socket and ignores stdin EOF.
+func (p *Process) Terminate() {
+	select {
+	case <-p.exited:
+		return
+	default:
+		p.group.Terminate()
+		p.Close()
+	}
+}
+
 // Close ends stdin so the CLI can exit on its own, then kills the process
 // group if it is still running after a grace period.
 func (p *Process) Close() error {

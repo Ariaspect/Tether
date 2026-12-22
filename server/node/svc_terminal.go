@@ -72,6 +72,13 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 	if err != nil {
 		return nil, err
 	}
+	if req.Session != "" && req.Agent == "codex" {
+		if sess, err := s.n.sessions.Get(req.Session); err == nil {
+			if term, err := s.n.terminals.Get(t.Name); err == nil {
+				sess.TrackTerminal(term.Done())
+			}
+		}
+	}
 	return &nodev1.CreateTerminalResponse{Terminal: t}, nil
 }
 

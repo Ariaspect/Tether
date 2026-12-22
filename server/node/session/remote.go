@@ -107,24 +107,50 @@ func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string)
 		if err != nil {
 			return nil, nil, "", err
 		}
-		var handle string
-		if err := s.look(ctx, func() error {
+		if err := s.do(ctx, func() error {
 			if s.data.Workspace != workspace || s.data.Agent != id {
 				return connect.NewError(connect.CodeInvalidArgument, l10n.T("The session doesn't match the terminal's workspace and agent"))
 			}
 			if s.data.CodexCloudThreadId != "" || s.handle == "" {
 				return connect.NewError(connect.CodeFailedPrecondition, l10n.T("This session has no local CLI conversation to resume"))
 			}
-			worktree, handle = s.data.WorktreePath, s.handle
+			if cli, ok := d.(driver.InteractiveResumer); ok {
+				resume = cli.InteractiveResumeArgs(s.handle)
+			}
+			if len(resume) == 0 {
+				return connect.NewError(connect.CodeFailedPrecondition, l10n.T("This agent can't resume sessions in a terminal"))
+			}
+			if supportsInteractiveServer(d, agent) {
+				if s.conn == nil {
+					if err := s.startConn(ctx); err != nil {
+						return err
+					}
+				}
+				if live, ok := s.conn.(driver.InteractiveServerConn); ok {
+					endpoint, err := live.InteractiveEndpoint(ctx)
+					if err != nil {
+						return err
+					}
+					if endpoint != "" {
+						resume = append(resume, "--remote", endpoint)
+						worktree = s.data.WorktreePath
+						return nil
+					}
+				}
+			}
+			// Legacy stdio Codex owns the thread exclusively until it exits.
+			if id == "codex" {
+				if s.data.State == nodev1.SessionState_SESSION_STATE_RUNNING || s.taskRunning() {
+					return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Wait for Codex to finish its turn and background tasks before opening this session in a terminal"))
+				}
+				if s.conn != nil {
+					s.closeConn()
+				}
+			}
+			worktree = s.data.WorktreePath
 			return nil
 		}); err != nil {
 			return nil, nil, "", err
-		}
-		if cli, ok := d.(driver.InteractiveResumer); ok {
-			resume = cli.InteractiveResumeArgs(handle)
-		}
-		if len(resume) == 0 {
-			return nil, nil, "", connect.NewError(connect.CodeFailedPrecondition, l10n.T("This agent can't resume sessions in a terminal"))
 		}
 	}
 	r, err := m.remoteIn(workspace, worktree)
@@ -146,4 +172,29 @@ func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string)
 		err = writeSSHInstructions(dir, r)
 	}
 	return agent, append(argv, resume...), dir, err
+}
+
+func supportsInteractiveServer(d driver.Driver, agent *nodev1.Agent) bool {
+	server, ok := d.(driver.InteractiveServerDriver)
+	return ok && server.SupportsInteractiveServer(agent.Version)
+}
+
+// Keep the server alive while one or more native terminals use it.
+func (s *Session) TrackTerminal(done <-chan struct{}) {
+	ctx := context.Background()
+	if s.look(ctx, func() error { s.terminalClients++; return nil }) != nil {
+		return
+	}
+	go func() {
+		select {
+		case <-s.stopped:
+			return
+		case <-done:
+			_ = s.look(ctx, func() error {
+				s.terminalClients--
+				s.agentIdle.Reset(agentIdle)
+				return nil
+			})
+		}
+	}()
 }

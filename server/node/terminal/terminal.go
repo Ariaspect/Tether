@@ -569,6 +569,9 @@ func (t *Terminal) Attach() (snapshot []byte, out <-chan []byte, detach func()) 
 	}
 }
 
+// Done closes when the terminal exits.
+func (t *Terminal) Done() <-chan struct{} { return t.done }
+
 // Exited reports whether the shell exited, and its exit code.
 // Workspace is the name of the workspace the terminal was opened in.
 func (t *Terminal) Workspace() string { return t.workspace }

@@ -4,6 +4,9 @@ package l10n
 
 // zh is the Chinese for the server's English text.
 var zh = map[string]string{
+	"Codex App Server exited before listening":                                                       "Codex App Server 在开始监听前已退出",
+	"Wait for Codex to finish its turn and background tasks before opening this session in a terminal": "请等待 Codex 完成本轮对话和后台任务后，再在终端中打开此会话",
+
 	"The session doesn't match the terminal's workspace and agent":                        "会话与终端的工作区或智能体不匹配",
 	"This session has no local CLI conversation to resume":                                "此会话没有可在本地 CLI 中恢复的对话",
 	"This agent can't resume sessions in a terminal":                                      "此智能体无法在终端中恢复会话",

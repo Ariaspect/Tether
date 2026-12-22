@@ -45,17 +45,21 @@ func (s *Session) SetClaudeRemoteControl(ctx context.Context, enabled bool) (*no
 }
 
 func (s *Session) recordExternalUser(ev driver.ExternalUserMessage) {
-	id := "claude-remote-" + ev.ID
+	id := s.data.Agent + "-remote-" + ev.ID
 	if _, exists := s.index[id]; exists {
 		return
 	}
 	if s.data.State != nodev1.SessionState_SESSION_STATE_RUNNING {
-		s.openExternalTurn(ids.New(), time.Now())
-		if r, dir := s.reviewTarget(); r != nil {
-			r.OnTurnStart(context.Background(), s.data.Workspace, dir)
-		}
+		s.beginExternalTurn()
 	}
 	s.upsert(&nodev1.Item{Id: id, Body: &nodev1.Item_User{User: &nodev1.UserMessage{Text: ev.Text}}})
+}
+
+func (s *Session) beginExternalTurn() {
+	s.openExternalTurn(ids.New(), time.Now())
+	if r, dir := s.reviewTarget(); r != nil {
+		r.OnTurnStart(context.Background(), s.data.Workspace, dir)
+	}
 }
 
 func (s *Session) openExternalTurn(id string, started time.Time) {
