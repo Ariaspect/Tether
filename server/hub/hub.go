@@ -319,7 +319,7 @@ func (h *Hub) Handler() http.Handler {
 	hubv1connect.RegisterUsageServiceHandler(server, usageService{h})
 	hubv1connect.RegisterFleetServiceHandler(server, fleetService{h})
 
-	// Public unauthenticated node enrollment endpoints get a tight 8 KiB body cap.
+	// Keep the enrollment cap except on reconnect, which carries signed roster statements.
 	enrollServer := connect.NewServer()
 	hubv1connect.RegisterNodeEnrollmentServiceHandler(enrollServer, nodeEnrollmentService{m: h.enrollment})
 
@@ -332,7 +332,15 @@ func (h *Hub) Handler() http.Handler {
 	mux := http.NewServeMux()
 	// Most events are a few bytes, which gzip would only delay.
 	connecthttp.Mount(mux, server, connecthttp.WithCompressMinBytes(1<<10))
-	connecthttp.Mount(mux, enrollServer, connecthttp.WithReadMaxBytes(enrollmentReadMaxBytes))
+	connecthttp.Mount(mux, enrollServer,
+		connecthttp.WithReadMaxBytes(enrollmentReadMaxBytes),
+		connecthttp.WithConditionalOptions(func(spec connect.Spec) []connecthttp.Option {
+			if spec.Procedure == hubv1connect.NodeEnrollmentServiceStartNodeConnectProcedure {
+				return []connecthttp.Option{connecthttp.WithReadMaxBytes(entrySyncReadMaxBytes)}
+			}
+			return nil
+		}),
+	)
 	connecthttp.Mount(mux, entryServer, connecthttp.WithReadMaxBytes(entrySyncReadMaxBytes))
 	connecthttp.Mount(mux, passwordServer, connecthttp.WithReadMaxBytes(8<<10))
 	mux.HandleFunc("GET /nodes-connect", h.enrollment.HandleNodeConnect)
