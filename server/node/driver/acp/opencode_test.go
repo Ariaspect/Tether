@@ -114,3 +114,43 @@ data: {"type":"permission.replied","data":{"sessionID":"ses_target","requestID":
 		t.Fatal("CLI permission reply did not settle the web prompt")
 	}
 }
+
+// OpenCode's v2 event stream uses the same task bookkeeping as ACP, even
+// though there is no ACP peer. The first tool event used to panic here.
+func TestOpenCodeSubagentLifecycle(t *testing.T) {
+	for _, tc := range []struct {
+		tool, event, payload, result string
+		state                        nodev1.TaskState
+	}{
+		{"subagent", "success", `"content":[{"type":"text","text":"A"}]`, "A", nodev1.TaskState_TASK_STATE_COMPLETED},
+		{"task", "failed", `"error":{"message":"offline"}`, "offline", nodev1.TaskState_TASK_STATE_FAILED},
+	} {
+		t.Run(tc.tool, func(t *testing.T) {
+			c := newOpenCodeConn(t.Context(), "ses_test", "private")
+			feed := fmt.Sprintf(`data: {"type":"session.tool.input.started","data":{"sessionID":"ses_test","id":"tool_1","name":%q}}
+data: {"type":"session.tool.called","data":{"sessionID":"ses_test","id":"tool_1","input":{"description":"test","sessionId":"ses_child"}}}
+data: {"type":"session.tool.%s","data":{"sessionID":"ses_test","id":"tool_1",%s}}
+`, tc.tool, tc.event, tc.payload)
+			if err := c.readEvents(strings.NewReader(feed)); err != nil {
+				t.Fatal(err)
+			}
+			close(c.render.events)
+			var updates []*nodev1.Task
+			for ev := range c.Events() {
+				if update, ok := ev.(driver.TaskUpdate); ok {
+					updates = append(updates, update.Task)
+				}
+			}
+			if len(updates) < 2 || updates[0].State != nodev1.TaskState_TASK_STATE_RUNNING {
+				t.Fatalf("missing start: %v", updates)
+			}
+			final := updates[len(updates)-1]
+			if final.Name != updates[0].Name || final.State != tc.state || final.Summary != tc.result || final.EndTime == nil {
+				t.Fatalf("unexpected final task: %v", final)
+			}
+			if len(c.render.subagentTasks) != 1 || c.render.childSessionTool["ses_child"] != "tool_1" {
+				t.Fatal("lost child session mapping or duplicated task")
+			}
+		})
+	}
+}

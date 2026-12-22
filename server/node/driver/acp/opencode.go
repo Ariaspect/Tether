@@ -47,6 +47,8 @@ type openCodeConn struct {
 }
 
 func newOpenCodeConn(ctx context.Context, session, password string) *openCodeConn {
+	render := newRenderer()
+	render.agentID = "opencode"
 	return &openCodeConn{
 		ctx:      ctx,
 		session:  session,
@@ -58,7 +60,7 @@ func newOpenCodeConn(ctx context.Context, session, password string) *openCodeCon
 		prefix:      "msg_" + ids.New() + "_",
 		inbox:       make(map[string]string),
 		permissions: make(map[string]*nodev1.Item),
-		render:      &conn{agentID: "opencode", events: make(chan driver.Event, 256), tools: make(map[string]*nodev1.Item)},
+		render:      render,
 	}
 }
 

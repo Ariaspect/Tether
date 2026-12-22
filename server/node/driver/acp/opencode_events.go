@@ -116,21 +116,26 @@ func (c *openCodeConn) event(e *openCodeEvent) {
 			}
 			u.Name, u.Title, u.Kind = &d.Name, &d.Name, &kind
 		}
-		call := r.updateTool(&u)
+		// updateTool also publishes the subagent's state and summary. Supply
+		// both before dispatch so completed tasks cannot stay running.
 		if e.Type == "session.tool.success" || e.Type == "session.tool.failed" {
-			call.Status = nodev1.ToolStatus_TOOL_STATUS_COMPLETED
-			var output []string
+			status := "completed"
+			var content []toolContent
+			addText := func(text string) {
+				content = append(content, toolContent{Type: "content", Content: &textBlock{Type: "text", Text: text}})
+			}
 			for _, part := range d.Content {
 				if part.Type == "text" {
-					output = append(output, part.Text)
+					addText(part.Text)
 				}
 			}
 			if e.Type == "session.tool.failed" {
-				call.Status = nodev1.ToolStatus_TOOL_STATUS_FAILED
-				output = append(output, d.Error.Message)
+				status = "failed"
+				addText(d.Error.Message)
 			}
-			call.Output = strings.Join(output, "\n")
+			u.Status, u.Content = &status, &content
 		}
+		r.updateTool(&u)
 		r.emitItem(r.tools[d.ID])
 	case "permission.asked":
 		p := &nodev1.Prompt{Kind: nodev1.PromptKind_PROMPT_KIND_TOOL_APPROVAL, State: nodev1.PromptState_PROMPT_STATE_PENDING, ToolItem: d.Source.ID,
