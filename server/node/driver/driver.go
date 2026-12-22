@@ -87,6 +87,12 @@ type Remote struct {
 	Tools []string
 }
 
+// InteractiveResumer supplies arguments to append to an interactive CLI
+// command to resume a native conversation. Nil means unsupported.
+type InteractiveResumer interface {
+	InteractiveResumeArgs(handle string) []string
+}
+
 // RemoteInteractive is a Driver whose interactive CLI can work on a
 // workspace on another machine, with the tools Remote.Tools serves.
 type RemoteInteractive interface {

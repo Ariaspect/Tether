@@ -36,6 +36,10 @@ func New(command string) *Driver { return &Driver{Bin: cmp.Or(command, "codex")}
 
 func (d *Driver) Interactive() []string { return []string{d.Bin} }
 
+func (d *Driver) InteractiveResumeArgs(handle string) []string {
+	return []string{"resume", handle}
+}
+
 func (d *Driver) CloudConversations(ctx context.Context) ([]driver.CloudConversation, error) {
 	return cloud.Conversations(ctx)
 }

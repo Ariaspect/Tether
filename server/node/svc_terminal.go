@@ -36,14 +36,12 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 		return nil, err
 	}
 	spec := terminal.Spec{Workspace: req.Workspace, Dir: dir, Size: req.Size, Command: req.Command, Shell: req.Shell, Docked: req.Docked}
-	if req.Agent != "" {
-		// An agent's CLI runs on this node, also for a workspace on another
-		// machine: there in a scratch directory, with the remote tools.
-		var scratch string
-		if spec.Agent, spec.Argv, scratch, err = s.n.sessions.InteractiveIn(req.Agent, req.Workspace); err != nil {
+	if req.Agent != "" || req.Session != "" {
+		var cwd string
+		if spec.Agent, spec.Argv, cwd, err = s.n.sessions.InteractiveIn(ctx, req.Agent, req.Workspace, req.Session); err != nil {
 			return nil, err
 		}
-		spec.Dir = cmp.Or(scratch, spec.Dir)
+		spec.Dir = cmp.Or(cwd, spec.Dir)
 	} else if sh, ok := tgt.(remoteShell); ok {
 		// A target on another machine opens its shell through a local command.
 		spec.Remote = &terminal.Remote{

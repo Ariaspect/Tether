@@ -109,6 +109,17 @@ func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 
 func (d *Driver) Interactive() []string { return []string{d.agent.Command} }
 
+func (d *Driver) InteractiveResumeArgs(handle string) []string {
+	switch d.agent.ID {
+	case "opencode":
+		return []string{"--session", handle}
+	case "antigravity", "copilot":
+		return []string{"--resume", handle}
+	default:
+		return nil
+	}
+}
+
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
 	if spec.Remote != nil {
 		// Only agy can be kept to the remote tools so far (see Agent).

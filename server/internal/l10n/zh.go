@@ -4,6 +4,9 @@ package l10n
 
 // zh is the Chinese for the server's English text.
 var zh = map[string]string{
+	"The session doesn't match the terminal's workspace and agent":                        "会话与终端的工作区或智能体不匹配",
+	"This session has no local CLI conversation to resume":                                "此会话没有可在本地 CLI 中恢复的对话",
+	"This agent can't resume sessions in a terminal":                                      "此智能体无法在终端中恢复会话",
 	"Connect to the shared Codex App Server: %w":                                          "无法连接共享 Codex App Server：%w",
 	"Codex has not started Tether's turn yet":                                             "Codex 尚未开始 Tether 提交的轮次",
 	"Codex did not return an accepted turn ID":                                            "Codex 未返回已接受的轮次 ID",

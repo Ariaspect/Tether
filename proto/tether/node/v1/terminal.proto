@@ -103,6 +103,9 @@ message CreateTerminalRequest {
   string shell = 8;
   // Opens the terminal docked: see Terminal.docked.
   bool docked = 9;
+  // Optional "sessions/{session}" to resume in the agent's CLI. The session
+  // must belong to the requested workspace and agent.
+  string session = 10;
 }
 
 message CreateTerminalResponse {

@@ -152,7 +152,7 @@ export function useSessionActions(
 
   const openNative = async () => {
     const res = await attempt(tr("Couldn't open a terminal"), () =>
-      nodeApi(nodeId).terminals.createTerminal({ workspace: session.workspace, agent: session.agent }),
+      nodeApi(nodeId).terminals.createTerminal({ workspace: session.workspace, agent: session.agent, session: session.name }),
     );
     if (res) void navigate({ to: "/t/$node/$terminal", params: { node: nodeId, terminal: res.terminal!.name.slice("terminals/".length) } });
   };

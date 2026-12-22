@@ -41,6 +41,10 @@ func New(command string) *Driver { return &Driver{Bin: cmp.Or(command, "claude")
 
 func (d *Driver) Interactive() []string { return []string{d.Bin} }
 
+func (d *Driver) InteractiveResumeArgs(handle string) []string {
+	return []string{"--resume", handle}
+}
+
 // InteractiveRemote is Claude Code's own interface working on r.
 func (d *Driver) InteractiveRemote(r *driver.Remote) []string {
 	spec := driver.Spec{Remote: r}

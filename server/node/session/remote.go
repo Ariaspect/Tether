@@ -9,6 +9,7 @@ import (
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/internal/l10n"
 	"github.com/kheesu/tether/server/node/driver"
 )
 
@@ -90,28 +91,59 @@ func (m *Manager) runDir(rel ...string) (string, error) {
 	return dir, os.MkdirAll(dir, 0o700)
 }
 
-// InteractiveIn is Interactive for a terminal of workspace. For a workspace
-// on another machine, the CLI runs on this node in dir, a scratch directory
-// of the workspace that stays the same so the CLI finds its conversations
-// again, with the workspace's remote tools, or told to work over ssh when it
-// has none; dir is "" otherwise.
-func (m *Manager) InteractiveIn(id, workspace string) (agent *nodev1.Agent, argv []string, dir string, err error) {
+// InteractiveIn prepares a fresh CLI or resumes the named session. An empty
+// dir means the workspace root. Reuse the session's own checkout or remote
+// scratch directory because some CLIs find conversations by directory.
+func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string) (agent *nodev1.Agent, argv []string, dir string, err error) {
 	agent, argv, err = m.Interactive(id)
 	if err != nil {
 		return nil, nil, "", err
 	}
-	r, err := m.remoteIn(workspace, "")
-	if err != nil || r == nil {
-		return agent, argv, "", err
+	d := m.driver(id)
+	var worktree string
+	var resume []string
+	if name != "" {
+		s, err := m.Get(name)
+		if err != nil {
+			return nil, nil, "", err
+		}
+		var handle string
+		if err := s.look(ctx, func() error {
+			if s.data.Workspace != workspace || s.data.Agent != id {
+				return connect.NewError(connect.CodeInvalidArgument, l10n.T("The session doesn't match the terminal's workspace and agent"))
+			}
+			if s.data.CodexCloudThreadId != "" || s.handle == "" {
+				return connect.NewError(connect.CodeFailedPrecondition, l10n.T("This session has no local CLI conversation to resume"))
+			}
+			worktree, handle = s.data.WorktreePath, s.handle
+			return nil
+		}); err != nil {
+			return nil, nil, "", err
+		}
+		if cli, ok := d.(driver.InteractiveResumer); ok {
+			resume = cli.InteractiveResumeArgs(handle)
+		}
+		if len(resume) == 0 {
+			return nil, nil, "", connect.NewError(connect.CodeFailedPrecondition, l10n.T("This agent can't resume sessions in a terminal"))
+		}
 	}
-	wsID, _ := ids.ID("workspaces", workspace)
-	if dir, err = m.runDir("workspaces", wsID); err != nil {
+	r, err := m.remoteIn(workspace, worktree)
+	if err != nil || r == nil {
+		return agent, append(argv, resume...), worktree, err
+	}
+	if name != "" {
+		dir, err = m.scratchDir(name)
+	} else {
+		wsID, _ := ids.ID("workspaces", workspace)
+		dir, err = m.runDir("workspaces", wsID)
+	}
+	if err != nil {
 		return nil, nil, "", err
 	}
-	d, ok := m.driver(id).(driver.RemoteInteractive)
-	if !ok || !agent.RemoteWorkspaces {
-		// As its sessions do, it works over ssh as AGENTS.md tells it.
-		return agent, argv, dir, writeSSHInstructions(dir, r)
+	if remote, ok := d.(driver.RemoteInteractive); ok && agent.RemoteWorkspaces {
+		argv = remote.InteractiveRemote(r)
+	} else {
+		err = writeSSHInstructions(dir, r)
 	}
-	return agent, d.InteractiveRemote(r), dir, nil
+	return agent, append(argv, resume...), dir, err
 }
