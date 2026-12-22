@@ -50,6 +50,10 @@ type Spec struct {
 	Fork     bool
 	ReadOnly bool
 	Settings Settings
+	// Report the native turn ID so local history sync can skip its own turns.
+	TrackNativeTurns bool
+	// An observed Codex thread already has a writer in the shared App Server.
+	UseSharedCodex bool
 	// Extra KEY=VALUE environment variables injected into the agent subprocess.
 	Env []string
 	// ExtraMCPServers are additional stdio MCP servers (e.g. from enabled node
@@ -219,6 +223,9 @@ type Delta struct {
 // Handle is the agent's own id for the conversation, used to resume it.
 type Handle struct{ Value string }
 
+// NativeTurnStarted identifies a turn that this driver connection submitted.
+type NativeTurnStarted struct{ ID string }
+
 // ExternalUserMessage was submitted by a client outside Tether.
 type ExternalUserMessage struct{ ID, Text string }
 
@@ -237,6 +244,12 @@ type CloudConnector interface {
 
 type CloudConnection interface {
 	SendCloud(Input) (turnID string, err error)
+}
+
+// LocalThreadWatcher subscribes to a thread in an already running app server.
+// It does not start a user turn or answer prompts on the thread.
+type LocalThreadWatcher interface {
+	WatchLocalThread(ctx context.Context, handle string, attached, changed func()) error
 }
 
 type CloudConversation struct {
@@ -330,6 +343,7 @@ type RateLimits struct{ Limits *nodev1.AgentRateLimits }
 func (Upsert) event()                 {}
 func (Delta) event()                  {}
 func (Handle) event()                 {}
+func (NativeTurnStarted) event()      {}
 func (ExternalUserMessage) event()    {}
 func (ClaudeRemoteControl) event()    {}
 func (CloudHistory) event()           {}

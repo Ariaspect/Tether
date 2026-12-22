@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -249,7 +250,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                 size = 40.dp,
             )
             Text(tr("New session"), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-            if (nodeId != null && chosenWorkspace != null) {
+            if (nodeId != null && node != null) {
                 PillChip(
                     label = tr("Find existing sessions"),
                     onClick = { showImport = true },
@@ -546,13 +547,12 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
         }
     }
 
-    if (showImport && nodeId != null && chosenWorkspace != null) {
+    if (showImport && nodeId != null && node != null) {
         ImportNativeBottomSheet(
             store = store,
             hub = hub,
             nodeId = nodeId!!,
-            workspaceName = chosenWorkspace,
-            workspaceTitle = chosenWorkspaceObj?.title ?: chosenWorkspace,
+            workspaceName = chosenWorkspace.orEmpty(),
             onDismiss = { showImport = false },
             onImported = { sessionName ->
                 showImport = false
@@ -569,7 +569,6 @@ private fun ImportNativeBottomSheet(
     hub: Hub,
     nodeId: String,
     workspaceName: String,
-    workspaceTitle: String,
     onDismiss: () -> Unit,
     onImported: (sessionName: String) -> Unit,
 ) {
@@ -579,11 +578,19 @@ private fun ImportNativeBottomSheet(
     var loading by remember { mutableStateOf(true) }
     var busyKey by remember { mutableStateOf<String?>(null) }
     var cloud by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
     var scanId by remember { mutableIntStateOf(0) }
+    val showCloud = cloud && workspaceName.isNotEmpty()
+    val needle = query.trim()
+    val visible = remember(list, needle) {
+        if (needle.isEmpty()) list else list.filter { ns ->
+            listOf(ns.title, ns.nativeId, ns.workspacePath).any { it.contains(needle, ignoreCase = true) }
+        }
+    }
 
     fun scan() {
         val id = ++scanId
-        val fromCloud = cloud
+        val fromCloud = cloud && workspaceName.isNotEmpty()
         loading = true
         attempt(tr("Couldn't scan native sessions")) {
             try {
@@ -591,6 +598,7 @@ private fun ImportNativeBottomSheet(
                     discoverNativeSessionsRequest {
                         workspace = workspaceName
                         codexCloud = fromCloud
+                        allLocalCodex = !fromCloud
                     },
                 ).getOrThrow().sessionsList
                 if (id == scanId) list = found
@@ -600,7 +608,10 @@ private fun ImportNativeBottomSheet(
         }
     }
 
-    LaunchedEffect(nodeId, workspaceName) { scan() }
+    LaunchedEffect(nodeId, workspaceName) {
+        list = emptyList()
+        scan()
+    }
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
@@ -613,23 +624,24 @@ private fun ImportNativeBottomSheet(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
                     Text(tr("Find existing sessions"), style = MaterialTheme.typography.titleMedium)
-                    Muted(if (cloud) tr("Browse Cloud threads from the ChatGPT account signed in on this node. Follow-ups run in the original Cloud environment.") else tr("Scans workspace \"{0}\" for native Claude Code, Codex, OpenCode and other sessions", workspaceTitle))
+                    Muted(if (showCloud) tr("Browse Cloud threads from the ChatGPT account signed in on this node. Follow-ups run in the original Cloud environment.") else tr("Find Codex sessions across this node. Importing one registers its original workspace if needed."))
                 }
                 IconButton(onClick = ::scan, enabled = !loading) {
                     Icon(Icons.Filled.Refresh, contentDescription = tr("Scan again"))
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (workspaceName.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(false, true).forEach { fromCloud ->
                     FilterChip(
-                        selected = cloud == fromCloud,
+                        selected = showCloud == fromCloud,
                         enabled = busyKey == null,
                         label = { Text(if (fromCloud) tr("Codex Cloud") else tr("Local CLI sessions")) },
                         onClick = {
                             if (cloud != fromCloud) {
                                 cloud = fromCloud
                                 list = emptyList()
+                                query = ""
                                 scan()
                             }
                         },
@@ -637,18 +649,30 @@ private fun ImportNativeBottomSheet(
                 }
             }
 
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text(tr("Search by title, session ID, or path")) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
             if (loading && list.isEmpty()) {
                 Box(Modifier.fillMaxWidth().height(120.dp), contentAlignment = Alignment.Center) {
                     Clawd("walk", unit = ClawdSize.Inline)
                 }
-            } else if (list.isEmpty()) {
-                Muted(if (cloud) tr("No Codex Cloud threads found.") else tr("No native agent sessions found in this workspace."), Modifier.padding(vertical = 24.dp))
+            } else if (visible.isEmpty()) {
+                Muted(when {
+                    needle.isNotEmpty() -> tr("No sessions match your search.")
+                    showCloud -> tr("No Codex Cloud threads found.")
+                    else -> tr("No native agent sessions found.")
+                }, Modifier.padding(vertical = 24.dp))
             } else {
                 LazyColumn(
                     Modifier.fillMaxWidth().height(360.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    items(list, key = { "${it.agent}:${it.nativeId}" }) { ns ->
+                    items(visible, key = { "${it.agent}:${it.nativeId}" }) { ns ->
                         val key = "${ns.agent}:${ns.nativeId}"
                         val busy = busyKey == key
                         Row(
@@ -672,7 +696,7 @@ private fun ImportNativeBottomSheet(
                                     add(agentProductName(ns.agent))
                                     if (ns.turnCount > 0) add(tr("{0} turns", ns.turnCount))
                                     if (ns.sizeBytes > 0) add(formatBytes(ns.sizeBytes))
-                                    if (ns.codexCloud && ns.workspacePath.isNotBlank()) add(ns.workspacePath)
+                                    if (ns.workspacePath.isNotBlank()) add(ns.workspacePath)
                                     if (ns.activeWrite) add(if (ns.codexCloud) tr("Running") else tr("Writing"))
                                     if (ns.alreadyImported) add(if (ns.codexCloud) tr("Connected") else tr("Imported"))
                                 }.joinToString(" · ")
@@ -692,6 +716,7 @@ private fun ImportNativeBottomSheet(
                                                     nativeId = ns.nativeId
                                                     refresh = ns.alreadyImported && !ns.codexCloud
                                                     codexCloud = ns.codexCloud
+                                                    autoWorkspace = ns.agent == "codex" && !ns.codexCloud
                                                 },
                                             ).getOrThrow()
                                             store.putSession(nodeId, res.session)

@@ -136,10 +136,11 @@ Claude Remote Control uses the existing Claude Code `stream-json` control channe
 Tether can import historical conversations started outside the Tether UI on the Node host into regular, resumable Tether Sessions (`server/node/session/discover.go`):
 
 - **Discovery (`DiscoverNativeSessions`)**:
-  - **Claude Code and Codex**: Scans on-disk transcripts read-only (`~/.claude/projects/*/*.jsonl` and `~/.codex/sessions/**`) matching the normalized Workspace path without spawning any subprocess. Files modified within the last 3 seconds are flagged as active.
+  - **Claude Code and Codex** scan on-disk transcripts without spawning an agent process. Claude Code filters by the selected workspace. The node-wide Codex picker scans `$CODEX_HOME/sessions` (default `~/.codex/sessions`) and reads display names from the Codex session index. Files modified within the last 3 seconds are flagged as active.
   - **ACP agents**: Calls `Conversations(ctx, cwd)` in parallel on enabled drivers implementing `driver.Importer`, listing via `session/list` and filtering by Workspace path in the Session layer. Agents that do not advertise `list` + `loadSession` or are not signed in return no entries.
 - **Import and incremental refresh (`ImportNativeSession`)**:
   - On first import, Claude/Codex transcripts are parsed locally while ACP invokes `driver.Importer.Read` (`session/load`), passing through the same event normalization pipeline to produce historical `Item`s. The Node creates a regular `IDLE` Session bound to `native_handle`; sending a new message resumes the conversation natively.
+  - For a node-wide Codex import, the workspace is resolved from the selected transcript's working directory. The Node registers that directory if it has no local workspace for it yet.
   - If the native Session was already imported and `refresh=true` is requested, the Node requires the Session not to be running, re-reads native history, appends only items missing from `sess.index`, increments `rev`, and broadcasts `ItemsChanged` for incremental sync.
 
 ## Idle Reclamation

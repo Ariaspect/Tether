@@ -20,6 +20,7 @@ import (
 func TestDiscoverAndImportNativeSessions(t *testing.T) {
 	home := t.TempDir()
 	t.Setenv("HOME", home)
+	t.Setenv("CODEX_HOME", "")
 	drv := &steerFakeDriver{id: "claude", nativeSteer: true}
 	mgr, wsDir := openWave2Mgr(t, drv)
 
@@ -50,7 +51,7 @@ func TestDiscoverAndImportNativeSessions(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	found, err := mgr.DiscoverNative(t.Context(), "workspaces/w")
+	found, err := mgr.DiscoverNative(t.Context(), "workspaces/w", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,7 +73,7 @@ func TestDiscoverAndImportNativeSessions(t *testing.T) {
 	}
 
 	// Re-discover marks it already_imported.
-	found2, err := mgr.DiscoverNative(t.Context(), "workspaces/w")
+	found2, err := mgr.DiscoverNative(t.Context(), "workspaces/w", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,6 +105,79 @@ func TestDiscoverAndImportNativeSessions(t *testing.T) {
 	}
 	if added < 2 {
 		t.Fatalf("refresh added = %d, want >= 2", added)
+	}
+}
+
+type nativeImportWorkspaces struct {
+	paths map[string]string
+}
+
+func (w *nativeImportWorkspaces) Path(name string) (string, error) {
+	if path := w.paths[name]; path != "" {
+		return path, nil
+	}
+	return "", connect.NewError(connect.CodeNotFound, "workspace not found")
+}
+
+func (w *nativeImportWorkspaces) EnsureLocalWorkspace(path string) (string, error) {
+	for name, existing := range w.paths {
+		if sameWorkspace(existing, path) {
+			return name, nil
+		}
+	}
+	const name = "workspaces/original"
+	w.paths[name] = path
+	return name, nil
+}
+
+func TestLocalCodexImportUsesOriginalWorkspace(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	home := t.TempDir()
+	t.Setenv("CODEX_HOME", home)
+	selected, original := t.TempDir(), t.TempDir()
+	workspaces := &nativeImportWorkspaces{paths: map[string]string{"workspaces/selected": selected}}
+	drv := &steerFakeDriver{id: "codex", nativeSteer: true}
+	mgr, err := NewManager(t.Context(), openStore(t), new(published).publish, workspaces, fakeAttachments{}, map[string]driver.Driver{"codex": drv}, []string{"codex"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(mgr.Close)
+	const id = "codex-ssh-thread"
+	const desktopTitle = "Desktop에 표시된 제목"
+	rollouts := filepath.Join(home, "sessions")
+	if err := os.MkdirAll(rollouts, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	transcript := `{"type":"session_meta","payload":{"id":"` + id + `","cwd":` + jsonQuote(original) + `}}
+{"type":"event_msg","payload":{"type":"user_message","message":"The first prompt is different"}}
+{"type":"event_msg","payload":{"type":"agent_message","message":"Codex reply"}}
+`
+	if err := os.WriteFile(filepath.Join(rollouts, "rollout.jsonl"), []byte(transcript), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, "session_index.jsonl"), []byte(`{"id":"`+id+`","thread_name":"`+desktopTitle+`"}`+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := mgr.DiscoverNative(t.Context(), "workspaces/selected", false); err != nil || len(got) != 0 {
+		t.Fatalf("old workspace-scoped discovery = %v, %v", got, err)
+	}
+	for _, workspace := range []string{"workspaces/selected", ""} {
+		got, err := mgr.DiscoverNative(t.Context(), workspace, true)
+		if err != nil || len(got) != 1 || got[0].NativeId != id || got[0].Title != desktopTitle || !sameWorkspace(got[0].WorkspacePath, original) {
+			t.Fatalf("node-wide discovery from %q = %v, %v", workspace, got, err)
+		}
+	}
+	if len(workspaces.paths) != 1 {
+		t.Fatal("discovery created a workspace")
+	}
+	req := &nodev1.ImportNativeSessionRequest{Workspace: "workspaces/selected", Agent: "codex", NativeId: id, AutoWorkspace: true}
+	data, count, err := mgr.ImportNative(t.Context(), req)
+	if err != nil || count != 3 || data.Title != desktopTitle || data.Workspace != "workspaces/original" || workspaces.paths[data.Workspace] != original {
+		t.Fatalf("automatic import = %v (%d items), %v", data, count, err)
+	}
+	duplicate, _, err := mgr.ImportNative(t.Context(), req)
+	if err != nil || duplicate.Name != data.Name || len(workspaces.paths) != 2 {
+		t.Fatalf("repeated import = %v, %v; workspaces = %v", duplicate, err, workspaces.paths)
 	}
 }
 
@@ -178,7 +252,7 @@ func TestImportKeptConversation(t *testing.T) {
 	}
 	t.Cleanup(m.Close)
 
-	found, err := m.DiscoverNative(t.Context(), "workspaces/w")
+	found, err := m.DiscoverNative(t.Context(), "workspaces/w", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +288,7 @@ func TestImportKeptConversation(t *testing.T) {
 	}) {
 		t.Errorf("timeline %q", got)
 	}
-	if found, _ := m.DiscoverNative(t.Context(), "workspaces/w"); !found[0].AlreadyImported || found[0].ImportedSession != data.Name {
+	if found, _ := m.DiscoverNative(t.Context(), "workspaces/w", false); !found[0].AlreadyImported || found[0].ImportedSession != data.Name {
 		t.Errorf("discovered after the import %v", found)
 	}
 

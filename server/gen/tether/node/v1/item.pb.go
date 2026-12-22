@@ -960,9 +960,11 @@ type UserMessage struct {
 	// Notes and plans whose text the node put before this message for the agent,
 	// because Session.knowledge_pins changed since the last message. Clients
 	// show them as compact pills, not their text.
-	Pinned        []*PinnedKnowledge `protobuf:"bytes,4,rep,name=pinned,proto3" json:"pinned,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Pinned []*PinnedKnowledge `protobuf:"bytes,4,rep,name=pinned,proto3" json:"pinned,omitempty"`
+	// The Codex turn Tether submitted, used to deduplicate native history sync.
+	NativeCodexTurnId string `protobuf:"bytes,5,opt,name=native_codex_turn_id,json=nativeCodexTurnId,proto3" json:"native_codex_turn_id,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *UserMessage) Reset() {
@@ -1021,6 +1023,13 @@ func (x *UserMessage) GetPinned() []*PinnedKnowledge {
 		return x.Pinned
 	}
 	return nil
+}
+
+func (x *UserMessage) GetNativeCodexTurnId() string {
+	if x != nil {
+		return x.NativeCodexTurnId
+	}
+	return ""
 }
 
 type PinnedKnowledge struct {
@@ -3154,12 +3163,13 @@ const file_tether_node_v1_item_proto_rawDesc = "" +
 	"discussion\x12U\n" +
 	"\x13discussion_progress\x18\x13 \x01(\v2\".tether.node.v1.DiscussionProgressH\x00R\x12discussionProgress\x12L\n" +
 	"\x10discussion_graph\x18\x14 \x01(\v2\x1f.tether.node.v1.DiscussionGraphH\x00R\x0fdiscussionGraphB\x06\n" +
-	"\x04body\"\xe0\x01\n" +
+	"\x04body\"\x91\x02\n" +
 	"\vUserMessage\x12\x12\n" +
 	"\x04text\x18\x01 \x01(\tR\x04text\x12<\n" +
 	"\vattachments\x18\x02 \x03(\v2\x1a.tether.node.v1.AttachmentR\vattachments\x12F\n" +
 	"\x0fwatch_callbacks\x18\x03 \x03(\v2\x1d.tether.node.v1.WatchCallbackR\x0ewatchCallbacks\x127\n" +
-	"\x06pinned\x18\x04 \x03(\v2\x1f.tether.node.v1.PinnedKnowledgeR\x06pinned\"W\n" +
+	"\x06pinned\x18\x04 \x03(\v2\x1f.tether.node.v1.PinnedKnowledgeR\x06pinned\x12/\n" +
+	"\x14native_codex_turn_id\x18\x05 \x01(\tR\x11nativeCodexTurnId\"W\n" +
 	"\x0fPinnedKnowledge\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1a\n" +

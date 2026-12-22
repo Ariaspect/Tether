@@ -353,17 +353,15 @@ export function NewSession({
           )}
         </div>
         {!embedded && !isMobile && <IdeButton nodeId={nodeId} workspace={workspace?.name} />}
-        {!embedded && (ready || (node && workspace)) && (
+        {!embedded && node && (
           <div className="flex shrink-0 items-center gap-1">
-            {ready && (
-              <Hint label={tr("Find existing sessions")} side="bottom">
-                <Button variant="ghost" size="chip" aria-label={tr("Find existing sessions")} className="text-muted-foreground hover:text-foreground" onClick={() => setImporting(true)}>
-                  <DownloadIcon />
-                  <span className="hidden sm:inline">{tr("Find existing sessions")}</span>
-                </Button>
-              </Hint>
-            )}
-            {node && workspace && (
+            <Hint label={tr("Find existing sessions")} side="bottom">
+              <Button variant="ghost" size="chip" aria-label={tr("Find existing sessions")} className="text-muted-foreground hover:text-foreground" onClick={() => setImporting(true)}>
+                <DownloadIcon />
+                <span className="hidden sm:inline">{tr("Find existing sessions")}</span>
+              </Button>
+            </Hint>
+            {workspace && (
               <Hint label={tr("Open a terminal in the current workspace")} side="bottom">
                 <Button variant="ghost" size="chip" className="text-muted-foreground hover:text-foreground" onClick={() => void openTerminal()}>
                   <SquareTerminalIcon />
@@ -600,13 +598,12 @@ export function NewSession({
           }}
         />
       )}
-      {node && nodeId && workspace && (
+      {node && nodeId && (
         <ImportNativeDialog
           open={importing}
           onOpenChange={setImporting}
           nodeId={nodeId}
-          workspaceName={workspace.name}
-          workspaceTitle={workspace.title}
+          workspaceName={workspace?.name ?? ""}
           onOpened={onCreated}
         />
       )}

@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"sync"
@@ -58,6 +59,17 @@ func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, erro
 	if spec.Remote != nil {
 		return nil, driver.ErrRemoteUnsupported
 	}
+	if spec.TrackNativeTurns && spec.Resume != "" {
+		socket, err := localAppServerSocket()
+		if err != nil {
+			return nil, err
+		}
+		if _, err := os.Stat(socket); err == nil || spec.UseSharedCodex {
+			return startShared(ctx, socket, spec)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return nil, err
+		}
+	}
 	p, err := proc.StartWithEnv(spec.Cwd, spec.Env, d.Bin, "app-server")
 	if err != nil {
 		return nil, err
@@ -94,6 +106,7 @@ type conn struct {
 
 	ready    chan struct{}
 	readyErr error
+	shared   *sharedTurnEvents
 	// Written before ready is closed.
 	threadID    string
 	threadModel string // what thread/start chose when the settings name no model
@@ -147,9 +160,13 @@ func newConn(p process, spec driver.Spec) *conn {
 
 func start(p process, spec driver.Spec) *conn {
 	c := newConn(p, spec)
+	c.start()
+	return c
+}
+
+func (c *conn) start() {
 	go c.run()
 	c.goEmit(c.handshake)
-	return c
 }
 
 func (c *conn) Events() <-chan driver.Event { return c.events }
@@ -212,16 +229,25 @@ func (c *conn) startThread(ctx context.Context) (*threadResponse, error) {
 	if c.spec.Resume != "" {
 		method = "thread/resume"
 	}
-	var res threadResponse
-	if err := callInto(ctx, c.peer, method, threadParams(c.spec.Cwd, c.spec.Resume, c.spec.Settings), &res); err != nil {
-		return nil, err
+	var res *threadResponse
+	if c.shared != nil {
+		var err error
+		res, err = resumeSharedThread(ctx, c.peer, c.spec.Resume)
+		if err != nil {
+			return nil, err
+		}
+	} else {
+		res = new(threadResponse)
+		if err := callInto(ctx, c.peer, method, threadParams(c.spec.Cwd, c.spec.Resume, c.spec.Settings), res); err != nil {
+			return nil, err
+		}
 	}
 	c.threadID, c.threadModel = res.Thread.ID, res.Model
 	c.summary = "auto"
 	if cfg.Config.ModelReasoningSummary != nil {
 		c.summary = *cfg.Config.ModelReasoningSummary
 	}
-	return &res, nil
+	return res, nil
 }
 
 // selection reports what Codex chose where the settings chose nothing; the
@@ -261,6 +287,10 @@ func (c *conn) Send(in driver.Input) error {
 		s := c.settings
 		c.mu.Unlock()
 		method, params := c.turnRequest(in, s)
+		if c.shared != nil {
+			c.sendShared(method, params)
+			return
+		}
 		raw, err := c.peer.Call(method, params)
 		if errors.Is(err, rpc.ErrExited) {
 			// The session ends the turn of an agent that exited, and tells why.
@@ -283,6 +313,9 @@ func (c *conn) Send(in driver.Input) error {
 // Interrupt stops the turn, or the process while the thread is not open yet.
 func (c *conn) Interrupt() error {
 	if !c.handshaken() {
+		if c.shared != nil {
+			return errors.New(l10n.T("Codex has not started Tether's turn yet"))
+		}
 		return c.p.Close()
 	}
 	c.mu.Lock()
@@ -291,6 +324,9 @@ func (c *conn) Interrupt() error {
 		turnID = c.turnID
 	}
 	c.mu.Unlock()
+	if c.shared != nil && turnID == "" {
+		return errors.New(l10n.T("Codex has not started Tether's turn yet"))
+	}
 	c.goEmit(func() {
 		if _, err := c.peer.Call("turn/interrupt", turnInterruptParams{ThreadID: c.threadID, TurnID: turnID}); err != nil {
 			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_ERROR, l10n.T("Interrupt failed:")+err.Error()))
@@ -458,6 +494,13 @@ func (c *conn) handle(line []byte) error { return c.peer.Dispatch(line, c) }
 // Notification handles what Codex reports about the thread. Subagents run
 // in threads of their own, whose turns only tell how their tasks fare.
 func (c *conn) Notification(method string, params json.RawMessage) error {
+	if c.shared != nil {
+		return c.sharedMessage(sharedCodexMessage{method: method, params: params})
+	}
+	return c.notification(method, params)
+}
+
+func (c *conn) notification(method string, params json.RawMessage) error {
 	// serverRequest/resolved may belong to a subagent thread's approval request.
 	if method == "serverRequest/resolved" {
 		var n resolvedNotification
@@ -479,6 +522,9 @@ func (c *conn) Notification(method string, params json.RawMessage) error {
 			return err
 		}
 		c.setTurn(n.Turn.ID)
+		if c.spec.TrackNativeTurns && n.Turn.ID != "" && c.shared == nil {
+			c.emit(driver.NativeTurnStarted{ID: n.Turn.ID})
+		}
 	case "turn/completed":
 		var n turnNotification
 		if err := json.Unmarshal(params, &n); err != nil {
