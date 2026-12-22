@@ -44,22 +44,32 @@ func (tw *targetWatch) run() {
 	go func() { <-tw.stop; cancel() }()
 	ticker := time.NewTicker(targetCheckInterval)
 	defer ticker.Stop()
+	nodes := time.NewTicker(3 * time.Second)
+	defer nodes.Stop()
+	tw.check(ctx)
 	for {
-		tw.check(ctx)
 		select {
 		case <-tw.stop:
 			return
+		case <-nodes.C:
+			tw.checkKind(ctx, true)
 		case <-ticker.C:
+			tw.checkKind(ctx, false)
 		}
 	}
 }
 
-// check runs true on each machine of a remote workspace.
 func (tw *targetWatch) check(ctx context.Context) {
+	tw.checkKind(ctx, true)
+	tw.checkKind(ctx, false)
+}
+
+// Node targets only need a registry lookup. SSH hosts still run a probe.
+func (tw *targetWatch) checkKind(ctx context.Context, node bool) {
 	seen := map[string]bool{}
 	var wg sync.WaitGroup
 	for _, ws := range tw.w.list() {
-		if ws.Target == "" || seen[ws.Target] {
+		if strings.HasPrefix(ws.Target, "node:") != node || ws.Target == "" || seen[ws.Target] {
 			continue
 		}
 		seen[ws.Target] = true
@@ -67,7 +77,9 @@ func (tw *targetWatch) check(ctx context.Context) {
 		wg.Go(func() {
 			status := &nodev1.TargetStatus{Reachable: true}
 			t, err := tw.targets.Get(id)
-			if err == nil {
+			if n, ok := t.(*wstarget.Node); ok {
+				err = n.Check(ctx)
+			} else if err == nil {
 				ctx, cancel := context.WithTimeout(ctx, targetCheckTimeout)
 				var res wstarget.Result
 				res, err = wstarget.Run(ctx, t, wstarget.ExecSpec{Argv: []string{"true"}})

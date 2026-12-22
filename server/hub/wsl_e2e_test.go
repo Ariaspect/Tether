@@ -1,21 +1,28 @@
 package hub_test
 
 import (
+	"context"
 	"fmt"
+	"io"
+	"net"
 	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	"connectrpc.com/connect/v2"
 
 	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
 	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
 	"github.com/kheesu/tether/server/hub"
 	"github.com/kheesu/tether/server/hub/nodes"
 	"github.com/kheesu/tether/server/internal/buildid"
 	"github.com/kheesu/tether/server/node"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 // fakeWindows builds fake wsl.exe and powershell programs into bin, with the
@@ -115,6 +122,7 @@ func TestLocalWSLNode(t *testing.T) {
 	distroHome := filepath.Join(bin, "wsl-Ubuntu")
 	t.Cleanup(func() { stopDaemon(t, node.Layout{Root: filepath.Join(distroHome, ".tether", "node")}) })
 	th := startHub(t, bin, hub.Config{Dist: nodes.Dist{Dir: dist}, RemoteDir: ".tether"})
+	waitFor(t, th.events, "hub ready", nodeHello("nodes/"+th.local))
 	nodesAPI := hubv1connect.NewNodeServiceClient(th.client(""))
 
 	if _, err := nodesAPI.AddNode(th.ctx, &hubv1.AddNodeRequest{WslDistro: "Ubuntu"}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
@@ -131,6 +139,39 @@ func TestLocalWSLNode(t *testing.T) {
 	online := waitFor(t, th.events, "local WSL node online", nodeOnline("nodes/wsl-ubuntu"))
 	if info := online.GetNode().GetNode().GetInfo(); info.GetBuild() != build || info.GetHomeDir() != distroHome {
 		t.Fatalf("info %v, want build %s in %s", info, build, distroHome)
+	}
+	if runtime.GOOS != "windows" {
+		remote, err := target.OpenNode("node:wsl-ubuntu", filepath.Join(th.cfg.Local.Root, "run", "t.sock"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer remote.Close()
+		home, err := remote.FS().Home(th.ctx)
+		if err != nil || home != distroHome {
+			t.Fatalf("relay home %q: %v", home, err)
+		}
+		if err := remote.FS().WriteFile(th.ctx, home+"/example", []byte("remote"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		result, err := target.Run(th.ctx, remote, target.ExecSpec{Dir: home, Argv: []string{"sh", "-c", "cat example -; echo $HOME >&2; exit 7"}, Stdin: strings.NewReader(" input")})
+		if err != nil || result.Code != 7 || string(result.Stdout) != "remote input" || strings.TrimSpace(string(result.Stderr)) != home {
+			t.Fatalf("exec %+v: %v", result, err)
+		}
+		ws, err := nodev1connect.NewWorkspaceServiceClient(th.client("/nodes/"+th.local)).CreateWorkspace(th.ctx, &nodev1.CreateWorkspaceRequest{Path: home, Target: remote.ID()})
+		if err != nil || ws.Workspace.Target != remote.ID() {
+			t.Fatalf("workspace %v: %v", ws, err)
+		}
+		created, err := nodev1connect.NewSessionServiceClient(th.client("/nodes/"+th.local)).CreateSession(th.ctx, &nodev1.CreateSessionRequest{Workspace: ws.Workspace.Name, Agent: "claude", Text: "relay session"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, th.events, "hub echo", itemText("echo: relay session"))
+		waitFor(t, th.events, "hub idle", sessionIdle(created.Session.Name))
+		if data, err := os.ReadFile(filepath.Join(home, "from-hub.txt")); err != nil || string(data) != "through MCP" {
+			t.Fatalf("MCP output %q: %v", data, err)
+		}
+		checkTargetStreams(t, remote, home)
+
 	}
 	name := createSession(t, th, "wsl-ubuntu", "hello local WSL")
 	waitFor(t, th.events, "echo in local WSL", itemText("echo: hello local WSL"))
@@ -202,5 +243,65 @@ esac
 		if strings.Contains(msg, "docker-desktop") {
 			t.Errorf("%s: error %q offers Docker Desktop's distribution", tc.name, msg)
 		}
+	}
+}
+
+func checkTargetStreams(t *testing.T, remote *target.Node, home string) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	stream, err := remote.Relay().Exec(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer stream.Close()
+	if err = stream.Send(&nodev1.ExecRequest{Dir: home, Pty: &nodev1.TerminalSize{Rows: 24, Cols: 80}}); err != nil {
+		t.Fatal(err)
+	}
+	if m, e := stream.Receive(); e != nil || !m.Started {
+		t.Fatalf("PTY start %v %v", m, e)
+	}
+	if err = stream.Send(&nodev1.ExecRequest{Pty: &nodev1.TerminalSize{Rows: 42, Cols: 88}}); err != nil {
+		t.Fatal(err)
+	}
+	if err = stream.Send(&nodev1.ExecRequest{Stdin: []byte("stty size; cat from-hub.txt; exit\n")}); err != nil {
+		t.Fatal(err)
+	}
+	var output strings.Builder
+	for {
+		m, e := stream.Receive()
+		if e != nil {
+			t.Fatal(e)
+		}
+		if m.ExitCode != nil {
+			break
+		}
+		output.Write(m.Stdout)
+	}
+	if !strings.Contains(output.String(), "42 88") || !strings.Contains(output.String(), "through MCP") {
+		t.Fatalf("PTY: %q", output.String())
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		c, e := ln.Accept()
+		if e == nil {
+			defer c.Close()
+			io.Copy(c, c)
+		}
+	}()
+	a, b := net.Pipe()
+	defer a.Close()
+	a.SetDeadline(time.Now().Add(5 * time.Second))
+	go remote.Forward(ctx, b, uint32(ln.Addr().(*net.TCPAddr).Port))
+	if _, err = a.Write([]byte("test")); err != nil {
+		t.Fatal(err)
+	}
+	data := make([]byte, 4)
+	if _, err = io.ReadFull(a, data); err != nil || string(data) != "test" {
+		t.Fatalf("preview %q %v", data, err)
 	}
 }

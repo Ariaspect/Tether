@@ -20,7 +20,8 @@ import { SessionState, type DiscussionMode, type DiscussionModeInfo, type Sessio
 
 import { IdeButton } from "~/components/ide/IdeButton";
 import { AgentIcon } from "~/components/AgentIcon";
-import { RemoteHostChip, remoteHost } from "~/components/RemoteHost";
+import { machines } from "~/lib/machines";
+import { remoteHost } from "~/components/RemoteHost";
 import { DiscussionSetup } from "~/components/DiscussionSetup";
 import { Composer } from "~/components/session/composer/Composer";
 import { ModelPicker } from "~/components/session/composer/ModelPicker";
@@ -105,32 +106,40 @@ export function NewSession({
   useSidebarSwipe(embedded ? null : page);
   const onlineIds = nodeOrder.filter((id) => nodes[id]!.node.state === NodeState.ONLINE);
 
-  const [nodeChoice, setNodeChoice] = useState<string | undefined>(nodeHint);
-  const nodeId = nodeChoice && onlineIds.includes(nodeChoice) ? nodeChoice : onlineIds[0];
+  const groups = machines(nodes, nodeOrder).filter((m) => m.nodeId ? onlineIds.includes(m.nodeId) : m.workspaces.some((w) => onlineIds.includes(w.runnerNodeId)));
+  const [nodeChoice, setNodeChoice] = useState<string>();
+  const [workspaceChoice, setWorkspaceChoice] = useState(workspaceHint && nodeHint ? nodeHint + "/" + workspaceHint : undefined);
+  const machine = groups.find((m) => m.key === nodeChoice)
+    ?? groups.find((m) => m.workspaces.some((w) => w.key === workspaceChoice))
+    ?? groups.find((m) => m.nodeId === nodeHint) ?? groups[0];
+  const workspaces = machine?.workspaces.filter((w) => onlineIds.includes(w.runnerNodeId)) ?? [];
+  const selected = workspaces.find((w) => w.key === workspaceChoice) ?? workspaces[0];
+  const workspace = selected?.workspace;
+  const nodeId = selected?.runnerNodeId ?? machine?.nodeId;
   const node = nodeId ? nodes[nodeId] : undefined;
-
-  const workspaces = node ? Object.values(node.workspaces) : [];
-  const [workspaceChoice, setWorkspaceChoice] = useState<string | undefined>(workspaceHint);
-  const workspace = workspaces.find((w) => w.name === workspaceChoice) ?? workspaces[0];
+  const nodeTarget = workspace?.target.startsWith("node:");
   const [worktreePath, setWorktreePath] = useState(worktreeHint ?? "");
 
   const nodeAgents = node?.agents;
   // On another machine's workspace, agents without remote tools work over ssh as told, which the hint says.
   const host = remoteHost(workspace);
   const agents = useMemo(
-    () =>
-      (nodeAgents ?? []).map((a) =>
-        host && !a.remoteWorkspaces && a.unavailableReason === ""
-          ? {
-              ...a,
-              warning: tr(
-                "Works on {0} over SSH by following instructions: edits go through copies or the shell, and approvals can't tell reading from writing.",
-                host,
-              ),
-            }
-          : a,
-      ),
-    [nodeAgents, host],
+    () => (nodeAgents ?? [])
+      .filter((a) => !nodeTarget || a.remoteWorkspaces || a.nodeTargetMcp)
+      .map((a) => {
+        if (nodeTarget && a.nodeTargetMcp) {
+          return { ...a, warning: tr("Experimental MCP support. Built-in tools may run on the hub.") };
+        }
+        if (!host || a.remoteWorkspaces || a.unavailableReason) return a;
+        return {
+          ...a,
+          warning: tr(
+            "Works on {0} over SSH by following instructions: edits go through copies or the shell, and approvals can't tell reading from writing.",
+            host,
+          ),
+        };
+      }),
+    [nodeAgents, host, nodeTarget],
   );
   const choice = resolvePrefs(usePrefs(nodeId ?? ""), agents);
   const agent = agents.find((a) => a.id === choice?.agent);
@@ -396,8 +405,8 @@ export function NewSession({
               <Chip
                 icon={<ServerIcon />}
                 label={tr("Choose machine")}
-                value={nodeId}
-                options={onlineIds.map((id) => ({ id, title: nodes[id]!.node.title }))}
+                value={machine?.key}
+                options={groups.map((m) => ({ id: m.key, title: m.label }))}
                 onChange={(id) => {
                   setNodeChoice(id);
                   setWorkspaceChoice(undefined);
@@ -408,14 +417,13 @@ export function NewSession({
               <Chip
                 icon={<FolderIcon />}
                 label={tr("Choose workspace")}
-                value={workspace?.name}
-                options={workspaces.map((w) => ({ id: w.name, title: remoteHost(w) ? `${w.title} · ${remoteHost(w)}` : w.title }))}
+                value={selected?.key}
+                options={workspaces.map((w) => ({ id: w.key, title: w.workspace.title + (w.mode === "hub" ? " · " + tr("Runs on hub") : "") }))}
                 onChange={(w) => {
                   setWorkspaceChoice(w);
                   setWorktreePath("");
                 }}
               />
-              {workspace && <RemoteHostChip workspace={workspace} />}
               {node && (
                 <Hint label={tr("Add a new workspace directory")}>
                   <Button
@@ -588,12 +596,13 @@ export function NewSession({
       </div>
       {node && nodeId && (
         <WorkspaceDialog
-          nodeId={nodeId}
-          nodeTitle={node.node.title}
+          nodeId={machine?.nodeId ?? nodeId}
+          initialMachine={machine?.key}
           open={adding}
           onOpenChange={setAdding}
-          onCreated={(w) => {
-            setWorkspaceChoice(w);
+          onCreated={(w, runner, key) => {
+            setNodeChoice(key);
+            setWorkspaceChoice(runner + "/" + w);
             setWorktreePath("");
           }}
         />

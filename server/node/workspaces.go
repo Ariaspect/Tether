@@ -183,23 +183,30 @@ func (w *workspaces) createRemote(dir, title, targetID string) (*nodev1.Workspac
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	if dir == "" || dir == "~" || strings.HasPrefix(dir, "~/") {
-		home, err := t.FS().Home(ctx)
+	if n, ok := t.(*wstarget.Node); ok {
+		dir, err = n.Resolve(ctx, dir)
 		if err != nil {
-			return nil, connect.Errorf(connect.CodeUnavailable, "%s: %v", targetID, err)
+			return nil, err
 		}
-		dir = home + strings.TrimPrefix(dir, "~")
-	}
-	if !strings.HasPrefix(dir, "/") {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "%q is not an absolute path", dir)
-	}
-	dir = pathpkg.Clean(dir)
-	info, err := t.FS().Stat(ctx, dir)
-	if err != nil {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "%s on %s: %v", dir, targetID, err)
-	}
-	if !info.IsDir() {
-		return nil, connect.Errorf(connect.CodeInvalidArgument, "%s on %s is not a directory", dir, targetID)
+	} else {
+		if dir == "" || dir == "~" || strings.HasPrefix(dir, "~/") {
+			home, err := t.FS().Home(ctx)
+			if err != nil {
+				return nil, connect.Errorf(connect.CodeUnavailable, "%s: %v", targetID, err)
+			}
+			dir = home + strings.TrimPrefix(dir, "~")
+		}
+		if !strings.HasPrefix(dir, "/") {
+			return nil, connect.Errorf(connect.CodeInvalidArgument, "%q is not an absolute path", dir)
+		}
+		dir = pathpkg.Clean(dir)
+		info, err := t.FS().Stat(ctx, dir)
+		if err != nil {
+			return nil, connect.Errorf(connect.CodeInvalidArgument, "%s on %s: %v", dir, targetID, err)
+		}
+		if !info.IsDir() {
+			return nil, connect.Errorf(connect.CodeInvalidArgument, "%s on %s is not a directory", dir, targetID)
+		}
 	}
 	w.mu.Lock()
 	defer w.mu.Unlock()

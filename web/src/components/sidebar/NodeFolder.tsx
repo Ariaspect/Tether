@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ChevronDownIcon, FolderPlusIcon, PlusIcon } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import type { Machine } from "~/lib/machines";
 import { NodeState } from "@tether/proto/hub/v1/node";
 
 import { PendingUpdateBadge } from "~/components/NodeUpdate";
@@ -23,32 +24,40 @@ import { WorkspaceFolder } from "./WorkspaceFolder";
 import { tr } from "~/lib/i18n";
 
 /** A machine with its workspaces; with a query, only the workspaces holding matches, and nothing when none do. */
-export function NodeFolder({ nodeId, query, delegation }: { nodeId: string; query: string; delegation: DelegationIndex }) {
-  const data = useAppStore((s) => s.nodes[nodeId]!);
+export function NodeFolder({ machine, query, delegation }: { machine: Machine; query: string; delegation: DelegationIndex }) {
+  const nodes = useAppStore((s) => s.nodes);
+  const nodeId = machine.nodeId ?? machine.workspaces[0]!.runnerNodeId;
+  const data = nodes[nodeId]!;
   const [adding, setAdding] = useState(false);
   const [folded, setFolded] = useState(false);
   const navigate = useNavigate();
   const online = data.node.state === NodeState.ONLINE;
   const connecting = data.node.state === NodeState.CONNECTING;
-  const health = useNodeHealth(nodeId, online);
+  const health = useNodeHealth(nodeId, online && !!machine.nodeId);
   const memPct = health ? percentOf(health.memUsedBytes, health.memTotalBytes) : 0;
   const healthTooltip = health
     ? tr("CPU {0}% · memory {1}% ({2}/{3}) · disk {4}%{5} · up {6}", Math.round(health.cpuPercent), memPct, formatBytes(Number(health.memUsedBytes)), formatBytes(Number(health.memTotalBytes)), percentOf(health.diskUsedBytes, health.diskTotalBytes), loadNote(data.node, health), formatUptime(health.uptimeSeconds))
     : undefined;
   const sort = useSetting("sessionSort");
   const seenRev = useSeenRevision();
-  const { workspaces, sessions, terminals, shown } = useMemo(
-    () => nodeFolderLists(nodeId, data, sort, query, delegation.nested),
-    [nodeId, data, sort, query, delegation.nested],
-  );
+  const workspaces = machine.workspaces;
+  const shown = useMemo(() => {
+    const owners = new Map<string, ReturnType<typeof nodeFolderLists>>();
+    return workspaces.flatMap(({ runnerNodeId: owner, workspace: ws, key }) => {
+      if (!owners.has(owner)) owners.set(owner, nodeFolderLists(owner, nodes[owner]!, sort, query, delegation.nested));
+      const lists = owners.get(owner)!;
+      if (!lists.shown.includes(ws)) return [];
+      return [{ owner, ws, key, sessions: lists.sessions.get(ws.name) ?? [], terminals: lists.terminals.get(ws.name) ?? [] }];
+    });
+  }, [nodes, workspaces, sort, query, delegation.nested]);
 
   const open = query !== "" || !folded;
   const agg = useMemo(() => {
     void seenRev;
     if (open || !online) return undefined;
-    const roots = [...sessions.values()].flatMap((list) => list.map((session) => ({ nodeId, session })));
+    const roots = shown.flatMap(({ owner, sessions }) => sessions.map((session) => ({ nodeId: owner, session })));
     return aggregateStatus(collectSubtreePlaced(roots, delegation), isUnseenCompletion);
-  }, [open, online, nodeId, sessions, delegation, seenRev]);
+  }, [open, online, shown, delegation, seenRev]);
   if (query && shown.length === 0) return null;
 
   return (
@@ -71,8 +80,8 @@ export function NodeFolder({ nodeId, query, delegation }: { nodeId: string; quer
               )}
             />
           )}
-          <span className="min-w-0 truncate font-medium text-[12px] text-sidebar-muted-foreground">{data.node.title}</span>
-          <PendingUpdateBadge node={data.node} />
+          <span className="min-w-0 truncate font-medium text-[12px] text-sidebar-muted-foreground">{machine.label}</span>
+          {machine.nodeId && <PendingUpdateBadge node={data.node} />}
           <span className="flex-1" />
           {agg && <AggregateDot kind={agg} />}
           <ChevronDownIcon className={cn("size-3 shrink-0 opacity-50 transition-transform", !open && "-rotate-90")} />
@@ -96,13 +105,13 @@ export function NodeFolder({ nodeId, query, delegation }: { nodeId: string; quer
       {open && (
         <>
           <ul className="flex flex-col gap-0.5">
-            {shown.map((ws) => (
+            {shown.map(({ owner, ws, key, sessions, terminals }) => (
               <WorkspaceFolder
-                key={ws.name}
-                nodeId={nodeId}
+                key={key}
+                nodeId={owner}
                 workspace={ws}
-                sessions={sessions.get(ws.name) ?? []}
-                terminals={terminals.get(ws.name) ?? []}
+                sessions={sessions}
+                terminals={terminals}
                 delegation={delegation}
                 searching={query !== ""}
               />
@@ -134,10 +143,10 @@ export function NodeFolder({ nodeId, query, delegation }: { nodeId: string; quer
       )}
       <WorkspaceDialog
         nodeId={nodeId}
-        nodeTitle={data.node.title}
+        initialMachine={machine.key}
         open={adding}
         onOpenChange={setAdding}
-        onCreated={(workspace) => void navigate({ to: "/", search: { node: nodeId, workspace } })}
+        onCreated={(workspace, runner) => void navigate({ to: "/", search: { node: runner, workspace } })}
       />
     </section>
   );

@@ -52,7 +52,7 @@ export type Workspace = Message<"tether.node.v1.Workspace"> & {
   scripts: ProjectScript[];
 
   /**
-   * Where the files and commands are when not on this node: "ssh:<host>".
+   * Where the files and commands are when remote: "ssh:<host>" or "node:<id>".
    * Agents still run on this node; their file and shell tools work on the
    * target, and path is a directory there. Empty for this node.
    *

@@ -1,0 +1,77 @@
+syntax = "proto3";
+
+package tether.node.v1;
+
+import "tether/node/v1/port.proto";
+import "tether/node/v1/workspace.proto";
+import "tether/node/v1/terminal.proto";
+
+option java_multiple_files = true;
+
+// Private hub-to-node transport. Never exposed through the public node proxy.
+service TargetService {
+  rpc ScanPorts(ScanPortsRequest) returns (ScanPortsResponse);
+  rpc StopPort(StopPortRequest) returns (StopPortResponse);
+  rpc Resolve(ResolveRequest) returns (ResolveResponse);
+  rpc MakeTemp(MakeTempRequest) returns (MakeTempResponse);
+  rpc Exec(stream ExecRequest) returns (stream ExecResponse);
+  // SFTP packets over the authenticated node link, without SSH.
+  rpc Files(stream FilesRequest) returns (stream FilesResponse);
+}
+
+message ExecRequest {
+  repeated string argv = 1;
+  string dir = 2;
+  repeated string env = 3;
+  bytes stdin = 4;
+  bool eof = 5;
+  bool terminate = 6;
+  bool kill = 7;
+  // First message opens a login PTY. Later messages resize it.
+  TerminalSize pty = 8;
+}
+
+message ExecResponse {
+  bool started = 1;
+  bytes stdout = 2;
+  bytes stderr = 3;
+  optional int32 exit_code = 4;
+}
+
+message FilesRequest {
+  bytes data = 1;
+}
+
+message FilesResponse {
+  bytes data = 1;
+}
+
+message ResolveRequest {
+  string path = 1;
+}
+
+message ResolveResponse {
+  string path = 1;
+}
+
+message MakeTempRequest {
+  string prefix = 1;
+}
+
+message MakeTempResponse {
+  string path = 1;
+}
+
+message ScanPortsRequest {
+  repeated Workspace workspaces = 1;
+}
+
+message ScanPortsResponse {
+  repeated ListeningPort ports = 1;
+}
+
+message StopPortRequest {
+  uint32 pid = 1;
+}
+
+message StopPortResponse {}

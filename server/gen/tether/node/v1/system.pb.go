@@ -235,7 +235,9 @@ type NodeInfo struct {
 	// Logical CPU core count.
 	CpuCores uint32 `protobuf:"varint,13,opt,name=cpu_cores,json=cpuCores,proto3" json:"cpu_cores,omitempty"`
 	// SPKI DER of the node's key, which every node has (decentralization-spec S7.1).
-	PublicKey     []byte `protobuf:"bytes,14,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
+	PublicKey []byte `protobuf:"bytes,14,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
+	// Supports private target streams and node workspace routing.
+	NodeTargets   bool `protobuf:"varint,15,opt,name=node_targets,json=nodeTargets,proto3" json:"node_targets,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -366,6 +368,13 @@ func (x *NodeInfo) GetPublicKey() []byte {
 		return x.PublicKey
 	}
 	return nil
+}
+
+func (x *NodeInfo) GetNodeTargets() bool {
+	if x != nil {
+		return x.NodeTargets
+	}
+	return false
 }
 
 type NodeHealth struct {
@@ -2646,7 +2655,7 @@ const file_tether_node_v1_system_proto_rawDesc = "" +
 	"\x1btether/node/v1/system.proto\x12\x0etether.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x1dtether/roster/v1/roster.proto\"\x10\n" +
 	"\x0eGetInfoRequest\"?\n" +
 	"\x0fGetInfoResponse\x12,\n" +
-	"\x04info\x18\x01 \x01(\v2\x18.tether.node.v1.NodeInfoR\x04info\"\xa2\x03\n" +
+	"\x04info\x18\x01 \x01(\v2\x18.tether.node.v1.NodeInfoR\x04info\"\xc5\x03\n" +
 	"\bNodeInfo\x12\x18\n" +
 	"\aversion\x18\x01 \x01(\tR\aversion\x12\x1a\n" +
 	"\bhostname\x18\x02 \x01(\tR\bhostname\x12\x0e\n" +
@@ -2664,7 +2673,8 @@ const file_tether_node_v1_system_proto_rawDesc = "" +
 	"\tcpu_model\x18\f \x01(\tR\bcpuModel\x12\x1b\n" +
 	"\tcpu_cores\x18\r \x01(\rR\bcpuCores\x12\x1d\n" +
 	"\n" +
-	"public_key\x18\x0e \x01(\fR\tpublicKey\"\x87\x06\n" +
+	"public_key\x18\x0e \x01(\fR\tpublicKey\x12!\n" +
+	"\fnode_targets\x18\x0f \x01(\bR\vnodeTargets\"\x87\x06\n" +
 	"\n" +
 	"NodeHealth\x12\x1f\n" +
 	"\vcpu_percent\x18\x01 \x01(\x01R\n" +

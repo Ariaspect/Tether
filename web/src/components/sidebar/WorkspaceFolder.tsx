@@ -10,7 +10,7 @@ import type { Session } from "@tether/proto/node/v1/session";
 import type { Terminal } from "@tether/proto/node/v1/terminal";
 import type { Workspace } from "@tether/proto/node/v1/workspace";
 
-import { RemoteHostChip, remoteHost, workspaceLocation } from "~/components/RemoteHost";
+import { RemoteHostChip, workspaceLocation } from "~/components/RemoteHost";
 import { AggregateDot } from "~/components/SessionBits";
 import { KnowledgeDialog } from "~/components/panes/knowledge/KnowledgePane";
 import { ImportNativeDialog } from "~/components/session/ImportNativeDialog";
@@ -278,7 +278,7 @@ function WorkspaceMenu({
             <SquareTerminalIcon />{tr("Open terminal")}</ContextMenuItem>
           <ContextMenuItem onClick={openKnowledge}>
             <BookOpenIcon />{tr("Project knowledge")}</ContextMenuItem>
-          {canOpenIn && !remoteHost(workspace) && (
+          {canOpenIn && !workspace.target && (
             <ContextMenuItem onClick={() => openIn(editor, node.node, workspace.path, { directory: true })}>
               <CodeXmlIcon />{trx("Open in {0}", editorOf(editor).title)}</ContextMenuItem>
           )}

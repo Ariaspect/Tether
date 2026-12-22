@@ -76,13 +76,31 @@ func (s portService) scan(ctx context.Context) ([]*nodev1.ListeningPort, error) 
 			// A host that doesn't answer soon holds back the whole list.
 			ctx, cancel := context.WithTimeout(ctx, remoteScanTimeout)
 			defer cancel()
-			list, err := ports.ScanTarget(ctx, t, wss)
+			var list []*nodev1.ListeningPort
+			if relay, ok := t.(*wstarget.Node); ok {
+				res, e := relay.Relay().ScanPorts(ctx, &nodev1.ScanPortsRequest{Workspaces: wss})
+				err = e
+				for _, p := range res.GetPorts() {
+					if p.Workspace != "" {
+						p.Host = id
+						p.RemotePort = p.Port
+						list = append(list, p)
+					}
+				}
+			} else {
+				list, err = ports.ScanTarget(ctx, t, wss)
+			}
 			if err != nil {
 				slog.Debug("scan ports", "target", id, "err", err)
 				return
 			}
 			for _, p := range list {
-				if p.Port, err = s.n.forwards.ensure(p.Host, p.RemotePort); err != nil {
+				if relay, ok := t.(*wstarget.Node); ok {
+					p.Port, err = s.n.forwards.ensureNode(relay, p.RemotePort)
+				} else {
+					p.Port, err = s.n.forwards.ensure(p.Host, p.RemotePort)
+				}
+				if err != nil {
 					slog.Warn("forward port", "target", id, "port", p.RemotePort, "err", err)
 					continue
 				}
@@ -107,6 +125,10 @@ func (s portService) KillPort(ctx context.Context, req *nodev1.KillPortRequest) 
 		t, _, err := s.n.workspaces.Place(req.Workspace)
 		if err != nil {
 			return nil, err
+		}
+		if relay, ok := t.(*wstarget.Node); ok {
+			_, err := relay.Relay().StopPort(ctx, &nodev1.StopPortRequest{Pid: req.Pid})
+			return &nodev1.KillPortResponse{}, err
 		}
 		if _, local := t.(wstarget.Local); !local {
 			return &nodev1.KillPortResponse{}, ports.KillTarget(ctx, t, req.Pid)

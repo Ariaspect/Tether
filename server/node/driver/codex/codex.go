@@ -43,7 +43,7 @@ func (d *Driver) CloudConversations(ctx context.Context) ([]driver.CloudConversa
 func (d *Driver) ConnectCloud(handle string) (driver.Conn, error) { return cloud.Connect(handle) }
 
 func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
-	agent := &nodev1.Agent{Id: "codex", Title: "Codex", Modes: modes, DefaultMode: "default"}
+	agent := &nodev1.Agent{Id: "codex", Title: "Codex", NodeTargetMcp: driver.NodeMCPEnabled("codex"), Modes: modes, DefaultMode: "default"}
 	path, err := exec.LookPath(d.Bin)
 	if err == nil {
 		agent.Path = filepath.ToSlash(path)
@@ -56,10 +56,10 @@ func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 }
 
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
-	if spec.Remote != nil {
+	if spec.Remote != nil && !spec.Remote.NodeMCP("codex") {
 		return nil, driver.ErrRemoteUnsupported
 	}
-	if spec.TrackNativeTurns && spec.Resume != "" {
+	if spec.Remote == nil && spec.TrackNativeTurns && spec.Resume != "" {
 		socket, err := localAppServerSocket()
 		if err != nil {
 			return nil, err
@@ -238,7 +238,14 @@ func (c *conn) startThread(ctx context.Context) (*threadResponse, error) {
 		}
 	} else {
 		res = new(threadResponse)
-		if err := callInto(ctx, c.peer, method, threadParams(c.spec.Cwd, c.spec.Resume, c.spec.Settings), res); err != nil {
+		params := threadParams(c.spec.Cwd, c.spec.Resume, c.spec.Settings)
+		if r := c.spec.Remote; r != nil {
+			name, command, args := r.MCPServer()
+			params.Sandbox = "read-only"
+			params.DeveloperInstructions = r.Prompt("target MCP")
+			params.Config = map[string]any{"mcp_servers": map[string]any{name: map[string]any{"command": command, "args": args, "required": true}}}
+		}
+		if err := callInto(ctx, c.peer, method, params, res); err != nil {
 			return nil, err
 		}
 	}

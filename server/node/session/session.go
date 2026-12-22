@@ -1100,7 +1100,7 @@ func (s *Session) startConn(ctx context.Context) error {
 			return err
 		}
 		// Without remote tools, the agent is told to work over ssh.
-		if !agent.RemoteWorkspaces {
+		if !agent.RemoteWorkspaces && !(agent.NodeTargetMcp && strings.HasPrefix(remote.Target, "node:")) {
 			if err := writeSSHInstructions(cwd, remote); err != nil {
 				return err
 			}

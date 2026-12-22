@@ -4,11 +4,13 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/internal/ids"
+	"github.com/kheesu/tether/server/internal/sockpath"
 	"github.com/kheesu/tether/server/node/driver"
 )
 
@@ -59,15 +61,13 @@ func (m *Manager) remoteIn(workspace, worktree string) (*driver.Remote, error) {
 	if cli == "" || root == "" {
 		return nil, connect.Errorf(connect.CodeFailedPrecondition, "this node cannot start the tools for %s", target)
 	}
-	return &driver.Remote{
-		Target: target,
-		Dir:    dir,
-		Tools: []string{cli, "mcp-target",
-			"--target", target,
-			"--root", dir,
-			"--control-dir", filepath.Join(root, "run", "ssh"),
-		},
-	}, nil
+	args := []string{cli, "mcp-target", "--target", target, "--root", dir}
+	if strings.HasPrefix(target, "node:") {
+		args = append(args, "--relay-sock", sockpath.Relay(root))
+	} else {
+		args = append(args, "--control-dir", filepath.Join(root, "run", "ssh"))
+	}
+	return &driver.Remote{Target: target, Dir: dir, Tools: args}, nil
 }
 
 // scratchDir is the directory on this node that an agent of a remote

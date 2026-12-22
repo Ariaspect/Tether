@@ -29,6 +29,7 @@ export function hostUnreachable(workspace: Workspace | undefined): boolean {
 /** A chip naming the machine of a remote workspace; nothing for a local one. */
 export function RemoteHostChip({ workspace, className }: { workspace: Workspace; className?: string }) {
   const host = remoteHost(workspace);
+  if (workspace.target.startsWith("node:")) return <span className={cn("text-muted-foreground text-xs", className)}>{tr("Runs on hub")}</span>;
   if (!host) return null;
   const down = hostUnreachable(workspace);
   const label = down
@@ -56,7 +57,7 @@ export function RemoteHostChip({ workspace, className }: { workspace: Workspace;
 /** One banner for a workspace whose machine can't be reached; nothing otherwise. */
 export function RemoteHostBanner({ workspace }: { workspace: Workspace }) {
   if (!hostUnreachable(workspace)) return null;
-  const host = remoteHost(workspace);
+  const host = remoteHost(workspace) || workspace?.target.slice(5);
   return (
     <div
       role="status"

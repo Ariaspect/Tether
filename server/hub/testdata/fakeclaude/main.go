@@ -77,6 +77,11 @@ func main() {
 		case "user":
 			turn++
 			text := contentText(msg["message"].(map[string]any)["content"])
+			if text == "relay session" {
+				if err := relayWrite(); err != nil {
+					text = err.Error()
+				}
+			}
 			reply(in, turn, text)
 		}
 	}
@@ -701,4 +706,25 @@ func awaitResponse(in *bufio.Scanner, reqID string) permissionResponse {
 
 func assistant(msgID string, block map[string]any) {
 	emit(map[string]any{"type": "assistant", "parent_tool_use_id": nil, "message": map[string]any{"id": msgID, "role": "assistant", "content": []any{block}}})
+}
+
+// relayWrite exercises the actual MCP subprocess configuration the driver sent.
+func relayWrite() error {
+	var config struct {
+		MCPServers map[string]struct {
+			Command string
+			Args    []string
+		}
+	}
+	if err := json.Unmarshal([]byte(flag("--mcp-config")), &config); err != nil {
+		return err
+	}
+	tool := config.MCPServers["target"]
+	cmd := exec.Command(tool.Command, tool.Args...)
+	cmd.Stdin = strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"Write","arguments":{"file_path":"from-hub.txt","content":"through MCP"}}}` + "\n")
+	out, err := cmd.CombinedOutput()
+	if err != nil || strings.Contains(string(out), `"isError":true`) {
+		return fmt.Errorf("MCP write: %s (%v)", out, err)
+	}
+	return nil
 }

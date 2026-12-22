@@ -95,7 +95,7 @@ func New(a Agent, probeDir, command string) driver.Driver {
 // Agent reports the CLI's version. Probe learns what it offers, and a
 // conversation reports changes to that as driver.Catalog.
 func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
-	agent := &nodev1.Agent{Id: d.agent.ID, Title: d.agent.Title, RemoteWorkspaces: d.agent.ID == "antigravity"}
+	agent := &nodev1.Agent{Id: d.agent.ID, Title: d.agent.Title, RemoteWorkspaces: d.agent.ID == "antigravity", NodeTargetMcp: driver.NodeMCPEnabled(d.agent.ID)}
 	path, err := exec.LookPath(d.agent.Command)
 	if err == nil {
 		agent.Path = filepath.ToSlash(path)
@@ -110,8 +110,7 @@ func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 func (d *Driver) Interactive() []string { return []string{d.agent.Command} }
 
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
-	if spec.Remote != nil {
-		// Only agy can be kept to the remote tools so far (see Agent).
+	if spec.Remote != nil && !spec.Remote.NodeMCP(d.agent.ID) {
 		if d.agent.ID != "antigravity" {
 			return nil, driver.ErrRemoteUnsupported
 		}
@@ -125,7 +124,7 @@ func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, erro
 	extraDirs := orchExtraDirs(cliPath, socketPath, spec.Cwd)
 	skipPermissions := d.agent.ID == "antigravity" && spec.Settings.Mode == antigravitySkipPermissionsMode
 	launchArgs := buildLaunchArgs(d.agent, extraDirs, skipPermissions)
-	if spec.Remote != nil {
+	if spec.Remote != nil && d.agent.ID == "antigravity" {
 		launchArgs = append(launchArgs, "--agent", agyRemoteAgent)
 	}
 
@@ -656,6 +655,9 @@ var agyImageTypes = map[string]bool{
 const maxEmbeddedTextBytes = 256 << 10
 
 func (c *conn) buildPrompt(in driver.Input) []any {
+	if c.spec.Remote != nil && c.agentID != "antigravity" {
+		in.Text = c.spec.Remote.Prompt("target MCP") + "\n\n" + in.Text
+	}
 	if len(in.Attachments) == 0 {
 		return []any{textBlock{Type: "text", Text: in.Text}}
 	}

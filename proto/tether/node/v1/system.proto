@@ -69,6 +69,8 @@ message NodeInfo {
   uint32 cpu_cores = 13;
   // SPKI DER of the node's key, which every node has (decentralization-spec S7.1).
   bytes public_key = 14;
+  // Supports private target streams and node workspace routing.
+  bool node_targets = 15;
 }
 
 message NodeHealth {

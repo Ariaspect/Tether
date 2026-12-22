@@ -36,6 +36,7 @@ import (
 	"github.com/kheesu/tether/server/node/terminal"
 
 	"github.com/kheesu/tether/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/sockpath"
 )
 
 const (
@@ -126,6 +127,7 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 	n.terminals = terminal.NewManager(n.publish)
 	n.terminals.EnablePersistence(st, filepath.Join(filepath.Dir(layout.Socket()), "tmux.sock"))
 	n.targets = wstarget.NewRegistry(&sshx.Client{ControlDir: layout.SSHControl()})
+	n.targets.RelaySocket = sockpath.Relay(layout.Root)
 	n.forwards = newPortForwards(n.targets.SSH)
 	if n.workspaces, err = loadWorkspaces(st, n.publish, layout.Scripts(), n.targets); err != nil {
 		st.Close()
@@ -207,6 +209,7 @@ func (n *Node) publish(ev *nodev1.Event) {
 // Handler serves the node API.
 func (n *Node) Handler() http.Handler {
 	server := connect.NewServer()
+	nodev1connect.RegisterTargetServiceHandler(server, targetService{n: n})
 	nodev1connect.RegisterSystemServiceHandler(server, systemService{n: n})
 	nodev1connect.RegisterAgentServiceHandler(server, agentService{n})
 	nodev1connect.RegisterWorkspaceServiceHandler(server, workspaceService{n: n})
@@ -298,17 +301,18 @@ func nodeInfo() (*nodev1.NodeInfo, error) {
 	home, _ := os.UserHomeDir()
 	static := readStaticInfo()
 	return &nodev1.NodeInfo{
-		Version:   version.Version,
-		Hostname:  hostname,
-		Os:        runtime.GOOS,
-		Arch:      runtime.GOARCH,
-		HomeDir:   filepath.ToSlash(home),
-		StartTime: timestamppb.Now(),
-		Build:     build,
-		User:      u.Username,
-		Kernel:    static.Kernel,
-		OsName:    static.OSName,
-		CpuModel:  static.CPUModel,
-		CpuCores:  static.CPUCores,
+		NodeTargets: wstarget.Supported(),
+		Version:     version.Version,
+		Hostname:    hostname,
+		Os:          runtime.GOOS,
+		Arch:        runtime.GOARCH,
+		HomeDir:     filepath.ToSlash(home),
+		StartTime:   timestamppb.Now(),
+		Build:       build,
+		User:        u.Username,
+		Kernel:      static.Kernel,
+		OsName:      static.OSName,
+		CpuModel:    static.CPUModel,
+		CpuCores:    static.CPUCores,
 	}, nil
 }

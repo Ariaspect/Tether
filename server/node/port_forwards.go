@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/kheesu/tether/server/hub/sshx"
+	wstarget "github.com/kheesu/tether/server/node/target"
 )
 
 // portForwards keeps the servers of remote workspaces reachable on this
@@ -30,6 +31,7 @@ type forwardKey struct {
 }
 
 type forward struct {
+	stop  func()
 	local uint32
 	cmd   *exec.Cmd
 	done  chan struct{}
@@ -76,7 +78,7 @@ func (f *portForwards) ensure(host string, remote uint32) (uint32, error) {
 	if err := cmd.Start(); err != nil {
 		return 0, fmt.Errorf("forward port %d of %s: %w", remote, host, err)
 	}
-	fw = &forward{local: local, cmd: cmd, done: make(chan struct{}), seen: time.Now()}
+	fw = &forward{local: local, cmd: cmd, stop: func() { cmd.Process.Kill() }, done: make(chan struct{}), seen: time.Now()}
 	go func() {
 		err := cmd.Wait()
 		close(fw.done)
@@ -92,7 +94,7 @@ func (f *portForwards) prune() {
 	defer f.mu.Unlock()
 	for k, fw := range f.byKey {
 		if time.Since(fw.seen) > forwardIdle {
-			fw.cmd.Process.Kill()
+			fw.stop()
 			delete(f.byKey, k)
 		}
 	}
@@ -104,7 +106,9 @@ func (f *portForwards) pids() []int {
 	defer f.mu.Unlock()
 	out := make([]int, 0, len(f.byKey))
 	for _, fw := range f.byKey {
-		out = append(out, fw.cmd.Process.Pid)
+		if fw.cmd != nil {
+			out = append(out, fw.cmd.Process.Pid)
+		}
 	}
 	return out
 }
@@ -113,7 +117,7 @@ func (f *portForwards) Close() {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	for k, fw := range f.byKey {
-		fw.cmd.Process.Kill()
+		fw.stop()
 		delete(f.byKey, k)
 	}
 }
@@ -131,4 +135,39 @@ func freeLoopbackPort(want uint32) (uint32, error) {
 		return port, nil
 	}
 	return 0, fmt.Errorf("no free loopback port")
+}
+
+// ensureNode binds only loopback. Every accepted connection opens a fresh
+// preview stream through the current hub link, including after reconnect.
+func (f *portForwards) ensureNode(n *wstarget.Node, remote uint32) (uint32, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	key := forwardKey{n.ID(), remote}
+	if fw := f.byKey[key]; fw != nil {
+		select {
+		case <-fw.done:
+		default:
+			fw.seen = time.Now()
+			return fw.local, nil
+		}
+	}
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		return 0, err
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	fw := &forward{local: uint32(ln.Addr().(*net.TCPAddr).Port), done: make(chan struct{}), seen: time.Now(), stop: func() { cancel(); ln.Close() }}
+	f.byKey[key] = fw
+	go func() {
+		defer close(fw.done)
+		defer cancel()
+		for {
+			conn, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			go n.Forward(ctx, conn, remote)
+		}
+	}()
+	return fw.local, nil
 }

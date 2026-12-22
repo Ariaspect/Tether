@@ -600,3 +600,23 @@ func TestCodexProtocolHardening(t *testing.T) {
 		t.Fatalf("mcp null output = %q", mcpNull.GetTool().Output)
 	}
 }
+
+func TestNodeMCPSession(t *testing.T) {
+	t.Setenv("TETHER_NODE_MCP_AGENTS", "codex")
+	p := newFakeProcess(thread)
+	r := &driver.Remote{Target: "node:box", Dir: "/remote", Tools: []string{"tether-node", "mcp-target", "--target", "node:box"}}
+	c := start(p, driver.Spec{Cwd: "/scratch", Remote: r})
+	defer c.Close()
+	<-c.events
+	<-c.events
+	var params threadStartParams
+	if err := json.Unmarshal(p.request(t, "thread/start").Params, &params); err != nil {
+		t.Fatal(err)
+	}
+	if params.Sandbox != "read-only" || params.Config["mcp_servers"] == nil || !strings.Contains(params.DeveloperInstructions, "/remote") {
+		t.Fatalf("config %+v", params)
+	}
+	if c.sandbox(map[string]any{"type": "dangerFullAccess"})["type"] != "readOnly" {
+		t.Fatal("remote session widened local permissions")
+	}
+}

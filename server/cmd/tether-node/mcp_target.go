@@ -5,6 +5,7 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/kheesu/tether/server/hub/sshx"
 	"github.com/kheesu/tether/server/node/target"
@@ -19,6 +20,7 @@ func runMCPTarget(ctx context.Context, args []string) error {
 	root := flags.String("root", "", "the workspace directory on the target")
 	sshConfig := flags.String("ssh-config", "", "ssh config file in place of ~/.ssh/config")
 	controlDir := flags.String("control-dir", "", "directory of ssh master connection sockets")
+	relay := flags.String("relay-sock", "", "private target relay")
 	flags.Parse(args)
 	if *root == "" {
 		return fmt.Errorf("mcp-target: --root is required")
@@ -26,7 +28,13 @@ func runMCPTarget(ctx context.Context, args []string) error {
 	if *controlDir == "" {
 		*controlDir = os.TempDir()
 	}
-	t, err := target.Open(*id, &sshx.Client{ConfigFile: *sshConfig, ControlDir: *controlDir})
+	var t target.Target
+	var err error
+	if strings.HasPrefix(*id, "node:") {
+		t, err = target.OpenNode(*id, *relay)
+	} else {
+		t, err = target.Open(*id, &sshx.Client{ConfigFile: *sshConfig, ControlDir: *controlDir})
+	}
 	if err != nil {
 		return err
 	}

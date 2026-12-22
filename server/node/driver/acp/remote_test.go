@@ -134,3 +134,22 @@ func TestExtraMCPServers(t *testing.T) {
 		t.Fatalf("unexpected acp mcp server entry: %#v", entry)
 	}
 }
+
+func TestNodeMCPOptIn(t *testing.T) {
+	t.Setenv("TETHER_NODE_MCP_AGENTS", "opencode,copilot")
+	r := &driver.Remote{Target: "node:box", Dir: "/remote", Tools: []string{"tether-node", "mcp-target"}}
+	for _, id := range []string{"opencode", "copilot"} {
+		if !r.NodeMCP(id) {
+			t.Fatal(id)
+		}
+		c := &conn{agentID: id, spec: driver.Spec{Remote: r}}
+		prompt := c.buildPrompt(driver.Input{Text: "hello"})[0].(textBlock)
+		if !strings.Contains(prompt.Text, "/remote") || !strings.Contains(prompt.Text, "hello") {
+			t.Fatal(prompt)
+		}
+	}
+	r.Target = "ssh:box"
+	if r.NodeMCP("copilot") {
+		t.Fatal("changed legacy SSH behavior")
+	}
+}

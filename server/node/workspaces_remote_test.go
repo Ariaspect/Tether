@@ -482,3 +482,38 @@ func TestRemoteWorkspaceServices(t *testing.T) {
 		t.Fatalf("review after commit %v %v", r, err)
 	}
 }
+
+// Even a persisted workspace whose destination has disappeared must never
+// start an SSH fallback or silently use a matching directory on the runner.
+func TestNodeTargetFailsClosed(t *testing.T) {
+	log := newAgentLog()
+	n := openNode(t, t.TempDir(), log)
+	defer n.Close()
+	dir := t.TempDir()
+	if _, err := n.workspaces.create(dir, "", "node:offline"); err == nil {
+		t.Fatal("created workspace without a relay")
+	}
+	if len(n.workspaces.list()) != 0 {
+		t.Fatal("local workspace was created")
+	}
+	ws, err := n.workspaces.create(dir, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n.workspaces.mu.Lock()
+	id := strings.TrimPrefix(ws.Name, "workspaces/")
+	n.workspaces.byID[id] = &nodev1.Workspace{Name: ws.Name, Path: dir, Target: "node:offline", CreateTime: ws.CreateTime}
+	n.workspaces.mu.Unlock()
+	_, err = n.sessions.Create(t.Context(), &nodev1.CreateSessionRequest{Agent: "two", Workspace: ws.Name, Text: "hello"})
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("unsupported session: %v", err)
+	}
+	if _, _, _, err = n.sessions.InteractiveIn("two", ws.Name); !errors.Is(err, driver.ErrRemoteUnsupported) {
+		t.Fatalf("interactive fallback: %v", err)
+	}
+	log.mu.Lock()
+	defer log.mu.Unlock()
+	if len(log.specs) != 0 {
+		t.Fatal("agent was started")
+	}
+}

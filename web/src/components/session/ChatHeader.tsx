@@ -24,7 +24,7 @@ import { NodeState } from "@tether/proto/hub/v1/node";
 import type { Session } from "@tether/proto/node/v1/session";
 import type { Workspace } from "@tether/proto/node/v1/workspace";
 
-import { RemoteHostChip, remoteHost } from "~/components/RemoteHost";
+import { RemoteHostChip } from "~/components/RemoteHost";
 
 import { useStartSession } from "~/components/AppSidebar";
 import { AgentIcon } from "~/components/AgentIcon";
@@ -198,7 +198,7 @@ export function ChatHeader(props: {
           <PaneMenu scope={scope} />
         </div>}
         {!cloud && <div className={cn("contents", pane.isMulti && "hidden @lg/header:contents")}>
-          {!remoteHost(workspace) && <OpenInButton nodeId={nodeId} node={node} workspace={workspace} scope={scope} root={session.worktreePath || workspace.path} />}
+          {!workspace.target && <OpenInButton nodeId={nodeId} node={node} workspace={workspace} scope={scope} root={session.worktreePath || workspace.path} />}
           {!isMobile && <IdeButton nodeId={nodeId} workspace={session.workspace} session={session.name} />}
         </div>}
         {!cloud && showHeaderToggle && <PaneAreaToggle scope={scope} nodeId={nodeId} session={session} expanded={areaShown} />}

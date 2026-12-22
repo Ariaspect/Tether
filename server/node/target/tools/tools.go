@@ -96,6 +96,16 @@ func (t *Tools) abs(p string) string {
 		}
 		return filepath.Join(t.Root, p)
 	}
+	if target.DrivePath(t.Root) {
+		p = strings.ReplaceAll(p, "\\", "/")
+		if target.DrivePath(p) {
+			return p[:2] + path.Clean(p[2:])
+		}
+		if strings.HasPrefix(p, "/") {
+			return t.Root[:2] + path.Clean(p)
+		}
+		return t.Root[:2] + path.Join(t.Root[2:], p)
+	}
 	if path.IsAbs(p) {
 		return path.Clean(p)
 	}
@@ -201,6 +211,9 @@ func (t *Tools) bash(ctx context.Context, in bashInput) (Result, error) {
 		return Result{}, errors.New("command is empty")
 	}
 	spec := target.ExecSpec{Argv: shellArgv(in.Command), Dir: t.Root}
+	if target.DrivePath(t.Root) {
+		spec.Argv = []string{"powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", in.Command}
+	}
 	if in.RunInBackground {
 		return t.startShell(spec, in.Command)
 	}
@@ -522,8 +535,12 @@ func globRegexp(pattern string) (*regexp.Regexp, error) {
 // listFiles lists the files under dir, relative to it, leaving out .git and,
 // where rg is installed, what .gitignore ignores.
 func (t *Tools) listFiles(ctx context.Context, dir string) ([]string, error) {
-	r, err := target.Run(ctx, t.T, target.ExecSpec{Dir: dir, Argv: []string{"sh", "-c",
-		`if command -v rg >/dev/null 2>&1; then rg --files --hidden -g '!.git'; else find . -name .git -prune -o -type f -print | sed 's|^\./||'; fi`}})
+	argv := []string{"sh", "-c",
+		`if command -v rg >/dev/null 2>&1; then rg --files --hidden -g '!.git'; else find . -name .git -prune -o -type f -print | sed 's|^\./||'; fi`}
+	if target.DrivePath(dir) {
+		argv = []string{"rg", "--files", "--hidden", "-g", "!.git", "--path-separator", "/"}
+	}
+	r, err := target.Run(ctx, t.T, target.ExecSpec{Dir: dir, Argv: argv})
 	if err != nil {
 		return nil, err
 	}
@@ -532,6 +549,7 @@ func (t *Tools) listFiles(ctx context.Context, dir string) ([]string, error) {
 	}
 	var files []string
 	for _, f := range strings.Split(string(r.Stdout), "\n") {
+		f = strings.TrimSuffix(f, "\r")
 		if f != "" {
 			files = append(files, f)
 		}
@@ -602,6 +620,9 @@ type grepInput struct {
 }
 
 func (t *Tools) rg(ctx context.Context) bool {
+	if target.DrivePath(t.Root) {
+		return true
+	}
 	t.mu.Lock()
 	known := t.hasRg
 	t.mu.Unlock()

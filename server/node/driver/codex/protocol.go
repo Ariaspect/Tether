@@ -128,14 +128,16 @@ type collaborationModeListResponse struct {
 
 // threadStartParams also serves thread/resume, which adds ThreadID.
 type threadStartParams struct {
-	ThreadID          string `json:"threadId,omitempty"`
-	Cwd               string `json:"cwd"`
-	Model             string `json:"model,omitempty"`
-	ApprovalPolicy    any    `json:"approvalPolicy,omitempty"` // a string or {granular:{…}}
-	ApprovalsReviewer string `json:"approvalsReviewer,omitempty"`
-	Sandbox           string `json:"sandbox,omitempty"`
-	ServiceTier       string `json:"serviceTier,omitempty"`
-	ExcludeTurns      bool   `json:"excludeTurns,omitempty"`
+	Config                map[string]any `json:"config,omitempty"`
+	DeveloperInstructions string         `json:"developerInstructions,omitempty"`
+	ThreadID              string         `json:"threadId,omitempty"`
+	Cwd                   string         `json:"cwd"`
+	Model                 string         `json:"model,omitempty"`
+	ApprovalPolicy        any            `json:"approvalPolicy,omitempty"` // a string or {granular:{…}}
+	ApprovalsReviewer     string         `json:"approvalsReviewer,omitempty"`
+	Sandbox               string         `json:"sandbox,omitempty"`
+	ServiceTier           string         `json:"serviceTier,omitempty"`
+	ExcludeTurns          bool           `json:"excludeTurns,omitempty"`
 }
 
 type threadResponse struct {

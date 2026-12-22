@@ -11,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/kheesu/tether/server/internal/version"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 type request struct {
@@ -199,6 +200,9 @@ func (t *Tools) schemas() []tool {
 		list[i].Annotations = map[string]any{"readOnlyHint": slices.Contains(ReadOnly, list[i].Name)}
 		// Claude Code: never defer these behind tool search.
 		list[i].Meta = map[string]any{"anthropic/alwaysLoad": true}
+	}
+	if target.DrivePath(t.Root) {
+		list[0].Description = strings.Replace(list[0].Description, "bash when installed, else sh", "Windows PowerShell", 1)
 	}
 	return list
 }

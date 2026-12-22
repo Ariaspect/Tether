@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"strings"
 
 	"github.com/pkg/sftp"
 )
@@ -92,6 +93,12 @@ func (r sshRoot) FS() fs.FS    { return sshDirFS{r} }
 
 // path is name in the directory, or an error when name would leave it.
 func (r sshRoot) path(op, name string) (string, error) {
+	if DrivePath(r.dir) {
+		name = strings.ReplaceAll(name, "\\", "/")
+		if strings.Contains(name, ":") {
+			return "", errEscapes
+		}
+	}
 	n := path.Clean(filepath.ToSlash(name))
 	if !fs.ValidPath(n) {
 		return "", &fs.PathError{Op: op, Path: name, Err: errEscapes}

@@ -32,8 +32,9 @@ import (
 // as a session leader and the command replaces it, keeping its pid, so
 // Terminate and Kill reach everything the command started.
 type SSH struct {
-	Host string
-	SSH  *sshx.Client
+	openFiles func() (*sftp.Client, error)
+	Host      string
+	SSH       *sshx.Client
 
 	mu   sync.Mutex
 	sftp *sftp.Client
@@ -251,6 +252,11 @@ func (t *SSH) client() (*sftp.Client, error) {
 	if t.sftp != nil {
 		return t.sftp, nil
 	}
+	if t.openFiles != nil {
+		c, err := t.openFiles()
+		t.sftp = c
+		return c, err
+	}
 	cmd, err := t.SSH.Subsystem(context.Background(), t.Host, "sftp")
 	if err != nil {
 		return nil, err
@@ -281,6 +287,10 @@ func (t *SSH) client() (*sftp.Client, error) {
 func (t *SSH) dropLocked() {
 	if t.sftp != nil {
 		t.sftp.Close()
+		if t.sub == nil {
+			t.sftp = nil
+			return
+		}
 		t.sub.Process.Kill()
 		t.sub.Wait()
 		t.sftp, t.sub = nil, nil

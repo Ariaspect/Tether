@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"os"
+	"path/filepath"
 	"runtime"
 	"testing"
 	"time"
@@ -13,7 +14,9 @@ import (
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
 	"github.com/kheesu/tether/server/hub"
+	"github.com/kheesu/tether/server/internal/sockpath"
 	"github.com/kheesu/tether/server/node"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 // TestReverseNodeEnrollSessionAndRevoke exercises the full phase-1 reverse
@@ -24,8 +27,35 @@ import (
 //  4. Client runs a fakeclaude session on the reverse node (including tool approval);
 //  5. Owner removes the node; the hub closes the WS and the node enters REVOKED and backs off.
 func TestReverseNodeEnrollSessionAndRevoke(t *testing.T) {
+	testReverseLifecycle(t, false)
+}
+
+func TestReverseTarget(t *testing.T) {
+	if runtime.GOOS == "windows" {
+		t.Skip("Unix relay")
+	}
+	testReverseLifecycle(t, true)
+}
+
+func testReverseLifecycle(t *testing.T, relay bool) {
 	bin := tools(t)
-	th := startHub(t, bin, hub.Config{NoLocalNode: true})
+	config := hub.Config{NoLocalNode: !relay}
+	if relay {
+		// The reverse daemon runs in this test binary. Advertise that exact
+		// build so automatic updates do not replace the in-process test fixture.
+		config.Dist.Dir = t.TempDir()
+		exe, err := os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = os.Symlink(exe, filepath.Join(config.Dist.Dir, "tether-node_"+runtime.GOOS+"_"+runtime.GOARCH)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	th := startHub(t, bin, config)
+	if relay {
+		waitFor(t, th.events, "local node ready", nodeHello("nodes/"+th.local))
+	}
 
 	revLayout := node.Layout{Root: t.TempDir()}
 	codeCh := make(chan string, 1)
@@ -144,6 +174,32 @@ func TestReverseNodeEnrollSessionAndRevoke(t *testing.T) {
 	nodeName := "nodes/" + cfg.NodeID
 	waitFor(t, th.events, "reverse node online", nodeOnline(nodeName))
 
+	var dest *target.Node
+	if relay {
+		dest, err = target.OpenNode("node:"+cfg.NodeID, sockpath.Relay(th.cfg.Local.Root))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer dest.Close()
+		if err = dest.Check(th.ctx); err != nil {
+			t.Fatal(err)
+		}
+		dir := t.TempDir()
+		local := th.client("/nodes/" + th.local)
+		ws, err := nodev1connect.NewWorkspaceServiceClient(local).CreateWorkspace(th.ctx, &nodev1.CreateWorkspaceRequest{Target: dest.ID(), Path: dir})
+		if err != nil {
+			t.Fatal(err)
+		}
+		created, err := nodev1connect.NewSessionServiceClient(local).CreateSession(th.ctx, &nodev1.CreateSessionRequest{Workspace: ws.Workspace.Name, Agent: "claude", Text: "relay session"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		waitFor(t, th.events, "MCP write", itemText("echo: relay session"))
+		waitFor(t, th.events, "relay idle", sessionIdle(created.Session.Name))
+		if data, e := os.ReadFile(filepath.Join(dir, "from-hub.txt")); e != nil || string(data) != "through MCP" {
+			t.Fatalf("MCP output %q: %v", data, e)
+		}
+	}
 	// Run a fakeclaude session on the reverse node through the hub.
 	sessions := nodev1connect.NewSessionServiceClient(th.client("/nodes/" + cfg.NodeID))
 	sessionName := createSession(t, th, cfg.NodeID, "please run on reverse node")
@@ -179,6 +235,9 @@ func TestReverseNodeEnrollSessionAndRevoke(t *testing.T) {
 		return ev.GetNodeRemoved().GetName() == nodeName
 	})
 
+	if relay && dest.Check(th.ctx) == nil {
+		t.Fatal("removed destination remains reachable")
+	}
 	select {
 	case <-revoked:
 	case <-time.After(10 * time.Second):

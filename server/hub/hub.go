@@ -74,6 +74,7 @@ type Config struct {
 }
 
 type Hub struct {
+	relay             *http.Server
 	cfg               Config
 	ctx               context.Context
 	lock              *os.File
@@ -178,6 +179,11 @@ func New(ctx context.Context, cfg Config) (*Hub, error) {
 		if bytes.Equal(h.roster.root, h.auth.PublicKeySPKI()) {
 			h.nodes.SetRenamed(map[string]string{"local": h.localNode})
 		}
+		if runtime.GOOS != "windows" {
+			if err := h.startRelay(localRoot); err != nil {
+				return nil, err
+			}
+		}
 		h.nodes.Add(ctx, h.localNode, hostname, cfg.Local)
 	}
 	saved, err := st.Nodes()
@@ -217,6 +223,9 @@ func (h *Hub) localNodeID(hostname string) (string, error) {
 // Close disconnects every node, ends the ssh master connections and closes
 // the store. Node daemons keep running on their machines.
 func (h *Hub) Close() error {
+	if h.relay != nil {
+		h.relay.Close()
+	}
 	h.nodes.Close()
 	saved, err := h.store.Nodes()
 	if err != nil {

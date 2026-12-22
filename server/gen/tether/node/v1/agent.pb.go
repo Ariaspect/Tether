@@ -254,8 +254,10 @@ type Agent struct {
 	// Whether it can work on a workspace on another machine
 	// (Workspace.target): the node keeps it to the tools that act there.
 	RemoteWorkspaces bool `protobuf:"varint,16,opt,name=remote_workspaces,json=remoteWorkspaces,proto3" json:"remote_workspaces,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	// Opt-in experimental MCP support for node targets only. Local built-ins may remain available.
+	NodeTargetMcp bool `protobuf:"varint,17,opt,name=node_target_mcp,json=nodeTargetMcp,proto3" json:"node_target_mcp,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *Agent) Reset() {
@@ -396,6 +398,13 @@ func (x *Agent) GetPath() string {
 func (x *Agent) GetRemoteWorkspaces() bool {
 	if x != nil {
 		return x.RemoteWorkspaces
+	}
+	return false
+}
+
+func (x *Agent) GetNodeTargetMcp() bool {
+	if x != nil {
+		return x.NodeTargetMcp
 	}
 	return false
 }
@@ -803,7 +812,7 @@ const file_tether_node_v1_agent_proto_rawDesc = "" +
 	"\x11ListAgentsRequest\x12\x18\n" +
 	"\arefresh\x18\x01 \x01(\bR\arefresh\"C\n" +
 	"\x12ListAgentsResponse\x12-\n" +
-	"\x06agents\x18\x01 \x03(\v2\x15.tether.node.v1.AgentR\x06agents\"\xf8\x04\n" +
+	"\x06agents\x18\x01 \x03(\v2\x15.tether.node.v1.AgentR\x06agents\"\xa0\x05\n" +
 	"\x05Agent\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x18\n" +
@@ -821,7 +830,8 @@ const file_tether_node_v1_agent_proto_rawDesc = "" +
 	"\fcatalog_time\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\vcatalogTime\x128\n" +
 	"\bcommands\x18\x0e \x03(\v2\x1c.tether.node.v1.SlashCommandR\bcommands\x12\x12\n" +
 	"\x04path\x18\x0f \x01(\tR\x04path\x12+\n" +
-	"\x11remote_workspaces\x18\x10 \x01(\bR\x10remoteWorkspaces\"\x83\x01\n" +
+	"\x11remote_workspaces\x18\x10 \x01(\bR\x10remoteWorkspaces\x12&\n" +
+	"\x0fnode_target_mcp\x18\x11 \x01(\bR\rnodeTargetMcp\"\x83\x01\n" +
 	"\fSlashCommand\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12#\n" +

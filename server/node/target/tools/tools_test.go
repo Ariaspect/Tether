@@ -201,3 +201,19 @@ func TestGlobRegexp(t *testing.T) {
 		}
 	}
 }
+
+func TestWindowsNodePaths(t *testing.T) {
+	tools := New(&target.Node{}, "C:/Users/owner/app")
+	for input, want := range map[string]string{
+		`src\main.go`:     "C:/Users/owner/app/src/main.go",
+		`D:\dir\file.txt`: "D:/dir/file.txt",
+		"../../../..":     "C:/",
+	} {
+		if got := tools.abs(input); got != want {
+			t.Errorf("%q resolved to %q, want %q", input, got, want)
+		}
+	}
+	if !strings.Contains(tools.schemas()[0].Description, "PowerShell") {
+		t.Fatal("wrong shell for Windows")
+	}
+}

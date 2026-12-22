@@ -208,3 +208,15 @@ In the table below, `mod` is `⌘` (Command) on macOS and `Ctrl` on Windows/Linu
 | | `Alt+Enter` | Steer running Turn immediately |
 | | `Esc` (in composer) / double `Esc` (outside) | Stop current Turn |
 | | `Enter` / `Esc` (pending approval, focus outside composer) | Allow once / Deny |
+
+## Run a session on the hub with files on another machine
+
+In **Add workspace**, choose the machine that owns the files. Browse its folders and select **Run on hub** or **Run on [machine]**. The web client remembers your choice in this browser. With no available agents on the destination, the dialog selects the hub if it has a compatible agent. SSH-only hosts keep using the existing SSH connection.
+
+For a connected node, the hub uses its existing link, including reverse connections. The hub needs a local runner on Linux or macOS. Update both nodes and the hub to enable this option. Native Windows destinations need Windows PowerShell and ripgrep on the node's PATH. In Windows sessions, the Bash tool runs PowerShell commands. WSL distributions have separate folders and appear as separate machines.
+
+Choose the machine and workspace in **New session**. The workspace determines which machine supplies the agents. Adding the same directory with both choices creates two independent session histories sharing the same files. Existing SSH workspaces keep using SSH even when the same host appears as a node.
+
+Claude Code and Antigravity have dedicated remote tools. Experimental support for Codex, OpenCode and Copilot is disabled by default. To test it, set `TETHER_NODE_MCP_AGENTS=codex,opencode,copilot` on the hub's local node daemon and restart that daemon. Include only the drivers you want to try. Their built-in tools may still act on the hub. Use only with trusted projects and review tool calls. Interactive agent terminals require a driver that explicitly supports remote interactive mode.
+
+The runner keeps session history and terminal attachments. If the node link drops, start a fresh shell after reconnecting. A hub restart can end active remote jobs. Check the destination before repeating a write or a command whose result did not arrive.

@@ -478,6 +478,7 @@ func TestProxyBlocksHubOnlyNodeRPCs(t *testing.T) {
 
 	for _, procedure := range []string{
 		nodev1connect.SystemServiceShutdownProcedure,
+		nodev1connect.TargetServiceExecProcedure, nodev1connect.TargetServiceFilesProcedure, "/tether.node.v1.TargetService/Future",
 		nodev1connect.SystemServiceOpenControlBridgeProcedure,
 		nodev1connect.SystemServiceSyncRosterProcedure,
 	} {

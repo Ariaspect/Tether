@@ -79,6 +79,7 @@ import io.github.kheesu.tether.auth.Account
 import io.github.kheesu.tether.auth.Standing
 import io.github.kheesu.tether.net.Hub
 import io.github.kheesu.tether.state.AppState
+import io.github.kheesu.tether.state.machines
 import io.github.kheesu.tether.state.Store
 import io.github.kheesu.tether.tr
 
@@ -87,13 +88,22 @@ import io.github.kheesu.tether.tr
 @Composable
 fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSession, nav: Nav) {
     val online = state.nodes.filterValues { it.node.state == NodeState.NODE_STATE_ONLINE }
-    var nodeId by rememberSaveable { mutableStateOf(route.nodeId ?: online.keys.firstOrNull()) }
-    val node = nodeId?.let { state.nodes[it] }
+    val groups = state.machines().filter { m ->
+        m.nodeId?.let { it in online } ?: m.workspaces.any { it.runnerNodeId in online }
+    }
+    var machineKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var runner by rememberSaveable { mutableStateOf(route.nodeId) }
     var workspace by rememberSaveable { mutableStateOf(route.workspace) }
-    val workspaces = node?.workspaces?.values?.sortedBy { it.createTime.seconds }.orEmpty()
-    val chosenWorkspace = workspace?.takeIf { w -> workspaces.any { it.name == w } } ?: workspaces.firstOrNull()?.name
-    val chosenWorkspaceObj = workspaces.firstOrNull { it.name == chosenWorkspace }
-    val agents = node?.agents.orEmpty()
+    val machine = groups.firstOrNull { it.key == machineKey }
+        ?: groups.firstOrNull { m -> m.workspaces.any { it.runnerNodeId == runner && it.workspace.name == workspace } }
+        ?: groups.firstOrNull { it.nodeId == runner } ?: groups.firstOrNull()
+    val workspaces = machine?.workspaces.orEmpty().filter { it.runnerNodeId in online }
+    val selectedWorkspace = workspaces.firstOrNull { it.runnerNodeId == runner && it.workspace.name == workspace } ?: workspaces.firstOrNull()
+    val nodeId = selectedWorkspace?.runnerNodeId ?: machine?.nodeId
+    val node = nodeId?.let { state.nodes[it] }
+    val chosenWorkspaceObj = selectedWorkspace?.workspace
+    val chosenWorkspace = chosenWorkspaceObj?.name
+    val agents = node?.agents.orEmpty().filter { chosenWorkspaceObj?.target?.startsWith("node:") != true || it.remoteWorkspaces || it.nodeTargetMcp }
     var agentId by rememberSaveable { mutableStateOf<String?>(null) }
     val agent = agents.firstOrNull { it.id == agentId } ?: agents.firstOrNull { it.unavailableReason.isEmpty() }
     var model by rememberSaveable { mutableStateOf("") }
@@ -408,11 +418,11 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        for ((id, data) in online) {
-                            val selected = id == nodeId
+                        for (group in groups) {
+                            val selected = group.key == machine?.key
                             PillChip(
-                                label = data.node.title,
-                                onClick = { nodeId = id; workspace = null; agentId = null },
+                                label = group.nodeId?.let { state.nodes[it]?.node?.title } ?: group.key.removePrefix("ssh:"),
+                                onClick = { machineKey = group.key; runner = group.nodeId; workspace = null; agentId = null },
                                 leading = { Dot(extra.success, 7.dp) },
                                 textColor = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
                                 containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else extra.raised,
@@ -428,13 +438,14 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
             if (workspaces.isNotEmpty()) {
                 item(key = "ws-group") {
                     SurfaceGroup {
-                        workspaces.forEachIndexed { idx, ws ->
+                        workspaces.forEachIndexed { idx, entry ->
+                            val ws = entry.workspace
                             if (idx > 0) GroupDivider()
                             GroupRow(
-                                title = ws.title,
-                                note = if (ws.hostUnreachable()) tr("{0} can't be reached: {1}", ws.remoteHost(), ws.targetStatus.error) else ws.location(),
-                                trailing = { TickMark(ws.name == chosenWorkspace, tint = accent) },
-                                onClick = { workspace = ws.name },
+                                title = if (ws.target.isEmpty()) ws.title else ws.title + " · " + state.nodes.getValue(entry.runnerNodeId).node.title,
+                                note = if (ws.hostUnreachable()) tr("{0} can't be reached: {1}", ws.remoteHost().ifEmpty { ws.target }, ws.targetStatus.error) else ws.location(),
+                                trailing = { TickMark(entry == selectedWorkspace, tint = accent) },
+                                onClick = { runner = entry.runnerNodeId; workspace = ws.name; agentId = null },
                             )
                         }
                     }

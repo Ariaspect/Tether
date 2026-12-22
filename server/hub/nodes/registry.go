@@ -306,7 +306,7 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 }
 
 func isProxyForbidden(procedure string) bool {
-	if strings.HasPrefix(procedure, "internal/") {
+	if strings.HasPrefix(procedure, "internal/") || strings.HasPrefix(procedure, "tether.node.v1.TargetService/") {
 		return true
 	}
 	switch "/" + procedure {
@@ -362,4 +362,18 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(map[string]string{"code": code, "message": message})
+}
+
+// TargetAvailable only consults negotiated state. A reverse node may be on
+// an older build even when its connection is healthy.
+func (r *Registry) TargetAvailable(id string) bool {
+	r.mu.Lock()
+	n := r.nodes[id]
+	r.mu.Unlock()
+	if n == nil {
+		return false
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.cc != nil && n.info.GetNodeTargets()
 }
