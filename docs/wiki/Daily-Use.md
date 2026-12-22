@@ -217,6 +217,10 @@ For a connected node, the hub uses its existing link, including reverse connecti
 
 Choose the machine and workspace in **New session**. The workspace determines which machine supplies the agents. Adding the same directory with both choices creates two independent session histories sharing the same files. Existing SSH workspaces keep using SSH even when the same host appears as a node.
 
-Claude Code and Antigravity have dedicated remote tools. Experimental support for Codex, OpenCode and Copilot is disabled by default. To test it, set `TETHER_NODE_MCP_AGENTS=codex,opencode,copilot` on the hub's local node daemon and restart that daemon. Include only the drivers you want to try. Their built-in tools may still act on the hub. Use only with trusted projects and review tool calls. Interactive agent terminals require a driver that explicitly supports remote interactive mode.
+Run on hub uses restricted MCP tools for project operations. Supported CLI versions are Claude Code 2.1.337 and 2.1.355, Antigravity 1.6.1, Codex 0.179.0, OpenCode 1.19.6 and Copilot 1.0.129. Other versions can still run on the machine. An interactive agent terminal requires separate support. SSH-only targets need POSIX sh and SFTP.
+
+Agents read project instructions remotely. Tether does not import repository hooks, skills, settings or MCP servers into the hub. The hub account and its installed CLIs and configuration must be trusted. Review commands before approval.
+
+On updated nodes, MCP shell jobs survive brief link interruptions. The hub tries to reconnect for 90 seconds. Each job retains the last 1 MiB of output. Abandoned jobs expire after two minutes without a poll. A node restart loses the jobs. SSH, older nodes and interactive terminals do not offer this recovery. If a command or write has an unknown outcome, check the destination before repeating it.
 
 The runner keeps session history and terminal attachments. If the node link drops, start a fresh shell after reconnecting. A hub restart can end active remote jobs. Check the destination before repeating a write or a command whose result did not arrive.

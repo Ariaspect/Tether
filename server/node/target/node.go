@@ -138,6 +138,9 @@ type remoteExit int
 func (e remoteExit) Error() string { return fmt.Sprintf("remote exit status %d", e) }
 
 func (n *Node) Start(ctx context.Context, s ExecSpec) (Proc, error) {
+	if s.Owner != "" && s.Stdin == nil {
+		return n.startManaged(ctx, s)
+	}
 	// Keep the control stream writable until Kill reaches the node. Canceling
 	// the transport alone can leave a duplex call waiting on an idle child.
 	callCtx, cancel := context.WithCancel(context.WithoutCancel(ctx))
@@ -195,7 +198,7 @@ func (n *Node) Start(ctx context.Context, s ExecSpec) (Proc, error) {
 		for {
 			m, e := stream.Receive()
 			if e != nil {
-				p.err = e
+				p.err = fmt.Errorf("%w: %v", ErrOutcomeUnknown, e)
 				return
 			}
 			if m.ExitCode != nil {

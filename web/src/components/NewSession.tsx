@@ -21,7 +21,7 @@ import { SessionState, type DiscussionMode, type DiscussionModeInfo, type Sessio
 import { IdeButton } from "~/components/ide/IdeButton";
 import { AgentIcon } from "~/components/AgentIcon";
 import { machines } from "~/lib/machines";
-import { remoteHost } from "~/components/RemoteHost";
+
 import { DiscussionSetup } from "~/components/DiscussionSetup";
 import { Composer } from "~/components/session/composer/Composer";
 import { ModelPicker } from "~/components/session/composer/ModelPicker";
@@ -117,29 +117,17 @@ export function NewSession({
   const workspace = selected?.workspace;
   const nodeId = selected?.runnerNodeId ?? machine?.nodeId;
   const node = nodeId ? nodes[nodeId] : undefined;
-  const nodeTarget = workspace?.target.startsWith("node:");
+  const remote = !!workspace?.target;
   const [worktreePath, setWorktreePath] = useState(worktreeHint ?? "");
 
   const nodeAgents = node?.agents;
-  // On another machine's workspace, agents without remote tools work over ssh as told, which the hint says.
-  const host = remoteHost(workspace);
   const agents = useMemo(
-    () => (nodeAgents ?? [])
-      .filter((a) => !nodeTarget || a.remoteWorkspaces || a.nodeTargetMcp)
-      .map((a) => {
-        if (nodeTarget && a.nodeTargetMcp) {
-          return { ...a, warning: tr("Experimental MCP support. Built-in tools may run on the hub.") };
-        }
-        if (!host || a.remoteWorkspaces || a.unavailableReason) return a;
-        return {
-          ...a,
-          warning: tr(
-            "Works on {0} over SSH by following instructions: edits go through copies or the shell, and approvals can't tell reading from writing.",
-            host,
-          ),
-        };
-      }),
-    [nodeAgents, host, nodeTarget],
+    () => (nodeAgents ?? []).map((agent) =>
+      remote && !agent.remoteWorkspaces && !agent.unavailableReason
+        ? { ...agent, unavailableReason: agent.remoteUnavailableReason || tr("Restricted remote tools unavailable") }
+        : agent,
+    ),
+    [nodeAgents, remote],
   );
   const choice = resolvePrefs(usePrefs(nodeId ?? ""), agents);
   const agent = agents.find((a) => a.id === choice?.agent);

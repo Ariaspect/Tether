@@ -15,6 +15,10 @@ service TargetService {
   rpc Resolve(ResolveRequest) returns (ResolveResponse);
   rpc MakeTemp(MakeTempRequest) returns (MakeTempResponse);
   rpc Exec(stream ExecRequest) returns (stream ExecResponse);
+  // Manage non-interactive MCP jobs independently of the link.
+  rpc StartProcess(StartProcessRequest) returns (StartProcessResponse);
+  rpc AttachProcess(AttachProcessRequest) returns (AttachProcessResponse);
+  rpc SignalProcess(SignalProcessRequest) returns (SignalProcessResponse);
   // SFTP packets over the authenticated node link, without SSH.
   rpc Files(stream FilesRequest) returns (stream FilesResponse);
 }
@@ -75,3 +79,37 @@ message StopPortRequest {
 }
 
 message StopPortResponse {}
+
+// Random per-call identifier scoped to the owning session and directory.
+message ProcessRef {
+  string owner = 1;
+  string dir = 2;
+  string id = 3;
+}
+
+message StartProcessRequest {
+  ProcessRef ref = 1;
+  repeated string argv = 2;
+  repeated string env = 3;
+}
+
+message StartProcessResponse {}
+
+message AttachProcessRequest {
+  ProcessRef ref = 1;
+  uint64 offset = 2;
+}
+
+// Long poll. Output combines stdout and stderr in arrival order.
+message AttachProcessResponse {
+  uint64 offset = 1;
+  bytes output = 2;
+  optional int32 exit_code = 3;
+}
+
+message SignalProcessRequest {
+  ProcessRef ref = 1;
+  bool kill = 2;
+}
+
+message SignalProcessResponse {}

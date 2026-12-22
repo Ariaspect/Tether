@@ -66,10 +66,11 @@ type configReadResponse struct {
 
 // config is the part of the user's config.toml that sets defaults.
 type config struct {
-	Model                 *string `json:"model"`
-	ModelReasoningEffort  *string `json:"model_reasoning_effort"`
-	ModelReasoningSummary *string `json:"model_reasoning_summary"`
-	ServiceTier           *string `json:"service_tier"`
+	MCPServers            map[string]json.RawMessage `json:"mcp_servers"`
+	Model                 *string                    `json:"model"`
+	ModelReasoningEffort  *string                    `json:"model_reasoning_effort"`
+	ModelReasoningSummary *string                    `json:"model_reasoning_summary"`
+	ServiceTier           *string                    `json:"service_tier"`
 }
 
 type accountResponse struct {
@@ -128,6 +129,7 @@ type collaborationModeListResponse struct {
 
 // threadStartParams also serves thread/resume, which adds ThreadID.
 type threadStartParams struct {
+	Environments          []string       `json:"environments,omitzero"`
 	Config                map[string]any `json:"config,omitempty"`
 	DeveloperInstructions string         `json:"developerInstructions,omitempty"`
 	ThreadID              string         `json:"threadId,omitempty"`
@@ -190,6 +192,7 @@ type userInput struct {
 }
 
 type turnStartParams struct {
+	Environments       []string           `json:"environments,omitzero"`
 	ThreadID           string             `json:"threadId"`
 	Input              []userInput        `json:"input"`
 	Model              string             `json:"model,omitempty"`

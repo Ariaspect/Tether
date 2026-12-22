@@ -909,13 +909,13 @@ func (m *Manager) createSession(ctx context.Context, req *nodev1.CreateSessionRe
 	if err != nil {
 		return nil, err
 	}
-	if loc, ok := m.workspaces.(Locator); ok && !agent.RemoteWorkspaces && !agent.NodeTargetMcp {
+	if loc, ok := m.workspaces.(Locator); ok && !agent.RemoteWorkspaces {
 		id, _, err := loc.Location(req.Workspace)
 		if err != nil {
 			return nil, err
 		}
-		if strings.HasPrefix(id, "node:") {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, driver.ErrRemoteUnsupported.Error())
+		if id != "" && id != "local" {
+			return nil, connect.NewError(connect.CodeFailedPrecondition, cmp.Or(agent.RemoteUnavailableReason, driver.ErrRemoteUnsupported.Error()))
 		}
 	}
 	if agent.UnavailableReason != "" {

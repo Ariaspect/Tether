@@ -48,8 +48,9 @@ const (
 )
 
 type Node struct {
-	layout Layout
-	stop   func()
+	processes wstarget.Processes
+	layout    Layout
+	stop      func()
 	// targets are the machines of workspaces not on this node.
 	targets *wstarget.Registry
 	// forwards reach the servers of remote workspaces.
@@ -162,6 +163,7 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 		return nil, err
 	}
 	n.connectors = newConnectors(ctx, key, spki, entries.Bootstrap)
+	n.connectors.revoke = n.processes.Revoke
 	if n.roster, err = openRoster(st, n.publish, n.sessions, spki, entries.Root, n.connectors); err != nil {
 		n.sessions.Close()
 		n.review.Close()
@@ -209,7 +211,7 @@ func (n *Node) publish(ev *nodev1.Event) {
 // Handler serves the node API.
 func (n *Node) Handler() http.Handler {
 	server := connect.NewServer()
-	nodev1connect.RegisterTargetServiceHandler(server, targetService{n: n})
+	nodev1connect.RegisterTargetServiceHandler(server, targetService{n: n, Service: wstarget.Service{Processes: &n.processes}})
 	nodev1connect.RegisterSystemServiceHandler(server, systemService{n: n})
 	nodev1connect.RegisterAgentServiceHandler(server, agentService{n})
 	nodev1connect.RegisterWorkspaceServiceHandler(server, workspaceService{n: n})
@@ -260,6 +262,7 @@ func (n *Node) OrchToken(sessionName string, hopCount int) string {
 
 // Close stops every agent process and terminal and closes the store.
 func (n *Node) Close() error {
+	n.processes.Close()
 	n.plugins.close()
 	n.browser.Close()
 	n.health.Close()

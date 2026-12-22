@@ -90,7 +90,7 @@ type mcpCall struct {
 // remoteTool is the remote tool u calls, "" when u calls none of them.
 func remoteTool(u *toolCallUpdate) string {
 	if u.Name != nil {
-		for _, prefix := range []string{"mcp__target__", "target_", "target/"} {
+		for _, prefix := range []string{"mcp__target__", "target_", "target/", "target-"} {
 			if name, ok := strings.CutPrefix(*u.Name, prefix); ok && slices.Contains(tools.Names, name) {
 				return name
 			}

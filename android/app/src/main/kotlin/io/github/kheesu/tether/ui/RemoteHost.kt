@@ -14,12 +14,17 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import io.github.kheesu.tether.tr
-import tether.node.v1.Agent
 import tether.node.v1.Workspace
 
 // How a workspace on another machine shows, as on the web: its host next to
@@ -34,18 +39,31 @@ fun Workspace.location(): String = remoteHost().let { if (it.isEmpty()) path els
 /** Whether the node's last check found the workspace's machine unreachable. */
 fun Workspace.hostUnreachable(): Boolean = hasTargetStatus() && !targetStatus.reachable
 
-/**
- * Whether the agent, having no remote tools, works on workspace's machine by
- * following ssh instructions: weaker than remote tools, so the picker says so.
- */
-fun Agent.sshInstructionsIn(workspace: Workspace?): Boolean =
-    workspace != null && workspace.remoteHost().isNotEmpty() && !remoteWorkspaces
-
 /** A banner while the node can't reach a remote workspace's host; nothing otherwise. */
 @Composable
 fun RemoteHostBanner(workspace: Workspace?, modifier: Modifier = Modifier) {
-    if (workspace == null || !workspace.hostUnreachable()) return
-    val host = workspace.remoteHost()
+    if (workspace == null) return
+    val down = workspace.hostUnreachable()
+    var lost by remember(workspace.target) { mutableStateOf(false) }
+    LaunchedEffect(down, workspace.target) {
+        if (down && workspace.target.startsWith("node:")) {
+            lost = true
+        } else if (lost) {
+            delay(4000)
+            lost = false
+        }
+    }
+    if (!down) {
+        if (lost && workspace.hasTargetStatus()) {
+            Text(
+                tr("Reconnected. Check command results before retrying."),
+                modifier = modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        return
+    }
+    val host = workspace.remoteHost().ifEmpty { workspace.target.removePrefix("node:") }
     val error = MaterialTheme.colorScheme.error
     Row(
         modifier
@@ -60,7 +78,7 @@ fun RemoteHostBanner(workspace: Workspace?, modifier: Modifier = Modifier) {
     ) {
         Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = error, modifier = Modifier.size(16.dp))
         Text(
-            tr("{0} can't be reached: {1}. The session is kept; its tools fail until {0} is back.", host, workspace.targetStatus.error),
+            if (workspace.target.startsWith("node:")) tr("Reconnecting to {0}. Remote commands may still be running. Check their status before retrying.", host) else tr("{0} can't be reached: {1}. The session is kept; its tools fail until {0} is back.", host, workspace.targetStatus.error),
             style = MaterialTheme.typography.labelSmall,
             color = error,
         )

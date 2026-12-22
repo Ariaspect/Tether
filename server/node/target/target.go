@@ -34,6 +34,8 @@ type Target interface {
 
 // ExecSpec is a command for a target to run.
 type ExecSpec struct {
+	// Owner opts a non-interactive MCP shell into node-managed recovery.
+	Owner string
 	// Argv is the program and its arguments; Argv[0] is looked up in PATH.
 	Argv []string
 	// Dir is the working directory; empty means the target's default (the
@@ -109,6 +111,8 @@ func FromContext(ctx context.Context) Target {
 	}
 	return Local{}
 }
+
+var ErrOutcomeUnknown = errors.New("connection lost, outcome unknown. Verify remote state before retrying")
 
 // ErrTooLarge is a file over ReadFile's limit.
 var ErrTooLarge = errors.New("file is too large")

@@ -1,0 +1,56 @@
+name: Remote tool contracts
+
+on:
+  pull_request:
+    paths: ["server/node/driver/**", "server/node/target/**", ".github/workflows/remote-tools.yml"]
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  remote-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - driver: claude
+            package: "@anthropic-ai/claude-code"
+            version: "2.1.337"
+          - driver: claude
+            package: "@anthropic-ai/claude-code"
+            version: "2.1.355"
+          - driver: codex
+            package: "@openai/codex"
+            version: "0.179.0"
+          - driver: opencode
+            package: "opencode-ai"
+            version: "1.19.6"
+          - driver: copilot
+            package: "@github/copilot"
+            version: "1.0.129"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Build and exercise driver with a local mock provider
+        working-directory: server
+        env:
+          PACKAGE: ${{ matrix.package }}
+          VERSION: ${{ github.event_name == 'schedule' && 'latest' || matrix.version }}
+          DRIVER: ${{ matrix.driver }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cli" "$PACKAGE@$VERSION"
+          go test -c -o "$RUNNER_TEMP/contract" ./node/driver
+          env -i HOME="$RUNNER_TEMP" PATH="$RUNNER_TEMP/cli/node_modules/.bin:$PATH" TETHER_TEST_REMOTE_CLI="$DRIVER" "$RUNNER_TEMP/contract" -test.run '^TestRemoteCLI$' -test.timeout 60s -test.v

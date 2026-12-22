@@ -103,9 +103,13 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
     val node = nodeId?.let { state.nodes[it] }
     val chosenWorkspaceObj = selectedWorkspace?.workspace
     val chosenWorkspace = chosenWorkspaceObj?.name
-    val agents = node?.agents.orEmpty().filter { chosenWorkspaceObj?.target?.startsWith("node:") != true || it.remoteWorkspaces || it.nodeTargetMcp }
+    val agents = node?.agents.orEmpty().map { a ->
+        if (!chosenWorkspaceObj?.target.isNullOrEmpty() && !a.remoteWorkspaces && a.unavailableReason.isEmpty()) {
+            a.toBuilder().setUnavailableReason(a.remoteUnavailableReason.ifEmpty { tr("Restricted remote tools unavailable") }).build()
+        } else a
+    }
     var agentId by rememberSaveable { mutableStateOf<String?>(null) }
-    val agent = agents.firstOrNull { it.id == agentId } ?: agents.firstOrNull { it.unavailableReason.isEmpty() }
+    val agent = agents.firstOrNull { it.id == agentId && it.unavailableReason.isEmpty() } ?: agents.firstOrNull { it.unavailableReason.isEmpty() }
     var model by rememberSaveable { mutableStateOf("") }
     var mode by rememberSaveable { mutableStateOf("") }
     var planMode by rememberSaveable { mutableStateOf(false) }
@@ -399,7 +403,7 @@ fun NewSessionScreen(store: Store, hub: Hub, state: AppState, route: Route.NewSe
                             ) {
                                 AgentBrandIcon(a.id, size = 19.dp)
                                 Text(
-                                    text = if (available && a.sshInstructionsIn(chosenWorkspaceObj)) tr("{0} · over SSH", agentProductName(a.id, a.title)) else agentProductName(a.id, a.title),
+                                    text = if (!available && a.remoteUnavailableReason.isNotEmpty() && !chosenWorkspaceObj?.target.isNullOrEmpty()) a.unavailableReason else agentProductName(a.id, a.title),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     color = if (available) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),

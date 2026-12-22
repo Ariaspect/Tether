@@ -21,6 +21,8 @@ func runMCPTarget(ctx context.Context, args []string) error {
 	sshConfig := flags.String("ssh-config", "", "ssh config file in place of ~/.ssh/config")
 	controlDir := flags.String("control-dir", "", "directory of ssh master connection sockets")
 	relay := flags.String("relay-sock", "", "private target relay")
+	owner := flags.String("owner", "", "session owning recoverable commands")
+	readOnly := flags.Bool("read-only", false, "expose only read operations")
 	flags.Parse(args)
 	if *root == "" {
 		return fmt.Errorf("mcp-target: --root is required")
@@ -39,5 +41,8 @@ func runMCPTarget(ctx context.Context, args []string) error {
 		return err
 	}
 	defer t.Close()
-	return tools.New(t, *root).Serve(ctx, os.Stdin, os.Stdout)
+	srv := tools.New(t, *root)
+	srv.Restricted = *readOnly
+	srv.Owner = *owner
+	return srv.Serve(ctx, os.Stdin, os.Stdout)
 }

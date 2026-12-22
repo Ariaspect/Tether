@@ -111,7 +111,7 @@ func TestRemoteAntigravity(t *testing.T) {
 
 // Agents that can't be kept to the remote tools refuse a remote workspace.
 func TestRemoteUnsupported(t *testing.T) {
-	d := New(Agent{ID: "opencode", Command: "opencode"}, t.TempDir(), "")
+	d := New(Agent{ID: "unknown", Command: "unsupported"}, t.TempDir(), "")
 	_, err := d.Start(context.Background(), driver.Spec{Cwd: t.TempDir(), Remote: &driver.Remote{Target: "ssh:deck", Dir: "/srv/p", Tools: []string{"x"}}})
 	if err != driver.ErrRemoteUnsupported {
 		t.Fatalf("err %v", err)
@@ -135,21 +135,14 @@ func TestExtraMCPServers(t *testing.T) {
 	}
 }
 
-func TestNodeMCPOptIn(t *testing.T) {
-	t.Setenv("TETHER_NODE_MCP_AGENTS", "opencode,copilot")
+func TestRemotePrompt(t *testing.T) {
 	r := &driver.Remote{Target: "node:box", Dir: "/remote", Tools: []string{"tether-node", "mcp-target"}}
 	for _, id := range []string{"opencode", "copilot"} {
-		if !r.NodeMCP(id) {
-			t.Fatal(id)
-		}
 		c := &conn{agentID: id, spec: driver.Spec{Remote: r}}
 		prompt := c.buildPrompt(driver.Input{Text: "hello"})[0].(textBlock)
 		if !strings.Contains(prompt.Text, "/remote") || !strings.Contains(prompt.Text, "hello") {
 			t.Fatal(prompt)
 		}
 	}
-	r.Target = "ssh:box"
-	if r.NodeMCP("copilot") {
-		t.Fatal("changed legacy SSH behavior")
-	}
+
 }

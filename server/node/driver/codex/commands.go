@@ -105,7 +105,7 @@ var codexImageTypes = map[string]bool{
 // turnRequest is the request that starts the turn the user's input asks for.
 func (c *conn) turnRequest(in driver.Input, s driver.Settings) (method string, params any) {
 	name, args, ok := slashCommand(in.Text)
-	if len(in.Attachments) == 0 {
+	if c.spec.Remote == nil && len(in.Attachments) == 0 {
 		switch {
 		case ok && name == "compact":
 			return "thread/compact/start", threadRef{ThreadID: c.threadID}
@@ -119,6 +119,9 @@ func (c *conn) turnRequest(in driver.Input, s driver.Settings) (method string, p
 	}
 	p := turnParams(c.threadID, c.buildUserInputs(in), s, c.threadModel, c.summary)
 	p.SandboxPolicy = c.sandbox(p.SandboxPolicy)
+	if c.spec.Remote != nil {
+		p.Environments = []string{}
+	}
 	return "turn/start", p
 }
 

@@ -43,7 +43,7 @@ func (d *Driver) CloudConversations(ctx context.Context) ([]driver.CloudConversa
 func (d *Driver) ConnectCloud(handle string) (driver.Conn, error) { return cloud.Connect(handle) }
 
 func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
-	agent := &nodev1.Agent{Id: "codex", Title: "Codex", NodeTargetMcp: driver.NodeMCPEnabled("codex"), Modes: modes, DefaultMode: "default"}
+	agent := &nodev1.Agent{Id: "codex", Title: "Codex", Modes: modes, DefaultMode: "default"}
 	path, err := exec.LookPath(d.Bin)
 	if err == nil {
 		agent.Path = filepath.ToSlash(path)
@@ -52,12 +52,16 @@ func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 	if err != nil {
 		agent.UnavailableReason = proc.Unavailable(d.Bin, err)
 	}
+	driver.CheckRemote(agent)
 	return agent
 }
 
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
-	if spec.Remote != nil && !spec.Remote.NodeMCP("codex") {
-		return nil, driver.ErrRemoteUnsupported
+	if spec.Remote != nil {
+		if err := driver.ValidateRemote(d.Agent(ctx), spec.Remote); err != nil {
+			return nil, err
+		}
+		spec.ExtraMCPServers = nil
 	}
 	if spec.Remote == nil && spec.TrackNativeTurns && spec.Resume != "" {
 		socket, err := localAppServerSocket()
@@ -70,7 +74,13 @@ func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, erro
 			return nil, err
 		}
 	}
-	p, err := proc.StartWithEnv(spec.Cwd, spec.Env, d.Bin, "app-server")
+	argv := []string{"app-server"}
+	if spec.Remote != nil {
+		for _, feature := range []string{"hooks", "plugins", "apps", "multi_agent", "multi_agent_v2", "shell_tool", "view_image", "unified_exec", "shell_snapshot", "in_app_browser"} {
+			argv = append(argv, "-c", "features."+feature+"=false")
+		}
+	}
+	p, err := proc.StartWithEnv(spec.Cwd, spec.Env, d.Bin, argv...)
 	if err != nil {
 		return nil, err
 	}
@@ -214,7 +224,9 @@ func (c *conn) handshake() {
 	close(c.ready)
 	c.emit(driver.Handle{Value: c.threadID})
 	c.emit(c.selection(res))
-	c.loadSkills()
+	if c.spec.Remote == nil {
+		c.loadSkills()
+	}
 }
 
 func (c *conn) startThread(ctx context.Context) (*threadResponse, error) {
@@ -243,7 +255,18 @@ func (c *conn) startThread(ctx context.Context) (*threadResponse, error) {
 			name, command, args := r.MCPServer()
 			params.Sandbox = "read-only"
 			params.DeveloperInstructions = r.Prompt("target MCP")
-			params.Config = map[string]any{"mcp_servers": map[string]any{name: map[string]any{"command": command, "args": args, "required": true}}}
+			if method == "thread/start" {
+				params.Environments = []string{}
+			}
+			servers := map[string]any{}
+			for key := range cfg.Config.MCPServers {
+				if key == name {
+					return nil, errors.New("a configured MCP server conflicts with Tether target")
+				}
+				servers[key] = map[string]any{"enabled": false}
+			}
+			servers[name] = map[string]any{"command": command, "args": args, "required": true}
+			params.Config = map[string]any{"mcp_servers": servers, "features": map[string]any{"multi_agent": false, "apps": false, "hooks": false}}
 		}
 		if err := callInto(ctx, c.peer, method, params, res); err != nil {
 			return nil, err

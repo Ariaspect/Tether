@@ -19,6 +19,7 @@ import (
 
 // Service is accessible only over authenticated node links.
 type Service struct {
+	Processes *Processes
 	rpc.UnimplementedTargetServiceHandler
 }
 

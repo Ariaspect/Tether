@@ -95,7 +95,7 @@ type RemoteInteractive interface {
 
 // ErrRemoteUnsupported tells that a driver cannot yet run an agent whose
 // workspace is on another machine.
-var ErrRemoteUnsupported = errors.New("this agent cannot work on a workspace on another machine yet; use Claude Code or Antigravity")
+var ErrRemoteUnsupported = errors.New("restricted remote tools are unavailable for this agent")
 
 // ErrRestart tells that the agent takes the settings only in a new process.
 var ErrRestart = errors.New("the agent must restart to apply these settings")

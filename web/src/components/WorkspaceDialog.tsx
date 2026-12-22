@@ -96,7 +96,7 @@ export function WorkspaceDialog({
     nodes[hub]?.node.info?.os !== "windows" &&
     nodes[hub]?.node.info?.nodeTargets &&
     nodes[browse]?.node.info?.nodeTargets &&
-    nodes[hub]?.agents.some((a) => (a.remoteWorkspaces || a.nodeTargetMcp) && !a.unavailableReason);
+    nodes[hub]?.agents.some((a) => a.remoteWorkspaces && !a.unavailableReason);
   const available = browse && nodes[browse]?.agents.some((a) => !a.unavailableReason);
   const relay = canRelay && (!local || !available);
   const runner = relay ? hub : browse;

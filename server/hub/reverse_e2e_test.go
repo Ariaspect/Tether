@@ -185,6 +185,14 @@ func testReverseLifecycle(t *testing.T, relay bool) {
 			t.Fatal(err)
 		}
 		dir := t.TempDir()
+		var out bytes.Buffer
+		job, err := dest.Start(th.ctx, target.ExecSpec{Owner: "sessions/reverse", Dir: dir, Argv: []string{"sh", "-c", "printf managed"}, Stdout: &out})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := job.Wait(); err != nil || out.String() != "managed" {
+			t.Fatalf("reverse process %q: %v", out.String(), err)
+		}
 		local := th.client("/nodes/" + th.local)
 		ws, err := nodev1connect.NewWorkspaceServiceClient(local).CreateWorkspace(th.ctx, &nodev1.CreateWorkspaceRequest{Target: dest.ID(), Path: dir})
 		if err != nil {

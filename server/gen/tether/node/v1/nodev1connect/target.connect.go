@@ -34,6 +34,14 @@ const (
 	TargetServiceMakeTempProcedure = "/tether.node.v1.TargetService/MakeTemp"
 	// TargetServiceExecProcedure is the procedure name of the TargetService's Exec RPC.
 	TargetServiceExecProcedure = "/tether.node.v1.TargetService/Exec"
+	// TargetServiceStartProcessProcedure is the procedure name of the TargetService's StartProcess RPC.
+	TargetServiceStartProcessProcedure = "/tether.node.v1.TargetService/StartProcess"
+	// TargetServiceAttachProcessProcedure is the procedure name of the TargetService's AttachProcess
+	// RPC.
+	TargetServiceAttachProcessProcedure = "/tether.node.v1.TargetService/AttachProcess"
+	// TargetServiceSignalProcessProcedure is the procedure name of the TargetService's SignalProcess
+	// RPC.
+	TargetServiceSignalProcessProcedure = "/tether.node.v1.TargetService/SignalProcess"
 	// TargetServiceFilesProcedure is the procedure name of the TargetService's Files RPC.
 	TargetServiceFilesProcedure = "/tether.node.v1.TargetService/Files"
 )
@@ -74,6 +82,27 @@ var (
 			Procedure:  TargetServiceExecProcedure,
 		}
 	})
+	targetServiceStartProcessSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_node_v1_target_proto.Services().ByName("TargetService").Methods().ByName("StartProcess"),
+			Procedure:  TargetServiceStartProcessProcedure,
+		}
+	})
+	targetServiceAttachProcessSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_node_v1_target_proto.Services().ByName("TargetService").Methods().ByName("AttachProcess"),
+			Procedure:  TargetServiceAttachProcessProcedure,
+		}
+	})
+	targetServiceSignalProcessSpec = sync.OnceValue(func() connect.Spec {
+		return connect.Spec{
+			StreamType: connect.StreamTypeUnary,
+			Schema:     v1.File_tether_node_v1_target_proto.Services().ByName("TargetService").Methods().ByName("SignalProcess"),
+			Procedure:  TargetServiceSignalProcessProcedure,
+		}
+	})
 	targetServiceFilesSpec = sync.OnceValue(func() connect.Spec {
 		return connect.Spec{
 			StreamType: connect.StreamTypeBidi,
@@ -90,6 +119,10 @@ type TargetServiceClient interface {
 	Resolve(context.Context, *v1.ResolveRequest) (*v1.ResolveResponse, error)
 	MakeTemp(context.Context, *v1.MakeTempRequest) (*v1.MakeTempResponse, error)
 	Exec(context.Context) (TargetServiceExecClientStream, error)
+	// Manage non-interactive MCP jobs independently of the link.
+	StartProcess(context.Context, *v1.StartProcessRequest) (*v1.StartProcessResponse, error)
+	AttachProcess(context.Context, *v1.AttachProcessRequest) (*v1.AttachProcessResponse, error)
+	SignalProcess(context.Context, *v1.SignalProcessRequest) (*v1.SignalProcessResponse, error)
 	// SFTP packets over the authenticated node link, without SSH.
 	Files(context.Context) (TargetServiceFilesClientStream, error)
 }
@@ -179,6 +212,10 @@ type TargetServiceHandler interface {
 	Resolve(context.Context, *v1.ResolveRequest) (*v1.ResolveResponse, error)
 	MakeTemp(context.Context, *v1.MakeTempRequest) (*v1.MakeTempResponse, error)
 	Exec(context.Context, TargetServiceExecServerStream) error
+	// Manage non-interactive MCP jobs independently of the link.
+	StartProcess(context.Context, *v1.StartProcessRequest) (*v1.StartProcessResponse, error)
+	AttachProcess(context.Context, *v1.AttachProcessRequest) (*v1.AttachProcessResponse, error)
+	SignalProcess(context.Context, *v1.SignalProcessRequest) (*v1.SignalProcessResponse, error)
 	// SFTP packets over the authenticated node link, without SSH.
 	Files(context.Context, TargetServiceFilesServerStream) error
 }
@@ -193,6 +230,9 @@ func RegisterTargetServiceHandler(server *connect.Server, svc TargetServiceHandl
 		connect.Method{Spec: targetServiceResolveSpec(), Handler: adapter.resolve},
 		connect.Method{Spec: targetServiceMakeTempSpec(), Handler: adapter.makeTemp},
 		connect.Method{Spec: targetServiceExecSpec(), Handler: adapter.exec},
+		connect.Method{Spec: targetServiceStartProcessSpec(), Handler: adapter.startProcess},
+		connect.Method{Spec: targetServiceAttachProcessSpec(), Handler: adapter.attachProcess},
+		connect.Method{Spec: targetServiceSignalProcessSpec(), Handler: adapter.signalProcess},
 		connect.Method{Spec: targetServiceFilesSpec(), Handler: adapter.files},
 	)
 }
@@ -268,6 +308,18 @@ func (UnimplementedTargetServiceHandler) Exec(context.Context, TargetServiceExec
 	return connect.NewError(connect.CodeUnimplemented, "tether.node.v1.TargetService.Exec is not implemented")
 }
 
+func (UnimplementedTargetServiceHandler) StartProcess(context.Context, *v1.StartProcessRequest) (*v1.StartProcessResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.node.v1.TargetService.StartProcess is not implemented")
+}
+
+func (UnimplementedTargetServiceHandler) AttachProcess(context.Context, *v1.AttachProcessRequest) (*v1.AttachProcessResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.node.v1.TargetService.AttachProcess is not implemented")
+}
+
+func (UnimplementedTargetServiceHandler) SignalProcess(context.Context, *v1.SignalProcessRequest) (*v1.SignalProcessResponse, error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, "tether.node.v1.TargetService.SignalProcess is not implemented")
+}
+
 func (UnimplementedTargetServiceHandler) Files(context.Context, TargetServiceFilesServerStream) error {
 	return connect.NewError(connect.CodeUnimplemented, "tether.node.v1.TargetService.Files is not implemented")
 }
@@ -314,6 +366,30 @@ func (c *targetServiceClient) Exec(ctx context.Context) (TargetServiceExecClient
 		return TargetServiceExecClientStream{}, err
 	}
 	return TargetServiceExecClientStream{stream: stream}, nil
+}
+
+func (c *targetServiceClient) StartProcess(ctx context.Context, req *v1.StartProcessRequest) (*v1.StartProcessResponse, error) {
+	var res v1.StartProcessResponse
+	if err := c.client.CallUnary(ctx, targetServiceStartProcessSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *targetServiceClient) AttachProcess(ctx context.Context, req *v1.AttachProcessRequest) (*v1.AttachProcessResponse, error) {
+	var res v1.AttachProcessResponse
+	if err := c.client.CallUnary(ctx, targetServiceAttachProcessSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
+}
+
+func (c *targetServiceClient) SignalProcess(ctx context.Context, req *v1.SignalProcessRequest) (*v1.SignalProcessResponse, error) {
+	var res v1.SignalProcessResponse
+	if err := c.client.CallUnary(ctx, targetServiceSignalProcessSpec(), req, &res); err != nil {
+		return nil, err
+	}
+	return &res, nil
 }
 
 func (c *targetServiceClient) Files(ctx context.Context) (TargetServiceFilesClientStream, error) {
@@ -376,6 +452,42 @@ func (h targetServiceHandler) makeTemp(ctx context.Context, _ connect.Spec, stre
 
 func (h targetServiceHandler) exec(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
 	return h.svc.Exec(ctx, TargetServiceExecServerStream{stream: stream})
+}
+
+func (h targetServiceHandler) startProcess(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.StartProcessRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.StartProcess(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h targetServiceHandler) attachProcess(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.AttachProcessRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.AttachProcess(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
+}
+
+func (h targetServiceHandler) signalProcess(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {
+	var req v1.SignalProcessRequest
+	if err := stream.Receive(&req); err != nil {
+		return err
+	}
+	res, err := h.svc.SignalProcess(ctx, &req)
+	if err != nil {
+		return err
+	}
+	return stream.Send(res)
 }
 
 func (h targetServiceHandler) files(ctx context.Context, _ connect.Spec, stream connect.ServerStream) error {

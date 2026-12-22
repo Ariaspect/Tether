@@ -16,7 +16,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file tether/node/v1/target.proto.
  */
 export const file_tether_node_v1_target: GenFile = /*@__PURE__*/
-  fileDesc("Cht0ZXRoZXIvbm9kZS92MS90YXJnZXQucHJvdG8SDnRldGhlci5ub2RlLnYxIp0BCgtFeGVjUmVxdWVzdBIMCgRhcmd2GAEgAygJEgsKA2RpchgCIAEoCRILCgNlbnYYAyADKAkSDQoFc3RkaW4YBCABKAwSCwoDZW9mGAUgASgIEhEKCXRlcm1pbmF0ZRgGIAEoCBIMCgRraWxsGAcgASgIEikKA3B0eRgIIAEoCzIcLnRldGhlci5ub2RlLnYxLlRlcm1pbmFsU2l6ZSJlCgxFeGVjUmVzcG9uc2USDwoHc3RhcnRlZBgBIAEoCBIOCgZzdGRvdXQYAiABKAwSDgoGc3RkZXJyGAMgASgMEhYKCWV4aXRfY29kZRgEIAEoBUgAiAEBQgwKCl9leGl0X2NvZGUiHAoMRmlsZXNSZXF1ZXN0EgwKBGRhdGEYASABKAwiHQoNRmlsZXNSZXNwb25zZRIMCgRkYXRhGAEgASgMIh4KDlJlc29sdmVSZXF1ZXN0EgwKBHBhdGgYASABKAkiHwoPUmVzb2x2ZVJlc3BvbnNlEgwKBHBhdGgYASABKAkiIQoPTWFrZVRlbXBSZXF1ZXN0Eg4KBnByZWZpeBgBIAEoCSIgChBNYWtlVGVtcFJlc3BvbnNlEgwKBHBhdGgYASABKAkiQQoQU2NhblBvcnRzUmVxdWVzdBItCgp3b3Jrc3BhY2VzGAEgAygLMhkudGV0aGVyLm5vZGUudjEuV29ya3NwYWNlIkEKEVNjYW5Qb3J0c1Jlc3BvbnNlEiwKBXBvcnRzGAEgAygLMh0udGV0aGVyLm5vZGUudjEuTGlzdGVuaW5nUG9ydCIeCg9TdG9wUG9ydFJlcXVlc3QSCwoDcGlkGAEgASgNIhIKEFN0b3BQb3J0UmVzcG9uc2Uy3AMKDVRhcmdldFNlcnZpY2USUAoJU2NhblBvcnRzEiAudGV0aGVyLm5vZGUudjEuU2NhblBvcnRzUmVxdWVzdBohLnRldGhlci5ub2RlLnYxLlNjYW5Qb3J0c1Jlc3BvbnNlEk0KCFN0b3BQb3J0Eh8udGV0aGVyLm5vZGUudjEuU3RvcFBvcnRSZXF1ZXN0GiAudGV0aGVyLm5vZGUudjEuU3RvcFBvcnRSZXNwb25zZRJKCgdSZXNvbHZlEh4udGV0aGVyLm5vZGUudjEuUmVzb2x2ZVJlcXVlc3QaHy50ZXRoZXIubm9kZS52MS5SZXNvbHZlUmVzcG9uc2USTQoITWFrZVRlbXASHy50ZXRoZXIubm9kZS52MS5NYWtlVGVtcFJlcXVlc3QaIC50ZXRoZXIubm9kZS52MS5NYWtlVGVtcFJlc3BvbnNlEkUKBEV4ZWMSGy50ZXRoZXIubm9kZS52MS5FeGVjUmVxdWVzdBocLnRldGhlci5ub2RlLnYxLkV4ZWNSZXNwb25zZSgBMAESSAoFRmlsZXMSHC50ZXRoZXIubm9kZS52MS5GaWxlc1JlcXVlc3QaHS50ZXRoZXIubm9kZS52MS5GaWxlc1Jlc3BvbnNlKAEwAUK2AQoSY29tLnRldGhlci5ub2RlLnYxQgtUYXJnZXRQcm90b1ABWjlnaXRodWIuY29tL2toZWVzdS90ZXRoZXIvc2VydmVyL2dlbi90ZXRoZXIvbm9kZS92MTtub2RldjGiAgNUTliqAg5UZXRoZXIuTm9kZS5WMcoCDlRldGhlclxOb2RlXFYx4gIaVGV0aGVyXE5vZGVcVjFcR1BCTWV0YWRhdGHqAhBUZXRoZXI6Ok5vZGU6OlYxYgZwcm90bzM", [file_tether_node_v1_port, file_tether_node_v1_workspace, file_tether_node_v1_terminal]);
+  fileDesc("Cht0ZXRoZXIvbm9kZS92MS90YXJnZXQucHJvdG8SDnRldGhlci5ub2RlLnYxIp0BCgtFeGVjUmVxdWVzdBIMCgRhcmd2GAEgAygJEgsKA2RpchgCIAEoCRILCgNlbnYYAyADKAkSDQoFc3RkaW4YBCABKAwSCwoDZW9mGAUgASgIEhEKCXRlcm1pbmF0ZRgGIAEoCBIMCgRraWxsGAcgASgIEikKA3B0eRgIIAEoCzIcLnRldGhlci5ub2RlLnYxLlRlcm1pbmFsU2l6ZSJlCgxFeGVjUmVzcG9uc2USDwoHc3RhcnRlZBgBIAEoCBIOCgZzdGRvdXQYAiABKAwSDgoGc3RkZXJyGAMgASgMEhYKCWV4aXRfY29kZRgEIAEoBUgAiAEBQgwKCl9leGl0X2NvZGUiHAoMRmlsZXNSZXF1ZXN0EgwKBGRhdGEYASABKAwiHQoNRmlsZXNSZXNwb25zZRIMCgRkYXRhGAEgASgMIh4KDlJlc29sdmVSZXF1ZXN0EgwKBHBhdGgYASABKAkiHwoPUmVzb2x2ZVJlc3BvbnNlEgwKBHBhdGgYASABKAkiIQoPTWFrZVRlbXBSZXF1ZXN0Eg4KBnByZWZpeBgBIAEoCSIgChBNYWtlVGVtcFJlc3BvbnNlEgwKBHBhdGgYASABKAkiQQoQU2NhblBvcnRzUmVxdWVzdBItCgp3b3Jrc3BhY2VzGAEgAygLMhkudGV0aGVyLm5vZGUudjEuV29ya3NwYWNlIkEKEVNjYW5Qb3J0c1Jlc3BvbnNlEiwKBXBvcnRzGAEgAygLMh0udGV0aGVyLm5vZGUudjEuTGlzdGVuaW5nUG9ydCIeCg9TdG9wUG9ydFJlcXVlc3QSCwoDcGlkGAEgASgNIhIKEFN0b3BQb3J0UmVzcG9uc2UiNAoKUHJvY2Vzc1JlZhINCgVvd25lchgBIAEoCRILCgNkaXIYAiABKAkSCgoCaWQYAyABKAkiWQoTU3RhcnRQcm9jZXNzUmVxdWVzdBInCgNyZWYYASABKAsyGi50ZXRoZXIubm9kZS52MS5Qcm9jZXNzUmVmEgwKBGFyZ3YYAiADKAkSCwoDZW52GAMgAygJIhYKFFN0YXJ0UHJvY2Vzc1Jlc3BvbnNlIk8KFEF0dGFjaFByb2Nlc3NSZXF1ZXN0EicKA3JlZhgBIAEoCzIaLnRldGhlci5ub2RlLnYxLlByb2Nlc3NSZWYSDgoGb2Zmc2V0GAIgASgEIl0KFUF0dGFjaFByb2Nlc3NSZXNwb25zZRIOCgZvZmZzZXQYASABKAQSDgoGb3V0cHV0GAIgASgMEhYKCWV4aXRfY29kZRgDIAEoBUgAiAEBQgwKCl9leGl0X2NvZGUiTQoUU2lnbmFsUHJvY2Vzc1JlcXVlc3QSJwoDcmVmGAEgASgLMhoudGV0aGVyLm5vZGUudjEuUHJvY2Vzc1JlZhIMCgRraWxsGAIgASgIIhcKFVNpZ25hbFByb2Nlc3NSZXNwb25zZTLzBQoNVGFyZ2V0U2VydmljZRJQCglTY2FuUG9ydHMSIC50ZXRoZXIubm9kZS52MS5TY2FuUG9ydHNSZXF1ZXN0GiEudGV0aGVyLm5vZGUudjEuU2NhblBvcnRzUmVzcG9uc2USTQoIU3RvcFBvcnQSHy50ZXRoZXIubm9kZS52MS5TdG9wUG9ydFJlcXVlc3QaIC50ZXRoZXIubm9kZS52MS5TdG9wUG9ydFJlc3BvbnNlEkoKB1Jlc29sdmUSHi50ZXRoZXIubm9kZS52MS5SZXNvbHZlUmVxdWVzdBofLnRldGhlci5ub2RlLnYxLlJlc29sdmVSZXNwb25zZRJNCghNYWtlVGVtcBIfLnRldGhlci5ub2RlLnYxLk1ha2VUZW1wUmVxdWVzdBogLnRldGhlci5ub2RlLnYxLk1ha2VUZW1wUmVzcG9uc2USRQoERXhlYxIbLnRldGhlci5ub2RlLnYxLkV4ZWNSZXF1ZXN0GhwudGV0aGVyLm5vZGUudjEuRXhlY1Jlc3BvbnNlKAEwARJZCgxTdGFydFByb2Nlc3MSIy50ZXRoZXIubm9kZS52MS5TdGFydFByb2Nlc3NSZXF1ZXN0GiQudGV0aGVyLm5vZGUudjEuU3RhcnRQcm9jZXNzUmVzcG9uc2USXAoNQXR0YWNoUHJvY2VzcxIkLnRldGhlci5ub2RlLnYxLkF0dGFjaFByb2Nlc3NSZXF1ZXN0GiUudGV0aGVyLm5vZGUudjEuQXR0YWNoUHJvY2Vzc1Jlc3BvbnNlElwKDVNpZ25hbFByb2Nlc3MSJC50ZXRoZXIubm9kZS52MS5TaWduYWxQcm9jZXNzUmVxdWVzdBolLnRldGhlci5ub2RlLnYxLlNpZ25hbFByb2Nlc3NSZXNwb25zZRJICgVGaWxlcxIcLnRldGhlci5ub2RlLnYxLkZpbGVzUmVxdWVzdBodLnRldGhlci5ub2RlLnYxLkZpbGVzUmVzcG9uc2UoATABQrYBChJjb20udGV0aGVyLm5vZGUudjFCC1RhcmdldFByb3RvUAFaOWdpdGh1Yi5jb20va2hlZXN1L3RldGhlci9zZXJ2ZXIvZ2VuL3RldGhlci9ub2RlL3YxO25vZGV2MaICA1ROWKoCDlRldGhlci5Ob2RlLlYxygIOVGV0aGVyXE5vZGVcVjHiAhpUZXRoZXJcTm9kZVxWMVxHUEJNZXRhZGF0YeoCEFRldGhlcjo6Tm9kZTo6VjFiBnByb3RvMw", [file_tether_node_v1_port, file_tether_node_v1_workspace, file_tether_node_v1_terminal]);
 
 /**
  * @generated from message tether.node.v1.ExecRequest
@@ -271,6 +271,161 @@ export const StopPortResponseSchema: GenMessage<StopPortResponse> = /*@__PURE__*
   messageDesc(file_tether_node_v1_target, 11);
 
 /**
+ * Random per-call identifier scoped to the owning session and directory.
+ *
+ * @generated from message tether.node.v1.ProcessRef
+ */
+export type ProcessRef = Message<"tether.node.v1.ProcessRef"> & {
+  /**
+   * @generated from field: string owner = 1;
+   */
+  owner: string;
+
+  /**
+   * @generated from field: string dir = 2;
+   */
+  dir: string;
+
+  /**
+   * @generated from field: string id = 3;
+   */
+  id: string;
+};
+
+/**
+ * Describes the message tether.node.v1.ProcessRef.
+ * Use `create(ProcessRefSchema)` to create a new message.
+ */
+export const ProcessRefSchema: GenMessage<ProcessRef> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_target, 12);
+
+/**
+ * @generated from message tether.node.v1.StartProcessRequest
+ */
+export type StartProcessRequest = Message<"tether.node.v1.StartProcessRequest"> & {
+  /**
+   * @generated from field: tether.node.v1.ProcessRef ref = 1;
+   */
+  ref?: ProcessRef | undefined;
+
+  /**
+   * @generated from field: repeated string argv = 2;
+   */
+  argv: string[];
+
+  /**
+   * @generated from field: repeated string env = 3;
+   */
+  env: string[];
+};
+
+/**
+ * Describes the message tether.node.v1.StartProcessRequest.
+ * Use `create(StartProcessRequestSchema)` to create a new message.
+ */
+export const StartProcessRequestSchema: GenMessage<StartProcessRequest> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_target, 13);
+
+/**
+ * @generated from message tether.node.v1.StartProcessResponse
+ */
+export type StartProcessResponse = Message<"tether.node.v1.StartProcessResponse"> & {
+};
+
+/**
+ * Describes the message tether.node.v1.StartProcessResponse.
+ * Use `create(StartProcessResponseSchema)` to create a new message.
+ */
+export const StartProcessResponseSchema: GenMessage<StartProcessResponse> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_target, 14);
+
+/**
+ * @generated from message tether.node.v1.AttachProcessRequest
+ */
+export type AttachProcessRequest = Message<"tether.node.v1.AttachProcessRequest"> & {
+  /**
+   * @generated from field: tether.node.v1.ProcessRef ref = 1;
+   */
+  ref?: ProcessRef | undefined;
+
+  /**
+   * @generated from field: uint64 offset = 2;
+   */
+  offset: bigint;
+};
+
+/**
+ * Describes the message tether.node.v1.AttachProcessRequest.
+ * Use `create(AttachProcessRequestSchema)` to create a new message.
+ */
+export const AttachProcessRequestSchema: GenMessage<AttachProcessRequest> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_target, 15);
+
+/**
+ * Long poll. Output combines stdout and stderr in arrival order.
+ *
+ * @generated from message tether.node.v1.AttachProcessResponse
+ */
+export type AttachProcessResponse = Message<"tether.node.v1.AttachProcessResponse"> & {
+  /**
+   * @generated from field: uint64 offset = 1;
+   */
+  offset: bigint;
+
+  /**
+   * @generated from field: bytes output = 2;
+   */
+  output: Uint8Array;
+
+  /**
+   * @generated from field: optional int32 exit_code = 3;
+   */
+  exitCode?: number | undefined;
+};
+
+/**
+ * Describes the message tether.node.v1.AttachProcessResponse.
+ * Use `create(AttachProcessResponseSchema)` to create a new message.
+ */
+export const AttachProcessResponseSchema: GenMessage<AttachProcessResponse> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_target, 16);
+
+/**
+ * @generated from message tether.node.v1.SignalProcessRequest
+ */
+export type SignalProcessRequest = Message<"tether.node.v1.SignalProcessRequest"> & {
+  /**
+   * @generated from field: tether.node.v1.ProcessRef ref = 1;
+   */
+  ref?: ProcessRef | undefined;
+
+  /**
+   * @generated from field: bool kill = 2;
+   */
+  kill: boolean;
+};
+
+/**
+ * Describes the message tether.node.v1.SignalProcessRequest.
+ * Use `create(SignalProcessRequestSchema)` to create a new message.
+ */
+export const SignalProcessRequestSchema: GenMessage<SignalProcessRequest> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_target, 17);
+
+/**
+ * @generated from message tether.node.v1.SignalProcessResponse
+ */
+export type SignalProcessResponse = Message<"tether.node.v1.SignalProcessResponse"> & {
+};
+
+/**
+ * Describes the message tether.node.v1.SignalProcessResponse.
+ * Use `create(SignalProcessResponseSchema)` to create a new message.
+ */
+export const SignalProcessResponseSchema: GenMessage<SignalProcessResponse> = /*@__PURE__*/
+  messageDesc(file_tether_node_v1_target, 18);
+
+/**
  * Private hub-to-node transport. Never exposed through the public node proxy.
  *
  * @generated from service tether.node.v1.TargetService
@@ -315,6 +470,32 @@ export const TargetService: GenService<{
     methodKind: "bidi_streaming";
     input: typeof ExecRequestSchema;
     output: typeof ExecResponseSchema;
+  },
+  /**
+   * Manage non-interactive MCP jobs independently of the link.
+   *
+   * @generated from rpc tether.node.v1.TargetService.StartProcess
+   */
+  startProcess: {
+    methodKind: "unary";
+    input: typeof StartProcessRequestSchema;
+    output: typeof StartProcessResponseSchema;
+  },
+  /**
+   * @generated from rpc tether.node.v1.TargetService.AttachProcess
+   */
+  attachProcess: {
+    methodKind: "unary";
+    input: typeof AttachProcessRequestSchema;
+    output: typeof AttachProcessResponseSchema;
+  },
+  /**
+   * @generated from rpc tether.node.v1.TargetService.SignalProcess
+   */
+  signalProcess: {
+    methodKind: "unary";
+    input: typeof SignalProcessRequestSchema;
+    output: typeof SignalProcessResponseSchema;
   },
   /**
    * SFTP packets over the authenticated node link, without SSH.

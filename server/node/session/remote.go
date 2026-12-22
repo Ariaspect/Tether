@@ -93,8 +93,7 @@ func (m *Manager) runDir(rel ...string) (string, error) {
 // InteractiveIn is Interactive for a terminal of workspace. For a workspace
 // on another machine, the CLI runs on this node in dir, a scratch directory
 // of the workspace that stays the same so the CLI finds its conversations
-// again, with the workspace's remote tools, or told to work over ssh when it
-// has none; dir is "" otherwise.
+// again. Only drivers with a restricted interactive mode may use it.
 func (m *Manager) InteractiveIn(id, workspace string) (agent *nodev1.Agent, argv []string, dir string, err error) {
 	agent, argv, err = m.Interactive(id)
 	if err != nil {
@@ -110,8 +109,7 @@ func (m *Manager) InteractiveIn(id, workspace string) (agent *nodev1.Agent, argv
 	}
 	d, ok := m.driver(id).(driver.RemoteInteractive)
 	if !ok || !agent.RemoteWorkspaces {
-		// As its sessions do, it works over ssh as AGENTS.md tells it.
-		return agent, argv, dir, writeSSHInstructions(dir, r)
+		return nil, nil, "", driver.ErrRemoteUnsupported
 	}
 	return agent, d.InteractiveRemote(r), dir, nil
 }

@@ -622,6 +622,364 @@ func (*StopPortResponse) Descriptor() ([]byte, []int) {
 	return file_tether_node_v1_target_proto_rawDescGZIP(), []int{11}
 }
 
+// Random per-call identifier scoped to the owning session and directory.
+type ProcessRef struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Owner         string                 `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+	Dir           string                 `protobuf:"bytes,2,opt,name=dir,proto3" json:"dir,omitempty"`
+	Id            string                 `protobuf:"bytes,3,opt,name=id,proto3" json:"id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ProcessRef) Reset() {
+	*x = ProcessRef{}
+	mi := &file_tether_node_v1_target_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ProcessRef) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ProcessRef) ProtoMessage() {}
+
+func (x *ProcessRef) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_target_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ProcessRef.ProtoReflect.Descriptor instead.
+func (*ProcessRef) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_target_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *ProcessRef) GetOwner() string {
+	if x != nil {
+		return x.Owner
+	}
+	return ""
+}
+
+func (x *ProcessRef) GetDir() string {
+	if x != nil {
+		return x.Dir
+	}
+	return ""
+}
+
+func (x *ProcessRef) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+type StartProcessRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ref           *ProcessRef            `protobuf:"bytes,1,opt,name=ref,proto3" json:"ref,omitempty"`
+	Argv          []string               `protobuf:"bytes,2,rep,name=argv,proto3" json:"argv,omitempty"`
+	Env           []string               `protobuf:"bytes,3,rep,name=env,proto3" json:"env,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartProcessRequest) Reset() {
+	*x = StartProcessRequest{}
+	mi := &file_tether_node_v1_target_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartProcessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartProcessRequest) ProtoMessage() {}
+
+func (x *StartProcessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_target_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartProcessRequest.ProtoReflect.Descriptor instead.
+func (*StartProcessRequest) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_target_proto_rawDescGZIP(), []int{13}
+}
+
+func (x *StartProcessRequest) GetRef() *ProcessRef {
+	if x != nil {
+		return x.Ref
+	}
+	return nil
+}
+
+func (x *StartProcessRequest) GetArgv() []string {
+	if x != nil {
+		return x.Argv
+	}
+	return nil
+}
+
+func (x *StartProcessRequest) GetEnv() []string {
+	if x != nil {
+		return x.Env
+	}
+	return nil
+}
+
+type StartProcessResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartProcessResponse) Reset() {
+	*x = StartProcessResponse{}
+	mi := &file_tether_node_v1_target_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartProcessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartProcessResponse) ProtoMessage() {}
+
+func (x *StartProcessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_target_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartProcessResponse.ProtoReflect.Descriptor instead.
+func (*StartProcessResponse) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_target_proto_rawDescGZIP(), []int{14}
+}
+
+type AttachProcessRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ref           *ProcessRef            `protobuf:"bytes,1,opt,name=ref,proto3" json:"ref,omitempty"`
+	Offset        uint64                 `protobuf:"varint,2,opt,name=offset,proto3" json:"offset,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachProcessRequest) Reset() {
+	*x = AttachProcessRequest{}
+	mi := &file_tether_node_v1_target_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachProcessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachProcessRequest) ProtoMessage() {}
+
+func (x *AttachProcessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_target_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachProcessRequest.ProtoReflect.Descriptor instead.
+func (*AttachProcessRequest) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_target_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *AttachProcessRequest) GetRef() *ProcessRef {
+	if x != nil {
+		return x.Ref
+	}
+	return nil
+}
+
+func (x *AttachProcessRequest) GetOffset() uint64 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+// Long poll. Output combines stdout and stderr in arrival order.
+type AttachProcessResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Offset        uint64                 `protobuf:"varint,1,opt,name=offset,proto3" json:"offset,omitempty"`
+	Output        []byte                 `protobuf:"bytes,2,opt,name=output,proto3" json:"output,omitempty"`
+	ExitCode      *int32                 `protobuf:"varint,3,opt,name=exit_code,json=exitCode,proto3,oneof" json:"exit_code,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachProcessResponse) Reset() {
+	*x = AttachProcessResponse{}
+	mi := &file_tether_node_v1_target_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachProcessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachProcessResponse) ProtoMessage() {}
+
+func (x *AttachProcessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_target_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachProcessResponse.ProtoReflect.Descriptor instead.
+func (*AttachProcessResponse) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_target_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *AttachProcessResponse) GetOffset() uint64 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *AttachProcessResponse) GetOutput() []byte {
+	if x != nil {
+		return x.Output
+	}
+	return nil
+}
+
+func (x *AttachProcessResponse) GetExitCode() int32 {
+	if x != nil && x.ExitCode != nil {
+		return *x.ExitCode
+	}
+	return 0
+}
+
+type SignalProcessRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Ref           *ProcessRef            `protobuf:"bytes,1,opt,name=ref,proto3" json:"ref,omitempty"`
+	Kill          bool                   `protobuf:"varint,2,opt,name=kill,proto3" json:"kill,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SignalProcessRequest) Reset() {
+	*x = SignalProcessRequest{}
+	mi := &file_tether_node_v1_target_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignalProcessRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignalProcessRequest) ProtoMessage() {}
+
+func (x *SignalProcessRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_target_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SignalProcessRequest.ProtoReflect.Descriptor instead.
+func (*SignalProcessRequest) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_target_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *SignalProcessRequest) GetRef() *ProcessRef {
+	if x != nil {
+		return x.Ref
+	}
+	return nil
+}
+
+func (x *SignalProcessRequest) GetKill() bool {
+	if x != nil {
+		return x.Kill
+	}
+	return false
+}
+
+type SignalProcessResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SignalProcessResponse) Reset() {
+	*x = SignalProcessResponse{}
+	mi := &file_tether_node_v1_target_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SignalProcessResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SignalProcessResponse) ProtoMessage() {}
+
+func (x *SignalProcessResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tether_node_v1_target_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SignalProcessResponse.ProtoReflect.Descriptor instead.
+func (*SignalProcessResponse) Descriptor() ([]byte, []int) {
+	return file_tether_node_v1_target_proto_rawDescGZIP(), []int{18}
+}
+
 var File_tether_node_v1_target_proto protoreflect.FileDescriptor
 
 const file_tether_node_v1_target_proto_rawDesc = "" +
@@ -663,13 +1021,39 @@ const file_tether_node_v1_target_proto_rawDesc = "" +
 	"\x05ports\x18\x01 \x03(\v2\x1d.tether.node.v1.ListeningPortR\x05ports\"#\n" +
 	"\x0fStopPortRequest\x12\x10\n" +
 	"\x03pid\x18\x01 \x01(\rR\x03pid\"\x12\n" +
-	"\x10StopPortResponse2\xdc\x03\n" +
+	"\x10StopPortResponse\"D\n" +
+	"\n" +
+	"ProcessRef\x12\x14\n" +
+	"\x05owner\x18\x01 \x01(\tR\x05owner\x12\x10\n" +
+	"\x03dir\x18\x02 \x01(\tR\x03dir\x12\x0e\n" +
+	"\x02id\x18\x03 \x01(\tR\x02id\"i\n" +
+	"\x13StartProcessRequest\x12,\n" +
+	"\x03ref\x18\x01 \x01(\v2\x1a.tether.node.v1.ProcessRefR\x03ref\x12\x12\n" +
+	"\x04argv\x18\x02 \x03(\tR\x04argv\x12\x10\n" +
+	"\x03env\x18\x03 \x03(\tR\x03env\"\x16\n" +
+	"\x14StartProcessResponse\"\\\n" +
+	"\x14AttachProcessRequest\x12,\n" +
+	"\x03ref\x18\x01 \x01(\v2\x1a.tether.node.v1.ProcessRefR\x03ref\x12\x16\n" +
+	"\x06offset\x18\x02 \x01(\x04R\x06offset\"w\n" +
+	"\x15AttachProcessResponse\x12\x16\n" +
+	"\x06offset\x18\x01 \x01(\x04R\x06offset\x12\x16\n" +
+	"\x06output\x18\x02 \x01(\fR\x06output\x12 \n" +
+	"\texit_code\x18\x03 \x01(\x05H\x00R\bexitCode\x88\x01\x01B\f\n" +
+	"\n" +
+	"_exit_code\"X\n" +
+	"\x14SignalProcessRequest\x12,\n" +
+	"\x03ref\x18\x01 \x01(\v2\x1a.tether.node.v1.ProcessRefR\x03ref\x12\x12\n" +
+	"\x04kill\x18\x02 \x01(\bR\x04kill\"\x17\n" +
+	"\x15SignalProcessResponse2\xf3\x05\n" +
 	"\rTargetService\x12P\n" +
 	"\tScanPorts\x12 .tether.node.v1.ScanPortsRequest\x1a!.tether.node.v1.ScanPortsResponse\x12M\n" +
 	"\bStopPort\x12\x1f.tether.node.v1.StopPortRequest\x1a .tether.node.v1.StopPortResponse\x12J\n" +
 	"\aResolve\x12\x1e.tether.node.v1.ResolveRequest\x1a\x1f.tether.node.v1.ResolveResponse\x12M\n" +
 	"\bMakeTemp\x12\x1f.tether.node.v1.MakeTempRequest\x1a .tether.node.v1.MakeTempResponse\x12E\n" +
-	"\x04Exec\x12\x1b.tether.node.v1.ExecRequest\x1a\x1c.tether.node.v1.ExecResponse(\x010\x01\x12H\n" +
+	"\x04Exec\x12\x1b.tether.node.v1.ExecRequest\x1a\x1c.tether.node.v1.ExecResponse(\x010\x01\x12Y\n" +
+	"\fStartProcess\x12#.tether.node.v1.StartProcessRequest\x1a$.tether.node.v1.StartProcessResponse\x12\\\n" +
+	"\rAttachProcess\x12$.tether.node.v1.AttachProcessRequest\x1a%.tether.node.v1.AttachProcessResponse\x12\\\n" +
+	"\rSignalProcess\x12$.tether.node.v1.SignalProcessRequest\x1a%.tether.node.v1.SignalProcessResponse\x12H\n" +
 	"\x05Files\x12\x1c.tether.node.v1.FilesRequest\x1a\x1d.tether.node.v1.FilesResponse(\x010\x01B\xb6\x01\n" +
 	"\x12com.tether.node.v1B\vTargetProtoP\x01Z9github.com/kheesu/tether/server/gen/tether/node/v1;nodev1\xa2\x02\x03TNX\xaa\x02\x0eTether.Node.V1\xca\x02\x0eTether\\Node\\V1\xe2\x02\x1aTether\\Node\\V1\\GPBMetadata\xea\x02\x10Tether::Node::V1b\x06proto3"
 
@@ -685,45 +1069,61 @@ func file_tether_node_v1_target_proto_rawDescGZIP() []byte {
 	return file_tether_node_v1_target_proto_rawDescData
 }
 
-var file_tether_node_v1_target_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
+var file_tether_node_v1_target_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_tether_node_v1_target_proto_goTypes = []any{
-	(*ExecRequest)(nil),       // 0: tether.node.v1.ExecRequest
-	(*ExecResponse)(nil),      // 1: tether.node.v1.ExecResponse
-	(*FilesRequest)(nil),      // 2: tether.node.v1.FilesRequest
-	(*FilesResponse)(nil),     // 3: tether.node.v1.FilesResponse
-	(*ResolveRequest)(nil),    // 4: tether.node.v1.ResolveRequest
-	(*ResolveResponse)(nil),   // 5: tether.node.v1.ResolveResponse
-	(*MakeTempRequest)(nil),   // 6: tether.node.v1.MakeTempRequest
-	(*MakeTempResponse)(nil),  // 7: tether.node.v1.MakeTempResponse
-	(*ScanPortsRequest)(nil),  // 8: tether.node.v1.ScanPortsRequest
-	(*ScanPortsResponse)(nil), // 9: tether.node.v1.ScanPortsResponse
-	(*StopPortRequest)(nil),   // 10: tether.node.v1.StopPortRequest
-	(*StopPortResponse)(nil),  // 11: tether.node.v1.StopPortResponse
-	(*TerminalSize)(nil),      // 12: tether.node.v1.TerminalSize
-	(*Workspace)(nil),         // 13: tether.node.v1.Workspace
-	(*ListeningPort)(nil),     // 14: tether.node.v1.ListeningPort
+	(*ExecRequest)(nil),           // 0: tether.node.v1.ExecRequest
+	(*ExecResponse)(nil),          // 1: tether.node.v1.ExecResponse
+	(*FilesRequest)(nil),          // 2: tether.node.v1.FilesRequest
+	(*FilesResponse)(nil),         // 3: tether.node.v1.FilesResponse
+	(*ResolveRequest)(nil),        // 4: tether.node.v1.ResolveRequest
+	(*ResolveResponse)(nil),       // 5: tether.node.v1.ResolveResponse
+	(*MakeTempRequest)(nil),       // 6: tether.node.v1.MakeTempRequest
+	(*MakeTempResponse)(nil),      // 7: tether.node.v1.MakeTempResponse
+	(*ScanPortsRequest)(nil),      // 8: tether.node.v1.ScanPortsRequest
+	(*ScanPortsResponse)(nil),     // 9: tether.node.v1.ScanPortsResponse
+	(*StopPortRequest)(nil),       // 10: tether.node.v1.StopPortRequest
+	(*StopPortResponse)(nil),      // 11: tether.node.v1.StopPortResponse
+	(*ProcessRef)(nil),            // 12: tether.node.v1.ProcessRef
+	(*StartProcessRequest)(nil),   // 13: tether.node.v1.StartProcessRequest
+	(*StartProcessResponse)(nil),  // 14: tether.node.v1.StartProcessResponse
+	(*AttachProcessRequest)(nil),  // 15: tether.node.v1.AttachProcessRequest
+	(*AttachProcessResponse)(nil), // 16: tether.node.v1.AttachProcessResponse
+	(*SignalProcessRequest)(nil),  // 17: tether.node.v1.SignalProcessRequest
+	(*SignalProcessResponse)(nil), // 18: tether.node.v1.SignalProcessResponse
+	(*TerminalSize)(nil),          // 19: tether.node.v1.TerminalSize
+	(*Workspace)(nil),             // 20: tether.node.v1.Workspace
+	(*ListeningPort)(nil),         // 21: tether.node.v1.ListeningPort
 }
 var file_tether_node_v1_target_proto_depIdxs = []int32{
-	12, // 0: tether.node.v1.ExecRequest.pty:type_name -> tether.node.v1.TerminalSize
-	13, // 1: tether.node.v1.ScanPortsRequest.workspaces:type_name -> tether.node.v1.Workspace
-	14, // 2: tether.node.v1.ScanPortsResponse.ports:type_name -> tether.node.v1.ListeningPort
-	8,  // 3: tether.node.v1.TargetService.ScanPorts:input_type -> tether.node.v1.ScanPortsRequest
-	10, // 4: tether.node.v1.TargetService.StopPort:input_type -> tether.node.v1.StopPortRequest
-	4,  // 5: tether.node.v1.TargetService.Resolve:input_type -> tether.node.v1.ResolveRequest
-	6,  // 6: tether.node.v1.TargetService.MakeTemp:input_type -> tether.node.v1.MakeTempRequest
-	0,  // 7: tether.node.v1.TargetService.Exec:input_type -> tether.node.v1.ExecRequest
-	2,  // 8: tether.node.v1.TargetService.Files:input_type -> tether.node.v1.FilesRequest
-	9,  // 9: tether.node.v1.TargetService.ScanPorts:output_type -> tether.node.v1.ScanPortsResponse
-	11, // 10: tether.node.v1.TargetService.StopPort:output_type -> tether.node.v1.StopPortResponse
-	5,  // 11: tether.node.v1.TargetService.Resolve:output_type -> tether.node.v1.ResolveResponse
-	7,  // 12: tether.node.v1.TargetService.MakeTemp:output_type -> tether.node.v1.MakeTempResponse
-	1,  // 13: tether.node.v1.TargetService.Exec:output_type -> tether.node.v1.ExecResponse
-	3,  // 14: tether.node.v1.TargetService.Files:output_type -> tether.node.v1.FilesResponse
-	9,  // [9:15] is the sub-list for method output_type
-	3,  // [3:9] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	19, // 0: tether.node.v1.ExecRequest.pty:type_name -> tether.node.v1.TerminalSize
+	20, // 1: tether.node.v1.ScanPortsRequest.workspaces:type_name -> tether.node.v1.Workspace
+	21, // 2: tether.node.v1.ScanPortsResponse.ports:type_name -> tether.node.v1.ListeningPort
+	12, // 3: tether.node.v1.StartProcessRequest.ref:type_name -> tether.node.v1.ProcessRef
+	12, // 4: tether.node.v1.AttachProcessRequest.ref:type_name -> tether.node.v1.ProcessRef
+	12, // 5: tether.node.v1.SignalProcessRequest.ref:type_name -> tether.node.v1.ProcessRef
+	8,  // 6: tether.node.v1.TargetService.ScanPorts:input_type -> tether.node.v1.ScanPortsRequest
+	10, // 7: tether.node.v1.TargetService.StopPort:input_type -> tether.node.v1.StopPortRequest
+	4,  // 8: tether.node.v1.TargetService.Resolve:input_type -> tether.node.v1.ResolveRequest
+	6,  // 9: tether.node.v1.TargetService.MakeTemp:input_type -> tether.node.v1.MakeTempRequest
+	0,  // 10: tether.node.v1.TargetService.Exec:input_type -> tether.node.v1.ExecRequest
+	13, // 11: tether.node.v1.TargetService.StartProcess:input_type -> tether.node.v1.StartProcessRequest
+	15, // 12: tether.node.v1.TargetService.AttachProcess:input_type -> tether.node.v1.AttachProcessRequest
+	17, // 13: tether.node.v1.TargetService.SignalProcess:input_type -> tether.node.v1.SignalProcessRequest
+	2,  // 14: tether.node.v1.TargetService.Files:input_type -> tether.node.v1.FilesRequest
+	9,  // 15: tether.node.v1.TargetService.ScanPorts:output_type -> tether.node.v1.ScanPortsResponse
+	11, // 16: tether.node.v1.TargetService.StopPort:output_type -> tether.node.v1.StopPortResponse
+	5,  // 17: tether.node.v1.TargetService.Resolve:output_type -> tether.node.v1.ResolveResponse
+	7,  // 18: tether.node.v1.TargetService.MakeTemp:output_type -> tether.node.v1.MakeTempResponse
+	1,  // 19: tether.node.v1.TargetService.Exec:output_type -> tether.node.v1.ExecResponse
+	14, // 20: tether.node.v1.TargetService.StartProcess:output_type -> tether.node.v1.StartProcessResponse
+	16, // 21: tether.node.v1.TargetService.AttachProcess:output_type -> tether.node.v1.AttachProcessResponse
+	18, // 22: tether.node.v1.TargetService.SignalProcess:output_type -> tether.node.v1.SignalProcessResponse
+	3,  // 23: tether.node.v1.TargetService.Files:output_type -> tether.node.v1.FilesResponse
+	15, // [15:24] is the sub-list for method output_type
+	6,  // [6:15] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_tether_node_v1_target_proto_init() }
@@ -735,13 +1135,14 @@ func file_tether_node_v1_target_proto_init() {
 	file_tether_node_v1_workspace_proto_init()
 	file_tether_node_v1_terminal_proto_init()
 	file_tether_node_v1_target_proto_msgTypes[1].OneofWrappers = []any{}
+	file_tether_node_v1_target_proto_msgTypes[16].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tether_node_v1_target_proto_rawDesc), len(file_tether_node_v1_target_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   12,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

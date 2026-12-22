@@ -35,8 +35,11 @@ func TestRemoteArgs(t *testing.T) {
 	if s := cfg.MCPServers["target"]; !s.AlwaysLoad || s.Command != "/n/tether-node" || !slices.Equal(s.Args, []string{"mcp-target", "--target", "ssh:deck"}) {
 		t.Fatalf("mcp config %+v", cfg)
 	}
+	if flags := flag("--tools"); len(flags) != 1 || flags[0] != "" || !slices.Contains(a, "--strict-mcp-config") {
+		t.Fatal(a)
+	}
 	disallowed := strings.Join(flag("--disallowedTools"), ",")
-	for _, name := range []string{"Bash", "Read", "Edit", "Write", "Glob", "Grep", "mcp__target__Edit", "mcp__target__Write"} {
+	for _, name := range []string{"mcp__target__Edit", "mcp__target__Write"} {
 		if !slices.Contains(strings.Split(disallowed, ","), name) {
 			t.Errorf("%s not disallowed: %s", name, disallowed)
 		}
@@ -93,7 +96,7 @@ func TestRemoteEditsFollowMode(t *testing.T) {
 func TestInteractiveRemote(t *testing.T) {
 	d := &Driver{Bin: "/bin/claude"}
 	argv := d.InteractiveRemote(&driver.Remote{Target: "ssh:deck", Dir: "/home/deck/game", Tools: []string{"/n/tether-node", "mcp-target"}})
-	if argv[0] != "/bin/claude" || !slices.Contains(argv, "--mcp-config") || !slices.Contains(argv, "--disallowedTools") || !slices.Contains(argv, "--append-system-prompt") {
+	if argv[0] != "/bin/claude" || !slices.Contains(argv, "--mcp-config") || !slices.Contains(argv, "--tools") || !slices.Contains(argv, "--append-system-prompt") {
 		t.Fatalf("argv %q", argv)
 	}
 	if slices.Contains(argv, "--session-id") || slices.Contains(argv, "-p") {

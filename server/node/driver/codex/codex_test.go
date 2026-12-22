@@ -602,7 +602,7 @@ func TestCodexProtocolHardening(t *testing.T) {
 }
 
 func TestNodeMCPSession(t *testing.T) {
-	t.Setenv("TETHER_NODE_MCP_AGENTS", "codex")
+
 	p := newFakeProcess(thread)
 	r := &driver.Remote{Target: "node:box", Dir: "/remote", Tools: []string{"tether-node", "mcp-target", "--target", "node:box"}}
 	c := start(p, driver.Spec{Cwd: "/scratch", Remote: r})
@@ -613,7 +613,11 @@ func TestNodeMCPSession(t *testing.T) {
 	if err := json.Unmarshal(p.request(t, "thread/start").Params, &params); err != nil {
 		t.Fatal(err)
 	}
-	if params.Sandbox != "read-only" || params.Config["mcp_servers"] == nil || !strings.Contains(params.DeveloperInstructions, "/remote") {
+	_, turn := c.turnRequest(driver.Input{Text: "/review"}, driver.Settings{})
+	if got, ok := turn.(turnStartParams); !ok || got.Environments == nil || len(got.Environments) != 0 {
+		t.Fatalf("unsafe remote turn %+v", turn)
+	}
+	if params.Environments == nil || len(params.Environments) != 0 || params.Sandbox != "read-only" || params.Config["mcp_servers"] == nil || !strings.Contains(params.DeveloperInstructions, "/remote") {
 		t.Fatalf("config %+v", params)
 	}
 	if c.sandbox(map[string]any{"type": "dangerFullAccess"})["type"] != "readOnly" {

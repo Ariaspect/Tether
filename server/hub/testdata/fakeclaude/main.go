@@ -43,6 +43,10 @@ var state struct {
 }
 
 func main() {
+	if slices.Contains(os.Args, "--version") {
+		fmt.Println("2.1.355 (Claude Code)")
+		return
+	}
 	if flag("--output-format") == "json" {
 		os.Exit(1)
 	}

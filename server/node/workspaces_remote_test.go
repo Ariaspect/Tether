@@ -144,27 +144,12 @@ func TestRemoteSessionSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// An agent without remote tools runs in the scratch directory too, with
-	// AGENTS.md telling it to work over ssh, and network access to do so.
-	_, argv, scratch, err = n.sessions.InteractiveIn("two", ws.Name)
-	if err != nil || len(argv) != 1 {
-		t.Fatalf("interactive without remote tools %q: %v", argv, err)
+	// No instruction-only fallback can grant a local shell on the hub.
+	if _, _, _, err = n.sessions.InteractiveIn("two", ws.Name); !errors.Is(err, driver.ErrRemoteUnsupported) {
+		t.Fatal(err)
 	}
-	if b, err := os.ReadFile(filepath.Join(scratch, "AGENTS.md")); err != nil || !strings.Contains(string(b), dir) {
-		t.Fatalf("terminal AGENTS.md: %s %v", b, err)
-	}
-	_, err = n.sessions.Create(t.Context(), &nodev1.CreateSessionRequest{Workspace: ws.Name, Agent: "two", Text: "hi"})
-	t.Logf("create without remote tools: %v", err)
-	log.mu.Lock()
-	specs = slices.Clone(log.specs)
-	log.mu.Unlock()
-	if len(specs) != 2 {
-		t.Fatalf("started %d times", len(specs))
-	}
-	if spec := specs[1]; spec.Remote != nil || !spec.Network || !strings.HasPrefix(spec.Cwd, filepath.Join(root, "runs")+string(filepath.Separator)) {
-		t.Fatalf("spec without remote tools: remote %+v network %v cwd %s", spec.Remote, spec.Network, spec.Cwd)
-	} else if b, err := os.ReadFile(filepath.Join(spec.Cwd, "AGENTS.md")); err != nil || !strings.Contains(string(b), sshdtest.Alias) {
-		t.Fatalf("session AGENTS.md: %s %v", b, err)
+	if _, err = n.sessions.Create(t.Context(), &nodev1.CreateSessionRequest{Workspace: ws.Name, Agent: "two", Text: "hi"}); err == nil {
+		t.Fatal("accepted unrestricted driver")
 	}
 	local, err := n.workspaces.create(t.TempDir(), "", "")
 	if err != nil {

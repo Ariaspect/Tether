@@ -155,6 +155,9 @@ type sshProc struct {
 func (p *sshProc) Wait() error {
 	p.once.Do(func() {
 		p.err = p.cmd.Wait()
+		if ExitCode(p.err) == 255 {
+			p.err = ErrOutcomeUnknown
+		}
 		close(p.done)
 	})
 	return p.err
@@ -304,8 +307,7 @@ func lost(err error) bool {
 		errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, os.ErrClosed)
 }
 
-// do runs op on the sftp session, once more on a new session if the old one
-// broke.
+// Retry only reads on a broken SFTP connection. A mutation may already have committed.
 func (t *SSH) do(op string, name string, f func(c *sftp.Client) error) error {
 	for attempt := 0; ; attempt++ {
 		c, err := t.client()
@@ -316,13 +318,20 @@ func (t *SSH) do(op string, name string, f func(c *sftp.Client) error) error {
 		if err == nil {
 			return nil
 		}
-		if lost(err) && attempt == 0 {
+		if lost(err) {
 			t.mu.Lock()
 			if t.sftp == c {
 				t.dropLocked()
 			}
 			t.mu.Unlock()
-			continue
+			switch op {
+			case "stat", "lstat", "open", "readdir", "getwd":
+				if attempt == 0 {
+					continue
+				}
+			default:
+				return &fs.PathError{Op: op, Path: name, Err: ErrOutcomeUnknown}
+			}
 		}
 		var pe *fs.PathError
 		if errors.As(err, &pe) || errors.Is(err, ErrTooLarge) {

@@ -69,6 +69,7 @@ func (h *Hub) serveTarget(w http.ResponseWriter, r *http.Request) {
 	}
 	switch procedure {
 	case rpc.TargetServiceResolveProcedure, rpc.TargetServiceMakeTempProcedure,
+		rpc.TargetServiceStartProcessProcedure, rpc.TargetServiceAttachProcessProcedure, rpc.TargetServiceSignalProcessProcedure,
 		rpc.TargetServiceExecProcedure, rpc.TargetServiceFilesProcedure,
 		rpc.TargetServiceScanPortsProcedure, rpc.TargetServiceStopPortProcedure,
 		rpc.PreviewServiceDialProcedure:

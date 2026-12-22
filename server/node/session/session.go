@@ -1093,18 +1093,18 @@ func (s *Session) startConn(ctx context.Context) error {
 		return err
 	}
 	cwd := s.data.WorktreePath
-	network := false
+
 	if remote != nil {
 		cwd, err = s.mgr.scratchDir(s.data.Name)
 		if err != nil {
 			return err
 		}
-		// Without remote tools, the agent is told to work over ssh.
-		if !agent.RemoteWorkspaces && !(agent.NodeTargetMcp && strings.HasPrefix(remote.Target, "node:")) {
-			if err := writeSSHInstructions(cwd, remote); err != nil {
-				return err
-			}
-			remote, network = nil, true
+		if !agent.RemoteWorkspaces {
+			return driver.ErrRemoteUnsupported
+		}
+		remote.Tools = append(remote.Tools, "--owner", s.data.Name)
+		if s.data.ReadOnly {
+			remote.Tools = append(remote.Tools, "--read-only")
 		}
 	} else if cwd == "" {
 		cwd, err = s.mgr.workspaces.Path(s.data.Workspace)
@@ -1123,7 +1123,6 @@ func (s *Session) startConn(ctx context.Context) error {
 		TrackNativeTurns: s.data.LocalCodexRollout != "",
 		UseSharedCodex:   s.data.LocalCodexLive,
 		Remote:           remote,
-		Network:          network,
 	})
 	if err != nil {
 		return err
