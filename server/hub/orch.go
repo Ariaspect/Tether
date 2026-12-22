@@ -114,6 +114,8 @@ func (h *Hub) bridgeNodeClient(targetNode string) (*connect.Client, error) {
 func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, payload []byte) ([]byte, error) {
 	switch method {
 	case orch.MethodNodesList:
+		var req orch.NodesListRequest
+		_ = json.Unmarshal(payload, &req)
 		all := h.nodes.List()
 		out := orch.NodesListResponse{LocalNodeID: fromNodeID, Nodes: make([]orch.NodeSummary, len(all))}
 		var wg sync.WaitGroup
@@ -137,16 +139,18 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 				if wsRes, err := nodev1connect.NewWorkspaceServiceClient(c).ListWorkspaces(ctx, &nodev1.ListWorkspacesRequest{}); err == nil {
 					for _, w := range wsRes.Workspaces {
 						out.Nodes[idx].Workspaces = append(out.Nodes[idx].Workspaces, orch.WorkspaceSummary{
-							Name: w.Name, Title: w.Title, Path: w.Path,
+							Name: w.Name, Title: w.Title, Path: w.Path, Target: w.Target,
 						})
 					}
 				}
-				if agRes, err := nodev1connect.NewAgentServiceClient(c).ListAgents(ctx, &nodev1.ListAgentsRequest{}); err == nil {
-					for _, a := range agRes.Agents {
-						if a.UnavailableReason == "" {
-							out.Nodes[idx].Agents = append(out.Nodes[idx].Agents, orch.AgentSummary{
-								ID: a.Id, Title: a.Title, DefaultModel: a.DefaultModel, DefaultMode: a.DefaultMode,
-							})
+				if !req.SkipAgents {
+					if agRes, err := nodev1connect.NewAgentServiceClient(c).ListAgents(ctx, &nodev1.ListAgentsRequest{}); err == nil {
+						for _, a := range agRes.Agents {
+							if a.UnavailableReason == "" {
+								out.Nodes[idx].Agents = append(out.Nodes[idx].Agents, orch.AgentSummary{
+									ID: a.Id, Title: a.Title, DefaultModel: a.DefaultModel, DefaultMode: a.DefaultMode,
+								})
+							}
 						}
 					}
 				}
@@ -578,6 +582,13 @@ func (h *Hub) handleBridgeCall(ctx context.Context, fromNodeID, method string, p
 			return nil, err
 		}
 		return json.Marshal(orch.WatchDeliverResponse{Busy: res.Busy})
+
+	case orch.MethodFileList,
+		orch.MethodFileSearch,
+		orch.MethodFileRead,
+		orch.MethodFilePull,
+		orch.MethodFilePush:
+		return h.handleBridgeFileCall(ctx, fromNodeID, method, payload)
 
 	default:
 		return nil, connect.Errorf(connect.CodeNotFound, "unknown bridge method %q", method)

@@ -25,6 +25,11 @@ const (
 	MethodDiscussPost   = "discuss.post"
 	MethodDiscussRead   = "discuss.read"
 	MethodDiscussStop   = "discuss.stop"
+	MethodFileList      = "file.list"
+	MethodFileSearch    = "file.search"
+	MethodFileRead      = "file.read"
+	MethodFilePull      = "file.pull"
+	MethodFilePush      = "file.push"
 )
 
 // MaxCrossNodeHops caps remote delegation depth to prevent loops.
@@ -39,9 +44,10 @@ type NodeSummary struct {
 }
 
 type WorkspaceSummary struct {
-	Name  string `json:"name"`
-	Title string `json:"title"`
-	Path  string `json:"path"`
+	Name   string `json:"name"`
+	Title  string `json:"title"`
+	Path   string `json:"path"`
+	Target string `json:"target,omitempty"`
 }
 
 type AgentSummary struct {
@@ -49,6 +55,10 @@ type AgentSummary struct {
 	Title        string `json:"title"`
 	DefaultModel string `json:"defaultModel,omitempty"`
 	DefaultMode  string `json:"defaultMode,omitempty"`
+}
+
+type NodesListRequest struct {
+	SkipAgents bool `json:"skipAgents,omitempty"`
 }
 
 type NodesListResponse struct {
@@ -551,4 +561,101 @@ func ConvertWatchRecord(nodeID string, w *nodev1.SessionWatch) WatchRecord {
 		rec.UndeliveredSince = w.UndeliveredSince.AsTime().UTC().Format(time.RFC3339)
 	}
 	return rec
+}
+
+type FileListRequest struct {
+	TargetNode      string `json:"targetNode,omitempty"`
+	TargetWorkspace string `json:"targetWorkspace,omitempty"`
+	Path            string `json:"path,omitempty"`
+}
+
+type FileEntry struct {
+	Path       string `json:"path"`
+	Directory  bool   `json:"directory,omitempty"`
+	Size       int64  `json:"size,omitempty"`
+	ModifyTime string `json:"modifyTime,omitempty"`
+	Symlink    bool   `json:"symlink,omitempty"`
+	Ignored    bool   `json:"ignored,omitempty"`
+}
+
+type FileListResponse struct {
+	NodeID    string      `json:"nodeId"`
+	Workspace string      `json:"workspace"`
+	Directory string      `json:"directory"`
+	Entries   []FileEntry `json:"entries"`
+	Truncated bool        `json:"truncated,omitempty"`
+}
+
+type FileSearchRequest struct {
+	TargetNode      string `json:"targetNode,omitempty"`
+	TargetWorkspace string `json:"targetWorkspace,omitempty"`
+	Query           string `json:"query"`
+	Limit           int32  `json:"limit,omitempty"`
+}
+
+type FileSearchMatch struct {
+	Path      string `json:"path"`
+	Directory bool   `json:"directory,omitempty"`
+}
+
+type FileSearchResponse struct {
+	NodeID    string            `json:"nodeId"`
+	Workspace string            `json:"workspace"`
+	Matches   []FileSearchMatch `json:"matches"`
+}
+
+type FileReadRequest struct {
+	TargetNode      string `json:"targetNode,omitempty"`
+	TargetWorkspace string `json:"targetWorkspace,omitempty"`
+	Path            string `json:"path"`
+}
+
+type FileReadResponse struct {
+	NodeID    string `json:"nodeId"`
+	Workspace string `json:"workspace"`
+	Path      string `json:"path"`
+	Size      int64  `json:"size"`
+	MimeType  string `json:"mimeType,omitempty"`
+	Text      string `json:"text,omitempty"`
+	Binary    bool   `json:"binary,omitempty"`
+	Truncated bool   `json:"truncated,omitempty"`
+	SHA256    string `json:"sha256,omitempty"`
+}
+
+type FilePullRequest struct {
+	SourceNode      string `json:"sourceNode,omitempty"`
+	SourceWorkspace string `json:"sourceWorkspace,omitempty"`
+	SourcePath      string `json:"sourcePath"`
+	DestPath        string `json:"destPath,omitempty"`
+	Force           bool   `json:"force,omitempty"`
+
+	// Filled by the originating node before forwarding across the hub bridge.
+	CallerWorkspace string `json:"callerWorkspace,omitempty"`
+	CallerSession   string `json:"callerSession,omitempty"`
+}
+
+type FilePushRequest struct {
+	SourcePath      string `json:"sourcePath"`
+	TargetNode      string `json:"targetNode,omitempty"`
+	TargetWorkspace string `json:"targetWorkspace,omitempty"`
+	DestPath        string `json:"destPath,omitempty"`
+	Force           bool   `json:"force,omitempty"`
+
+	// Filled by the originating node before forwarding across the hub bridge.
+	CallerWorkspace string `json:"callerWorkspace,omitempty"`
+	CallerSession   string `json:"callerSession,omitempty"`
+}
+
+type FileTransferResponse struct {
+	Kind            string   `json:"kind"`
+	SourceNode      string   `json:"sourceNode"`
+	SourceWorkspace string   `json:"sourceWorkspace"`
+	SourcePath      string   `json:"sourcePath"`
+	TargetNode      string   `json:"targetNode"`
+	TargetWorkspace string   `json:"targetWorkspace"`
+	DestPath        string   `json:"destPath"`
+	FilesCopied     int      `json:"filesCopied"`
+	BytesCopied     int64    `json:"bytesCopied"`
+	Paths           []string `json:"paths,omitempty"`
+	TruncatedPaths  bool     `json:"truncatedPaths,omitempty"`
 }

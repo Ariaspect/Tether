@@ -46,6 +46,18 @@ func (n *Node) SyncFleetConfig(ctx context.Context, next *nodev1.FleetConfig) er
 	return nil
 }
 
+// RemoteFileWritePolicy returns the effective cross-machine file write policy,
+// defaulting to PROMPT when unset.
+func (n *Node) RemoteFileWritePolicy() nodev1.RemoteFileWritePolicy {
+	n.settings.mu.Lock()
+	defer n.settings.mu.Unlock()
+	p := n.settings.fleet.GetRemoteFileWritePolicy()
+	if p == nodev1.RemoteFileWritePolicy_REMOTE_FILE_WRITE_POLICY_UNSPECIFIED {
+		return nodev1.RemoteFileWritePolicy_REMOTE_FILE_WRITE_POLICY_PROMPT
+	}
+	return p
+}
+
 func (n *Node) applyFleetLocked(prev, cur *nodev1.FleetConfig) {
 	home, err := os.UserHomeDir()
 	if err != nil || home == "" {

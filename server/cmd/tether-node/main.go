@@ -30,7 +30,7 @@ func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	if cmd == "nodes" || cmd == "delegate" || cmd == "thread" || cmd == "discuss" {
+	if cmd == "nodes" || cmd == "delegate" || cmd == "thread" || cmd == "discuss" || cmd == "file" {
 		if err := runOrchCLI(ctx, cmd, args); err != nil {
 			fail(err)
 		}
@@ -159,7 +159,7 @@ func reorderFlagsFirst(args []string, takesValue map[string]bool) []string {
 }
 
 func usage() {
-	fmt.Fprintln(os.Stderr, "usage: tether-node serve|join|setup|attach|stop|service|logs|admin|nodes|delegate|thread|discuss|mcp ...")
+	fmt.Fprintln(os.Stderr, "usage: tether-node serve|join|setup|attach|stop|service|logs|admin|nodes|delegate|thread|discuss|file|mcp ...")
 	os.Exit(2)
 }
 

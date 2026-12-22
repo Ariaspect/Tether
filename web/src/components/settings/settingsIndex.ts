@@ -159,6 +159,7 @@ export const SETTINGS_INDEX: SettingsEntry[] = [
   { id: "editor", title: tr("Preferred editor"), section: "editor", keywords: [tr("Editor"), "VS Code", "Cursor", "Windsurf", "Zed", tr("Open")] },
   { id: "editor-hosts", title: tr("SSH host"), section: "editor", keywords: [tr("Editor"), "ssh", tr("host"), "Remote-SSH"] },
   { id: "machines", title: tr("Machine"), section: "machines", keywords: [tr("Machine"), tr("Node"), tr("Add machine"), tr("Remove"), "ssh"] },
+  { id: "remote-file-write-policy", title: tr("Writes to another machine"), section: "machines", keywords: [tr("Cross-machine file transfer"), tr("Ask for approval"), tr("Allow automatically"), tr("Workspaces"), "file", "push", "pull", "copy", "transfer"] },
   { id: "entries", title: tr("Entry"), section: "devices", keywords: [tr("Entry"), tr("multiple entries"), tr("failover"), tr("backup"), "entry"] },
   { id: "devices", title: tr("Devices and sign-in"), section: "devices", keywords: [tr("Device"), tr("Sign in"), "passkey", tr("pairing"), tr("Sign out")] },
   { id: "archived", title: tr("Archived sessions"), section: "archived", keywords: [tr("Archive"), tr("Unarchive")] },

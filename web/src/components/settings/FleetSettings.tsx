@@ -84,6 +84,7 @@ export function FleetSettingsPage() {
         globalInstructions: instructions.trim(),
         skills: config.skills,
         pluginDefaults: config.pluginDefaults,
+        remoteFileWritePolicy: config.remoteFileWritePolicy,
       }),
       tr("Global instructions saved"),
     );
@@ -105,6 +106,7 @@ export function FleetSettingsPage() {
         globalInstructions: config.globalInstructions,
         skills: [...config.skills, nextSkill],
         pluginDefaults: config.pluginDefaults,
+        remoteFileWritePolicy: config.remoteFileWritePolicy,
       }),
       tr("Skill added"),
     );
@@ -123,6 +125,7 @@ export function FleetSettingsPage() {
         globalInstructions: config.globalInstructions,
         skills: config.skills.map((s) => (s.id === updated.id ? updated : s)),
         pluginDefaults: config.pluginDefaults,
+        remoteFileWritePolicy: config.remoteFileWritePolicy,
       }),
       tr("Skill updated"),
     );
@@ -134,6 +137,7 @@ export function FleetSettingsPage() {
         globalInstructions: config.globalInstructions,
         skills: config.skills.filter((s) => s.id !== id),
         pluginDefaults: config.pluginDefaults,
+        remoteFileWritePolicy: config.remoteFileWritePolicy,
       }),
       tr("Skill removed"),
     );

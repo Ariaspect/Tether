@@ -227,6 +227,8 @@ func (n *Node) Handler() http.Handler {
 	connecthttp.Mount(mux, server, connecthttp.WithCompressMinBytes(1<<10))
 	mux.Handle("GET /raw", rawHandler{n})
 	mux.Handle("POST /raw", uploadRawHandler{n})
+	mux.Handle("GET /internal/transfer/export", exportTransferHandler{n})
+	mux.Handle("POST /internal/transfer/import", importTransferHandler{n})
 	mux.Handle("GET /media", mediaHandler{})
 	mux.Handle("POST /attachments", n.attachments.UploadHandler())
 	mux.Handle("GET /attachments/{id}", n.attachments.ServeHandler())
@@ -246,6 +248,11 @@ func (n *Node) OrchHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.Handle("POST /internal/orch/{method}", orchHandler{n})
 	return mux
+}
+
+// OrchToken mints a session-scoped orchestration token for OrchHandler.
+func (n *Node) OrchToken(sessionName string, hopCount int) string {
+	return n.sessions.IssueToken(sessionName, hopCount)
 }
 
 // Close stops every agent process and terminal and closes the store.

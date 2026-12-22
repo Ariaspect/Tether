@@ -95,6 +95,7 @@ export function PluginSettingsPage() {
             ...fleet.pluginDefaults,
             [id]: nextEntry,
           },
+          remoteFileWritePolicy: fleet.remoteFileWritePolicy,
         }),
       }),
     );

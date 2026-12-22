@@ -24,6 +24,8 @@ func TestMCPServerRoundTrip(t *testing.T) {
 		`{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"tether_discuss_start","arguments":{"preset":"committee","topic":"compare A vs B","participants":[{"agent":"claude"},{"agent":"codex"}],"watch":true}}}`,
 		`{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"tether_discuss_read","arguments":{"ref":"sessions/d1"}}}`,
 		`{"jsonrpc":"2.0","id":9,"method":"tools/call","params":{"name":"tether_thread_archive","arguments":{"ref":"vps-89/sessions/s9"}}}`,
+		`{"jsonrpc":"2.0","id":10,"method":"tools/call","params":{"name":"tether_file_pull","arguments":{"node":"vps-89","workspace":"workspaces/w1","path":"paper/main.tex","dest":"main.tex","force":true}}}`,
+		`{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"tether_file_push","arguments":{"path":"figures","node":"vps-89","workspace":"workspaces/w1"}}}`,
 	}, "\n") + "\n"
 
 	var (
@@ -84,6 +86,26 @@ func TestMCPServerRoundTrip(t *testing.T) {
 				NodeID: "local", Session: "sessions/d1", Preset: "committee", State: "idle", Synthesis: "final answer",
 			}
 			return nil
+		case orch.MethodFilePull:
+			req := body.(orch.FilePullRequest)
+			if req.SourceNode != "vps-89" || req.SourceWorkspace != "workspaces/w1" || req.SourcePath != "paper/main.tex" || req.DestPath != "main.tex" || !req.Force {
+				t.Errorf("unexpected file.pull req: %+v", req)
+			}
+			*(out.(*orch.FileTransferResponse)) = orch.FileTransferResponse{
+				Kind: "file", SourceNode: "vps-89", SourceWorkspace: "workspaces/w1", SourcePath: "paper/main.tex",
+				TargetNode: "local", DestPath: "main.tex", FilesCopied: 1, BytesCopied: 42,
+			}
+			return nil
+		case orch.MethodFilePush:
+			req := body.(orch.FilePushRequest)
+			if req.SourcePath != "figures" || req.TargetNode != "vps-89" || req.TargetWorkspace != "workspaces/w1" {
+				t.Errorf("unexpected file.push req: %+v", req)
+			}
+			*(out.(*orch.FileTransferResponse)) = orch.FileTransferResponse{
+				Kind: "dir", SourcePath: "figures", TargetNode: "vps-89", TargetWorkspace: "workspaces/w1",
+				DestPath: "figures", FilesCopied: 3, BytesCopied: 1024,
+			}
+			return nil
 		default:
 			t.Errorf("unexpected method %s", method)
 			return nil
@@ -95,10 +117,10 @@ func TestMCPServerRoundTrip(t *testing.T) {
 		t.Fatalf("runMCPServer: %v", err)
 	}
 	lines := strings.Split(strings.TrimSpace(out.String()), "\n")
-	if len(lines) != 9 {
-		t.Fatalf("got %d responses, want 9:\n%s", len(lines), out.String())
+	if len(lines) != 11 {
+		t.Fatalf("got %d responses, want 11:\n%s", len(lines), out.String())
 	}
-	if len(called) != 7 {
+	if len(called) != 9 {
 		t.Fatalf("called = %v", called)
 	}
 	byID := map[string]string{}
@@ -111,7 +133,7 @@ func TestMCPServerRoundTrip(t *testing.T) {
 		}
 		byID[string(env.ID)] = line
 	}
-	// Verify tools/list returns all 16 tools (12 thread/delegate + 4 discuss).
+	// Verify tools/list returns all 21 tools (12 thread/delegate + 4 discuss + 5 file).
 	var listResp struct {
 		Result struct {
 			Tools []mcpTool `json:"tools"`
@@ -120,8 +142,8 @@ func TestMCPServerRoundTrip(t *testing.T) {
 	if err := json.Unmarshal([]byte(byID["2"]), &listResp); err != nil {
 		t.Fatal(err)
 	}
-	if len(listResp.Result.Tools) != 16 {
-		t.Fatalf("tools count = %d, want 16", len(listResp.Result.Tools))
+	if len(listResp.Result.Tools) != 21 {
+		t.Fatalf("tools count = %d, want 21", len(listResp.Result.Tools))
 	}
 	// Verify error tool call sets isError: true cleanly.
 	var errResp struct {
