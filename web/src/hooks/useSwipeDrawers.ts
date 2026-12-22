@@ -212,6 +212,10 @@ export function useSwipeDrawers(el: HTMLElement | null, opts: SwipeDrawers) {
       d.x = t.clientX;
       d.samples = [...d.samples.filter((s) => e.timeStamp - s.t <= VELOCITY_MS), { x: t.clientX, t: e.timeStamp }];
       if (d.lockX !== undefined) return;
+      if (window.getSelection()?.isCollapsed === false || document.querySelector("[data-quote-selection]")) {
+        drag = undefined;
+        return;
+      }
       const dx = t.clientX - d.x0;
       const dy = t.clientY - d.y0;
       if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > LOCK_PX) {

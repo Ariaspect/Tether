@@ -1665,6 +1665,7 @@ const zh: Record<string, string> = {
   "Show/hide sidebar": "显示/隐藏侧栏",
   "Show/hide workspace": "显示/收起工作区",
   "Side by side": "并排",
+  "Quote": "引用",
   "Side chat": "侧栏对话",
   "Side chat pane": "侧栏对话窗格",
   "Sidebar": "侧栏",
