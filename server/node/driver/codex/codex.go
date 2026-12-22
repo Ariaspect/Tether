@@ -129,7 +129,10 @@ type conn struct {
 	tasks      map[string]*nodev1.Task // by the agent's id, see tasks.go
 	outputs    map[string]*tail        // command item id → output, of running commands and tasks
 
-	// Owned by the run goroutine.
+	// Serialize live notifications and prompts with child turn snapshots.
+	// RPC replies must stay dispatchable while a snapshot is in flight.
+	dispatchMu       sync.Mutex
+	activities       map[string]string // child thread -> latest activity item ID
 	items            map[string]*nodev1.Item
 	reasoningSummary map[string]bool // reasoning item ids that received summaryTextDelta
 	usage            tokenUsage      // of the last model call in this turn
@@ -152,17 +155,18 @@ type pending struct {
 
 func newConn(p process, spec driver.Spec) *conn {
 	return &conn{
-		connID:   ids.New()[:8],
-		p:        p,
-		peer:     rpc.New(p, p.Exited(), ""),
-		spec:     spec,
-		events:   make(chan driver.Event, 256),
-		ready:    make(chan struct{}),
-		settings: spec.Settings,
-		pending:  make(map[string]pending),
-		tasks:    make(map[string]*nodev1.Task),
-		outputs:  make(map[string]*tail),
-		items:    make(map[string]*nodev1.Item),
+		connID:     ids.New()[:8],
+		p:          p,
+		peer:       rpc.New(p, p.Exited(), ""),
+		spec:       spec,
+		events:     make(chan driver.Event, 256),
+		ready:      make(chan struct{}),
+		settings:   spec.Settings,
+		pending:    make(map[string]pending),
+		tasks:      make(map[string]*nodev1.Task),
+		outputs:    make(map[string]*tail),
+		items:      make(map[string]*nodev1.Item),
+		activities: make(map[string]string),
 	}
 }
 
@@ -509,6 +513,8 @@ func (c *conn) Notification(method string, params json.RawMessage) error {
 }
 
 func (c *conn) notification(method string, params json.RawMessage) error {
+	c.dispatchMu.Lock()
+	defer c.dispatchMu.Unlock()
 	// serverRequest/resolved may belong to a subagent thread's approval request.
 	if method == "serverRequest/resolved" {
 		var n resolvedNotification
@@ -551,6 +557,10 @@ func (c *conn) notification(method string, params json.RawMessage) error {
 		var n itemNotification
 		if err := json.Unmarshal(params, &n); err != nil {
 			return err
+		}
+		if n.Item.Type == "subAgentActivity" {
+			c.subAgentActivity(&n.Item)
+			return nil
 		}
 		if c.endpoint != "" && c.shared == nil && method == "item/started" && n.Item.Type == "userMessage" {
 			c.terminalInput(n.Item)

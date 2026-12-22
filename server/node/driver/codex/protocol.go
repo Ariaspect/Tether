@@ -366,6 +366,11 @@ type threadItem struct {
 		Message string `json:"message"`
 	} `json:"error"`
 
+	// subAgentActivity (Codex multi-agent v2)
+	ActivityKind  string `json:"kind"`
+	AgentThreadID string `json:"agentThreadId"`
+	AgentPath     string `json:"agentPath"`
+
 	// collabAgentToolCall
 	Prompt            string                `json:"prompt"`
 	ReceiverThreadIDs []string              `json:"receiverThreadIds"`

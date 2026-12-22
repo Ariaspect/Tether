@@ -17,6 +17,7 @@ Every Session renders its history Turn by Turn:
 - **Sticky user prompts**: While scrolling through a long reply, the prompt for the current Turn pins to the top of the viewport for context.
 - **On-demand loading and search**: Opening a Session loads the latest 2 Turns; scroll to the top to load older Turns. Click the Session title or press `⌘/Ctrl+F` for **in-session search** (earlier Turns load automatically if needed).
 - **Subagent overlay**: When an agent delegates work to a Subagent session, a status card appears inline showing its progress. Click it to inspect the full Subagent stream or continue chatting in an overlay; the sidebar also displays parent/child Sessions as a tree alongside each Session's Git Worktree branch.
+- Native Codex subagents appear as cards in the parent timeline. Open a card to see the steps, reasoning summaries and result that Codex reported. When the parent turn finishes, expand its work log to see completed cards.
 
 ### Sending, Queuing, and Steering
 
