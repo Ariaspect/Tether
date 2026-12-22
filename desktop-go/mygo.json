@@ -2,7 +2,7 @@
   "name": "Tether",
   "slug": "tether",
   "identifier": "io.github.kheesu.tether.desktop",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "icon": "./icon.png",
   "main": "./cmd/tether",
   "out": "build",

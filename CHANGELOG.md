@@ -6,6 +6,19 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
+### Added
+- Run supported versions of Codex, OpenCode and Copilot on the hub alongside Claude Code and Antigravity. See [Daily use](docs/wiki/Daily-Use.md#run-a-session-on-the-hub-with-files-on-another-machine) for compatible versions and requirements.
+- Recover MCP shell output after brief node disconnects. Updated nodes keep jobs alive for two minutes without contact and retain the latest 1 MiB of output per job.
+- Show connection recovery and remote agent availability in Web and Android.
+
+### Changed
+- Hub sessions require restricted remote tools. The experimental environment variable and instruction-only SSH fallback are retired. SSH-only POSIX hosts still support remote tools without process recovery.
+
+### Fixed
+- Propagate MCP cancellation to the running command. Report uncertain outcomes after connection loss and avoid replaying interrupted file mutations.
+
 ## [0.3.0] - 2026-12-22
 
 ### Added
@@ -54,7 +67,8 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 ### Fixed
 - Tests no longer write the managed skill into the real home directory.
 
-[Unreleased]: https://github.com/kheesu/Tether/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/kheesu/Tether/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/kheesu/Tether/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/kheesu/Tether/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kheesu/Tether/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kheesu/Tether/releases/tag/v0.1.0
