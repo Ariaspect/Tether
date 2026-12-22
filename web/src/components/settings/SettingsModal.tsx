@@ -79,13 +79,13 @@ export function SettingsModal({ section: requested }: { section: string }) {
         >
           <SettingsNav section={section.id} />
           <section className="flex min-w-0 flex-1 flex-col">
-            <header className="flex h-12 shrink-0 items-center gap-2 border-divider border-b ps-5 pe-2">
-              <nav aria-label={tr("Location")} className="flex items-center gap-2 text-sm max-md:hidden">
+            <header className="@container/settings-header flex h-12 shrink-0 items-center gap-2 border-divider border-b ps-5 pe-2">
+              <nav aria-label={tr("Location")} className="flex min-w-0 items-center gap-2 text-sm max-md:hidden">
                 <span className="text-muted-foreground">{tr("Settings")}</span>
                 <span className="text-muted-foreground/60">/</span>
-                <span className="font-medium">{section.title}</span>
+                <span className="truncate font-medium">{section.title}</span>
               </nav>
-              <div className="md:hidden">
+              <div className="min-w-36 shrink-0 md:hidden">
                 <ChoiceSelect
                   value={section.id}
                   onValueChange={(id) => open(id)}
@@ -121,6 +121,8 @@ function RestoreButton({ onRestored }: { onRestored: () => void }) {
       size="xs"
       variant="ghost"
       className="ms-auto"
+      aria-label={tr("Reset device settings")}
+      title={tr("Reset device settings")}
       disabled={pristine}
       onClick={async () => {
         const yes = await confirm({
@@ -136,7 +138,9 @@ function RestoreButton({ onRestored }: { onRestored: () => void }) {
         onRestored();
       }}
     >
-      <RotateCcwIcon className="size-3.5" />{tr("Reset device settings")}</Button>
+      <RotateCcwIcon className="size-3.5" />
+      <span className="hidden @[29rem]/settings-header:inline">{tr("Reset device settings")}</span>
+    </Button>
   );
 }
 

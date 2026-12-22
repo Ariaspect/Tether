@@ -87,7 +87,7 @@ export function ModelPickerList({
           role="combobox"
           aria-expanded
           aria-controls="model-picker-list"
-          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-placeholder"
+          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-placeholder pointer-coarse:text-[16px]"
         />
       </label>
       <div

@@ -468,7 +468,7 @@ export function Composer({
             placeholder={placeholder}
             disabled={disabled}
             rows={1}
-            className="field-sizing-content max-h-52 min-h-[calc(2lh)] w-full resize-none bg-transparent text-[15px] leading-[21px] outline-none placeholder:text-placeholder"
+            className="field-sizing-content max-h-52 min-h-[calc(2lh)] w-full resize-none bg-transparent text-[15px] leading-[21px] outline-none placeholder:text-placeholder pointer-coarse:text-[16px]"
             data-composer-input
           />
         </div>
@@ -521,8 +521,8 @@ export function Composer({
                   )}
                 </PopoverTrigger>
               </Hint>
-              <PopoverPopup side="top" align="start" className="w-72 p-0">
-                <div className="flex items-center justify-between border-divider border-b px-3 py-2">
+              <PopoverPopup side="top" align="start" className="w-72 max-w-[calc(100vw-1rem)] p-0">
+                <div className="flex flex-wrap items-center justify-between gap-1 border-divider border-b px-3 py-2">
                   <span className="font-medium text-xs">{tr("Draft stash")}</span>
                   <div className="flex items-center gap-1">
                     {text.trim() && (

@@ -27,7 +27,7 @@ export function SettingsSection({
 }) {
   return (
     <section id={id}>
-      <div className={cn("flex min-h-7 items-center justify-between gap-4 px-3 sm:px-4", description ? "mb-1" : "mb-3")}>
+      <div className={cn("flex min-h-7 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 sm:px-4", description ? "mb-1" : "mb-3")}>
         <h2 className="font-semibold text-base">{title}</h2>
         {action}
       </div>
@@ -61,8 +61,8 @@ export function SettingsRow({
 }) {
   return (
     <div id={id} className="@container/settings-row scroll-my-6 border-border/50 border-t px-3 py-3 first:border-t-0 sm:px-4">
-      <div className="grid gap-3 has-[>div>[data-slot=switch]]:grid-cols-[minmax(0,1fr)_auto] has-[>div>[data-slot=switch]]:items-center @[32rem]/settings-row:grid-cols-[minmax(0,1fr)_auto] @[32rem]/settings-row:items-center @[32rem]/settings-row:gap-8">
-        <div className="min-w-0">
+      <div className="grid grid-cols-1 gap-3 has-[>div>[data-slot=switch]]:grid-cols-[minmax(0,1fr)_auto] has-[>div>[data-slot=switch]]:items-center @[640px]/settings-row:flex @[640px]/settings-row:flex-wrap @[640px]/settings-row:items-center @[640px]/settings-row:gap-x-8">
+        <div className="min-w-0 flex-[1_1_20rem]">
           <h3 className="flex min-h-5 items-center gap-1.5 font-medium text-sm">
             {title}
             {setting && <ResetButton setting={setting} />}
@@ -70,7 +70,7 @@ export function SettingsRow({
           {description && <div className="mt-0.5 max-w-2xl text-muted-foreground text-xs">{description}</div>}
         </div>
         {control && (
-          <div className="flex items-center justify-start gap-2 has-[>[data-slot=switch]]:justify-end @[32rem]/settings-row:justify-end">{control}</div>
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 has-[>[data-slot=switch]]:justify-end">{control}</div>
         )}
       </div>
       {children}

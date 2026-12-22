@@ -19,7 +19,7 @@ import { toast } from "~/state/toast";
 
 import { ChoiceSelect, SettingSelect, SettingSwitch } from "./controls";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
-import { LANGUAGES, tr, trx } from "~/lib/i18n";
+import { LANGUAGES, tr } from "~/lib/i18n";
 
 const NOTIFY: { value: DeviceSettings["notifications"]; label: string; system: boolean }[] = [
   { value: "off", label: tr("Close"), system: false },
@@ -210,26 +210,32 @@ function NotificationsRow() {
     else toast(tr("System notifications aren't supported here"), undefined, { tone: "warning" });
   };
 
+  let permissionNote: string | undefined;
+  if (!desktop && !secure) {
+    permissionNote = tr("This page isn't HTTPS, so the browser doesn't allow system notifications; sounds and in-app notices still work.");
+  } else if (!supported) {
+    permissionNote = tr("This browser has no system notifications (on iOS, add it to the Home Screen first); sounds and in-app notices still work.");
+  } else if (wantsSystem && permission === "default") {
+    permissionNote = tr("Select “Allow notifications” to enable system notifications.");
+  } else if (wantsSystem && permission === "denied") {
+    permissionNote = desktop
+      ? tr("The system turned off Tether's notifications; allow them again in system settings.")
+      : tr("The browser denied notification permission; allow it again in the site permissions in the address bar.");
+  }
+
   return (
     <SettingsRow
       id="notifications"
       title={tr("Session notifications")}
       description={
-        <>{trx("When a session needs approval, finishes or fails while the window isn't in front, send a system notification or play a sound.{0}", !desktop && !secure
-            ? tr("This page isn't HTTPS, so the browser doesn't allow system notifications; sounds and in-app notices still work.")
-            : !supported
-              ? tr("This browser has no system notifications (on iOS, add it to the Home Screen first); sounds and in-app notices still work.")
-              : wantsSystem && permission === "default"
-                ? tr("System notification permission not granted yet; click the button on the right to grant it.")
-                : wantsSystem && permission === "denied"
-                  ? desktop
-                    ? tr("The system turned off Tether's notifications; allow them again in system settings.")
-                    : tr("The browser denied notification permission; allow it again in the site permissions in the address bar.")
-                  : null)}</>
+        <>
+          {tr("When a session needs approval, finishes or fails while the window isn't in front, send a system notification or play a sound.")}
+          {permissionNote && <p className="mt-1">{permissionNote}</p>}
+        </>
       }
       setting="notifications"
       control={
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 @max-[640px]/settings-row:w-full">
           {wantsSystem && supported && permission === "default" && (
             <Button
               variant="outline"
@@ -247,6 +253,7 @@ function NotificationsRow() {
               <BellRingIcon className="size-3.5" />{tr("Test")}</Button>
           )}
           <ChoiceSelect
+            className="sm:w-60 @max-[17rem]/settings-row:text-sm"
             value={value}
             onValueChange={(v) => void choose(v)}
             options={NOTIFY.map((o) => ({ value: o.value, label: o.label, disabled: o.system && !supported }))}
