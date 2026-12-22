@@ -206,6 +206,8 @@ type Spec struct {
 	// Agent, when set, runs Argv: that agent's own interactive CLI.
 	Agent *nodev1.Agent
 	Argv  []string
+	// Per-client credentials are passed only to the direct child.
+	PrivateEnv []string
 	// Script, when set, is typed into the login shell as if the person did.
 	Script *nodev1.ProjectScript
 	// File (slash-separated, relative to Dir) and 1-based Line (0 when none)
@@ -264,6 +266,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 	case spec.Agent != nil:
 		title = spec.Agent.Title
 		argv = spec.Argv
+		extraEnv = spec.PrivateEnv
 	default:
 		sh, err := resolveShell(probeShells(), spec.Shell)
 		if err != nil {
@@ -297,7 +300,9 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		tmuxExitFile string
 	)
 
-	if m.tmuxBin != "" && m.store != nil {
+	// Private endpoints last only for this daemon. Do not persist their
+	// credentials in tmux or pass them as tmux command-line arguments.
+	if m.tmuxBin != "" && m.store != nil && len(spec.PrivateEnv) == 0 {
 		candidate := "tether-" + id
 		exitFile := m.tmuxExitFile(id)
 		_ = os.Remove(exitFile)

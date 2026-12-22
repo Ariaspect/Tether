@@ -863,7 +863,9 @@ func (s *Session) beginTurnLocked(ctx context.Context, text string, resolved []d
 			return err
 		}
 	}
-	if s.restart && s.conn != nil {
+	// Return to ACP on the next web turn after the last OpenCode TUI exits.
+	_, linked := s.conn.(driver.InteractiveServerConn)
+	if s.conn != nil && (s.restart || (s.data.Agent == "opencode" && linked && s.terminalClients == 0)) {
 		s.closeConn()
 	}
 	s.restart = false
@@ -1044,6 +1046,10 @@ func (s *Session) readTurnResult(ctx context.Context, turnSeq int64) (discussion
 }
 
 func (s *Session) startConn(ctx context.Context) error {
+	return s.startConnFor(ctx, false)
+}
+
+func (s *Session) startConnFor(ctx context.Context, terminal bool) error {
 	if s.data.CodexCloudThreadId != "" {
 		connector, err := s.mgr.cloudConnector()
 		if err != nil {
@@ -1110,7 +1116,7 @@ func (s *Session) startConn(ctx context.Context) error {
 	}
 	d := s.mgr.driver(s.data.Agent)
 	conn, err := d.Start(ctx, driver.Spec{
-		InteractiveServer: supportsInteractiveServer(d, agent),
+		InteractiveServer: supportsInteractiveServer(d, agent) && (terminal || agent.Id != "opencode"),
 		Cwd:               cwd,
 		Resume:            cmp.Or(s.handle, s.forkFrom),
 		Fork:              s.handle == "" && s.forkFrom != "",

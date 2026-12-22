@@ -136,7 +136,7 @@ func TestRemoteSessionSpec(t *testing.T) {
 
 	// An agent's own interface runs on this node, in a scratch directory of
 	// the workspace, working on the host.
-	_, argv, scratch, err := n.sessions.InteractiveIn(t.Context(), "one", ws.Name, "")
+	_, argv, scratch, _, err := n.sessions.InteractiveIn(t.Context(), "one", ws.Name, "")
 	if err != nil || argv[len(argv)-1] != dir || !strings.HasPrefix(scratch, filepath.Join(root, "runs", "workspaces")+string(filepath.Separator)) {
 		t.Fatalf("interactive %q in %q: %v", argv, scratch, err)
 	}
@@ -146,7 +146,7 @@ func TestRemoteSessionSpec(t *testing.T) {
 
 	// An agent without remote tools runs in the scratch directory too, with
 	// AGENTS.md telling it to work over ssh, and network access to do so.
-	_, argv, scratch, err = n.sessions.InteractiveIn(t.Context(), "two", ws.Name, "")
+	_, argv, scratch, _, err = n.sessions.InteractiveIn(t.Context(), "two", ws.Name, "")
 	if err != nil || len(argv) != 1 {
 		t.Fatalf("interactive without remote tools %q: %v", argv, err)
 	}
@@ -170,7 +170,7 @@ func TestRemoteSessionSpec(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, scratch, err := n.sessions.InteractiveIn(t.Context(), "two", local.Name, ""); err != nil || scratch != "" {
+	if _, _, scratch, _, err := n.sessions.InteractiveIn(t.Context(), "two", local.Name, ""); err != nil || scratch != "" {
 		t.Fatalf("local workspace: %q %v", scratch, err)
 	}
 }

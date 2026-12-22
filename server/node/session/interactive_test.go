@@ -17,7 +17,7 @@ func TestInteractiveSession(t *testing.T) {
 	m := newManager(t, &fakeDriver{catalog: testCatalog()})
 	s, data := create(t, m, &nodev1.CreateSessionRequest{})
 	ctx := t.Context()
-	if _, _, _, err := m.InteractiveIn(ctx, data.Agent, "workspaces/other", data.Name); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, _, _, _, err := m.InteractiveIn(ctx, data.Agent, "workspaces/other", data.Name); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("wrong workspace: %v", err)
 	}
 
@@ -31,7 +31,7 @@ func TestInteractiveSession(t *testing.T) {
 	}
 	// A pending fork must never open its parent or silently start a new CLI.
 	m.SetDriver(data.Agent, codex.New("custom"))
-	if _, _, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, _, _, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("missing native handle: %v", err)
 	}
 	if err := s.do(ctx, func() error {
@@ -51,7 +51,7 @@ func TestInteractiveSession(t *testing.T) {
 		{acp.New(acp.Agent{ID: "antigravity"}, "", "custom"), "--resume"},
 	} {
 		m.SetDriver(data.Agent, tc.cli)
-		_, args, dir, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name)
+		_, args, dir, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name)
 		if err != nil || dir != worktree || !slices.Equal(args, []string{"custom", tc.flag, "native-id"}) {
 			t.Errorf("%T: got %q in %q: %v", tc.cli, args, dir, err)
 		}
@@ -80,7 +80,7 @@ func TestCodexTerminalReleasesOnlyIdleWriter(t *testing.T) {
 	}
 	checkBusy := func() {
 		t.Helper()
-		if _, _, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		if _, _, _, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 			t.Fatalf("busy handoff: %v", err)
 		}
 		select {
@@ -102,7 +102,7 @@ func TestCodexTerminalReleasesOnlyIdleWriter(t *testing.T) {
 	if err := s.do(ctx, func() error { delete(s.tasks, "bg"); return nil }); err != nil {
 		t.Fatal(err)
 	}
-	_, argv, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name)
+	_, argv, _, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name)
 	if err != nil || !slices.Equal(argv, []string{"custom", "resume", "native-id"}) {
 		t.Fatalf("idle handoff: %q, %v", argv, err)
 	}

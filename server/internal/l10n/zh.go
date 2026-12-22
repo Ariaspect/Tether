@@ -4,6 +4,14 @@ package l10n
 
 // zh is the Chinese for the server's English text.
 var zh = map[string]string{
+	"Wait for OpenCode to finish its turn and background tasks before opening this session in a terminal": "请等待 OpenCode 完成本轮对话和后台任务后，再在终端中打开此会话",
+	"OpenCode did not open the selected session":                                                          "OpenCode 未能打开所选会话",
+	"The OpenCode event stream closed":                                                                    "OpenCode 事件流已关闭",
+	"OpenCode request failed (HTTP %d)":                                                                   "OpenCode 请求失败（HTTP %d）",
+	"OpenCode returned an invalid local server address":                                                   "OpenCode 返回了无效的本地服务器地址",
+	"OpenCode did not start its local server":                                                             "OpenCode 未能启动本地服务器",
+	"OpenCode turn failed":                                                                                "OpenCode 本轮对话失败",
+
 	"Codex App Server exited before listening":                                                       "Codex App Server 在开始监听前已退出",
 	"Wait for Codex to finish its turn and background tasks before opening this session in a terminal": "请等待 Codex 完成本轮对话和后台任务后，再在终端中打开此会话",
 

@@ -121,6 +121,9 @@ func (d *Driver) InteractiveResumeArgs(handle string) []string {
 }
 
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
+	if d.agent.ID == "opencode" && spec.InteractiveServer {
+		return d.startOpenCode(ctx, spec)
+	}
 	if spec.Remote != nil {
 		// Only agy can be kept to the remote tools so far (see Agent).
 		if d.agent.ID != "antigravity" {

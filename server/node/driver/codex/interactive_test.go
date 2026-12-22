@@ -12,7 +12,7 @@ func TestTerminalMessages(t *testing.T) {
 	c.endpoint = "unix:///private/app.sock"
 	c.threadID = "th"
 	close(c.ready)
-	if addr, err := c.InteractiveEndpoint(t.Context()); err != nil || addr != c.endpoint {
+	if addr, _, err := c.InteractiveClient(t.Context()); err != nil || len(addr) != 2 || addr[0] != "--remote" || addr[1] != c.endpoint {
 		t.Fatalf("endpoint %q: %v", addr, err)
 	}
 	for _, row := range []struct{ method, data string }{

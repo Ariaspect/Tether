@@ -94,18 +94,18 @@ func (m *Manager) runDir(rel ...string) (string, error) {
 // InteractiveIn prepares a fresh CLI or resumes the named session. An empty
 // dir means the workspace root. Reuse the session's own checkout or remote
 // scratch directory because some CLIs find conversations by directory.
-func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string) (agent *nodev1.Agent, argv []string, dir string, err error) {
+func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string) (agent *nodev1.Agent, argv []string, dir string, env []string, err error) {
 	agent, argv, err = m.Interactive(id)
 	if err != nil {
-		return nil, nil, "", err
+		return nil, nil, "", nil, err
 	}
 	d := m.driver(id)
 	var worktree string
-	var resume []string
+	var resume, clientEnv []string
 	if name != "" {
 		s, err := m.Get(name)
 		if err != nil {
-			return nil, nil, "", err
+			return nil, nil, "", nil, err
 		}
 		if err := s.do(ctx, func() error {
 			if s.data.Workspace != workspace || s.data.Agent != id {
@@ -120,20 +120,30 @@ func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string)
 			if len(resume) == 0 {
 				return connect.NewError(connect.CodeFailedPrecondition, l10n.T("This agent can't resume sessions in a terminal"))
 			}
+			worktree = s.data.WorktreePath
 			if supportsInteractiveServer(d, agent) {
+				// OpenCode ACP runs a private server that cannot accept a TUI.
+				// Switch only an idle session and keep one server for all clients.
+				if _, shared := s.conn.(driver.InteractiveServerConn); !shared && s.conn != nil && id == "opencode" {
+					if s.data.State == nodev1.SessionState_SESSION_STATE_RUNNING || s.taskRunning() {
+						return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Wait for OpenCode to finish its turn and background tasks before opening this session in a terminal"))
+					}
+					s.closeConn()
+				}
 				if s.conn == nil {
-					if err := s.startConn(ctx); err != nil {
+					if err := s.startConnFor(ctx, true); err != nil {
 						return err
 					}
+					s.restart = false
 				}
 				if live, ok := s.conn.(driver.InteractiveServerConn); ok {
-					endpoint, err := live.InteractiveEndpoint(ctx)
+					args, private, err := live.InteractiveClient(ctx)
 					if err != nil {
 						return err
 					}
-					if endpoint != "" {
-						resume = append(resume, "--remote", endpoint)
-						worktree = s.data.WorktreePath
+					if len(args) > 0 {
+						resume = append(resume, args...)
+						clientEnv = private
 						return nil
 					}
 				}
@@ -147,15 +157,14 @@ func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string)
 					s.closeConn()
 				}
 			}
-			worktree = s.data.WorktreePath
 			return nil
 		}); err != nil {
-			return nil, nil, "", err
+			return nil, nil, "", nil, err
 		}
 	}
 	r, err := m.remoteIn(workspace, worktree)
 	if err != nil || r == nil {
-		return agent, append(argv, resume...), worktree, err
+		return agent, append(argv, resume...), worktree, clientEnv, err
 	}
 	if name != "" {
 		dir, err = m.scratchDir(name)
@@ -164,14 +173,14 @@ func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string)
 		dir, err = m.runDir("workspaces", wsID)
 	}
 	if err != nil {
-		return nil, nil, "", err
+		return nil, nil, "", nil, err
 	}
 	if remote, ok := d.(driver.RemoteInteractive); ok && agent.RemoteWorkspaces {
 		argv = remote.InteractiveRemote(r)
 	} else {
 		err = writeSSHInstructions(dir, r)
 	}
-	return agent, append(argv, resume...), dir, err
+	return agent, append(argv, resume...), dir, clientEnv, err
 }
 
 func supportsInteractiveServer(d driver.Driver, agent *nodev1.Agent) bool {

@@ -100,8 +100,10 @@ type InteractiveServerDriver interface {
 	SupportsInteractiveServer(version string) bool
 }
 
+// InteractiveServerConn supplies the CLI's connection arguments and private
+// environment separately so authentication material stays out of argv.
 type InteractiveServerConn interface {
-	InteractiveEndpoint(ctx context.Context) (string, error)
+	InteractiveClient(ctx context.Context) (args, env []string, err error)
 }
 
 // RemoteInteractive is a Driver whose interactive CLI can work on a

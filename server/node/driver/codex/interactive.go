@@ -68,15 +68,15 @@ func (d *Driver) startInteractiveServer(ctx context.Context, spec driver.Spec) (
 }
 
 // Wait for thread/resume before allowing a second client to attach.
-func (c *conn) InteractiveEndpoint(ctx context.Context) (string, error) {
+func (c *conn) InteractiveClient(ctx context.Context) ([]string, []string, error) {
 	if c.endpoint == "" {
-		return "", nil
+		return nil, nil, nil
 	}
 	select {
 	case <-ctx.Done():
-		return "", ctx.Err()
+		return nil, nil, ctx.Err()
 	case <-c.ready:
-		return c.endpoint, c.readyErr
+		return []string{"--remote", c.endpoint}, nil, c.readyErr
 	}
 }
 
