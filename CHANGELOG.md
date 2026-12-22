@@ -6,6 +6,21 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-22
+
+### Added
+- Run agents on the hub while files, commands, terminals and previews stay on a connected node. Reverse-connected nodes can use their existing connection without SSH. See [Daily use](docs/wiki/Daily-Use.md#run-a-session-on-the-hub-with-files-on-another-machine) for requirements and experimental agent support.
+- Transfer files between workspaces and machines. The fleet policy controls approval for writes to another machine.
+- Sign in to the browser with a password and a time-based one-time code.
+- Connect Codex Cloud and Claude Remote Control sessions, and discover and import local Codex sessions across a node.
+
+### Changed
+- Web and Android group workspaces by the machine holding the files. The web workspace dialog lets you choose where the agent runs.
+
+### Fixed
+- Imported Codex sessions track local history changes and send turns through the shared app server.
+- Mobile text selection, drawer gestures, permission previews and narrow settings layouts are easier to use.
+
 ## [0.2.0] - 2026-12-10
 
 ### Added
@@ -39,6 +54,7 @@ Tether is a fork of [Trizano](https://github.com/1molchuan/Trizano) 0.11.0. For 
 ### Fixed
 - Tests no longer write the managed skill into the real home directory.
 
-[Unreleased]: https://github.com/kheesu/Tether/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/kheesu/Tether/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/kheesu/Tether/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/kheesu/Tether/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/kheesu/Tether/releases/tag/v0.1.0
