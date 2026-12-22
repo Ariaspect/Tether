@@ -240,6 +240,20 @@ message FleetConfig {
   // Shared default plugin settings keyed by Plugin.id. Per-node PluginSettings
   // in NodeSettings override values set here.
   map<string, PluginSettings> plugin_defaults = 3;
+  // Policy for agent file pushes targeting a workspace on a different machine
+  // (another Tether node or a different SSH target). Reading/pulling files
+  // never requires approval. Default (UNSPECIFIED) behaves like PROMPT.
+  RemoteFileWritePolicy remote_file_write_policy = 4;
+}
+
+enum RemoteFileWritePolicy {
+  REMOTE_FILE_WRITE_POLICY_UNSPECIFIED = 0;
+  // Prompt the user for approval in the caller session before writing.
+  REMOTE_FILE_WRITE_POLICY_PROMPT = 1;
+  // Allow writing to another machine without prompting.
+  REMOTE_FILE_WRITE_POLICY_ALLOW = 2;
+  // Deny writes to another machine.
+  REMOTE_FILE_WRITE_POLICY_DENY = 3;
 }
 
 message FleetSkill {

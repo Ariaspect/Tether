@@ -2347,6 +2347,14 @@ const zh: Record<string, string> = {
   "Usage limit reached": "已达用量上限",
   "Usage limit reached · resets in {0}": "已达用量上限 · {0} 后重置",
   "Usage limit reached · reset at {0}": "已达用量上限 · 已于 {0} 重置",
+  "Cross-machine file transfer": "跨机器文件传输",
+  "Writes to another machine": "写入到其他机器",
+  "Reading or pulling files from any workspace never asks for approval. Choose what happens when a session pushes files or directories to a workspace on another machine.": "从任意工作区读取或拉取文件无需批准。选择会话向其他机器的工作区推送文件或目录时的行为。",
+  "Ask for approval": "询问批准",
+  "Allow automatically": "自动允许",
+  "Couldn't load file transfer settings": "无法加载文件传输设置",
+  "Couldn't save file transfer settings": "无法保存文件传输设置",
+  "File transfer policy saved": "文件传输策略已保存",
 };
 
 export default zh;

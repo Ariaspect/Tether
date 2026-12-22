@@ -1,8 +1,14 @@
+import { create } from "@bufbuild/protobuf";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { PlusIcon } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import { NodeKind, NodeState } from "@tether/proto/hub/v1/node";
+import {
+  FleetConfigSchema,
+  RemoteFileWritePolicy,
+  type FleetConfig,
+} from "@tether/proto/node/v1/system";
 
 import { pendingUpdate } from "~/components/NodeUpdate";
 import { Badge } from "~/components/ui/badge";
@@ -15,9 +21,10 @@ import { getSetting } from "~/lib/settings";
 import { cn } from "~/lib/utils";
 import { hub } from "~/rpc/client";
 import { useAppStore, type NodeData } from "~/state/store";
-import { attempt } from "~/state/toast";
+import { attempt, toast } from "~/state/toast";
 
 import { AddNodeForm } from "./AddNodeForm";
+import { ChoiceSelect } from "./controls";
 import { SettingsRow, SettingsSection } from "./SettingsSection";
 import { tr } from "~/lib/i18n";
 
@@ -25,22 +32,99 @@ export function MachineSettings() {
   const order = useAppStore((s) => s.nodeOrder);
   const [adding, setAdding] = useState(false);
   return (
-    <SettingsSection
-      id="machines"
-      title={tr("Machine")}
-      action={
-        <Button size="xs" variant="outline" onClick={() => setAdding(true)}>
-          <PlusIcon />{tr("Add machine")}</Button>
-      }
-    >
-      {order.map((id) => (
-        <MachineRow key={id} nodeId={id} />
-      ))}
-      <Dialog open={adding} onOpenChange={setAdding}>
-        <DialogPopup className="sm:max-w-lg">
-          <AddNodeForm onDone={() => setAdding(false)} />
-        </DialogPopup>
-      </Dialog>
+    <div className="flex flex-col gap-8">
+      <SettingsSection
+        id="machines"
+        title={tr("Machine")}
+        action={
+          <Button size="xs" variant="outline" onClick={() => setAdding(true)}>
+            <PlusIcon />{tr("Add machine")}</Button>
+        }
+      >
+        {order.map((id) => (
+          <MachineRow key={id} nodeId={id} />
+        ))}
+        <Dialog open={adding} onOpenChange={setAdding}>
+          <DialogPopup className="sm:max-w-lg">
+            <AddNodeForm onDone={() => setAdding(false)} />
+          </DialogPopup>
+        </Dialog>
+      </SettingsSection>
+      <CrossMachineFileSection />
+    </div>
+  );
+}
+
+function normalizeRemoteWritePolicy(p: RemoteFileWritePolicy): RemoteFileWritePolicy {
+  return p === RemoteFileWritePolicy.UNSPECIFIED ? RemoteFileWritePolicy.PROMPT : p;
+}
+
+function CrossMachineFileSection() {
+  const [config, setConfig] = useState<FleetConfig>(() => create(FleetConfigSchema));
+  const [saving, setSaving] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await attempt(tr("Couldn't load file transfer settings"), () => hub.fleet.getFleetConfig({}));
+    if (res?.config) {
+      setConfig(res.config);
+    }
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const policy = normalizeRemoteWritePolicy(config.remoteFileWritePolicy);
+
+  const onChange = async (nextPolicy: RemoteFileWritePolicy) => {
+    if (saving || nextPolicy === policy) return;
+    setSaving(true);
+    const fresh = await attempt(tr("Couldn't load file transfer settings"), () => hub.fleet.getFleetConfig({}));
+    const base = fresh?.config ?? config;
+    const res = await attempt(tr("Couldn't save file transfer settings"), () =>
+      hub.fleet.updateFleetConfig({
+        config: create(FleetConfigSchema, {
+          globalInstructions: base.globalInstructions,
+          skills: base.skills,
+          pluginDefaults: base.pluginDefaults,
+          remoteFileWritePolicy: nextPolicy,
+        }),
+      }),
+    );
+    setSaving(false);
+    if (!res?.config) return;
+    setConfig(res.config);
+    const failed = Object.entries(res.syncErrors);
+    if (failed.length > 0) {
+      toast(
+        tr("Saved on Hub, but some nodes failed to sync"),
+        failed.map(([id, err]) => `${id}: ${err}`).join("; "),
+        { tone: "warning", duration: 5000 },
+      );
+    } else {
+      toast(tr("File transfer policy saved"), tr("Synced to connected nodes"), { tone: "success", duration: 2000 });
+    }
+  };
+
+  return (
+    <SettingsSection id="cross-machine-files" title={tr("Cross-machine file transfer")}>
+      <SettingsRow
+        id="remote-file-write-policy"
+        title={tr("Writes to another machine")}
+        description={tr("Reading or pulling files from any workspace never asks for approval. Choose what happens when a session pushes files or directories to a workspace on another machine.")}
+        control={
+          <ChoiceSelect
+            value={policy}
+            onValueChange={(v) => void onChange(v)}
+            aria-label={tr("Writes to another machine")}
+            options={[
+              { value: RemoteFileWritePolicy.PROMPT, label: tr("Ask for approval"), disabled: saving },
+              { value: RemoteFileWritePolicy.ALLOW, label: tr("Allow automatically"), disabled: saving },
+              { value: RemoteFileWritePolicy.DENY, label: tr("Deny"), disabled: saving },
+            ]}
+          />
+        }
+      />
     </SettingsSection>
   );
 }

@@ -127,6 +127,15 @@ func (r *Registry) entryIdentity() ([]byte, string) {
 
 // Client returns a Connect client talking to node id over its active h2c link.
 func (r *Registry) Client(id string) (*connect.Client, error) {
+	hc, err := r.HTTPClient(id)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewClient(connecthttp.NewTransport(hc, "http://node")), nil
+}
+
+// HTTPClient returns an *http.Client talking to node id over its active h2c link.
+func (r *Registry) HTTPClient(id string) (*http.Client, error) {
 	r.mu.Lock()
 	n, ok := r.nodes[id]
 	r.mu.Unlock()
@@ -136,7 +145,7 @@ func (r *Registry) Client(id string) (*connect.Client, error) {
 	if !n.online() {
 		return nil, connect.Errorf(connect.CodeUnavailable, l10n.T("%s is offline"), n.title)
 	}
-	return connect.NewClient(connecthttp.NewTransport(&http.Client{Transport: n}, "http://node")), nil
+	return &http.Client{Transport: n}, nil
 }
 
 // NodeMeta carries optional persisted metadata for a node registered with the hub.
