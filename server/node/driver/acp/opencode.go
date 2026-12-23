@@ -24,9 +24,15 @@ import (
 
 // OpenCode's ACP process uses a private server that a TUI cannot join.
 // While linked, both clients use the v2 session API on one loopback server.
-func (d *Driver) SupportsInteractiveServer(v string) bool {
+func (d *Driver) NativePolicy(v string) driver.NativePolicy {
 	v = strings.TrimPrefix(v, "opencode v")
-	return d.agent.ID == "opencode" && strings.HasPrefix(v, "2.") && version.IsRelease(v) && version.Compare(v, "2.5.1") >= 0
+	if d.agent.ID == "opencode" && strings.HasPrefix(v, "2.") && version.IsRelease(v) && version.Compare(v, "2.5.1") >= 0 {
+		return driver.NativePolicy{Mode: driver.NativeLive, ReleaseIdle: true}
+	}
+	if d.InteractiveResumeArgs("") == nil {
+		return driver.NativePolicy{Mode: driver.NativeStandalone}
+	}
+	return driver.NativePolicy{Mode: driver.NativeResume}
 }
 
 type openCodeConn struct {

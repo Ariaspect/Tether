@@ -19,7 +19,7 @@ func TestInteractiveSession(t *testing.T) {
 	m := newManager(t, &fakeDriver{catalog: testCatalog()})
 	s, data := create(t, m, &nodev1.CreateSessionRequest{})
 	ctx := t.Context()
-	if _, _, _, _, err := m.InteractiveIn(ctx, data.Agent, "workspaces/other", data.Name); connect.CodeOf(err) != connect.CodeInvalidArgument {
+	if _, err := m.InteractiveIn(ctx, data.Agent, "workspaces/other", data.Name); connect.CodeOf(err) != connect.CodeInvalidArgument {
 		t.Fatalf("wrong workspace: %v", err)
 	}
 
@@ -33,7 +33,7 @@ func TestInteractiveSession(t *testing.T) {
 	}
 	// A pending fork must never open its parent or silently start a new CLI.
 	m.SetDriver(data.Agent, codex.New("custom"))
-	if _, _, _, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+	if _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("missing native handle: %v", err)
 	}
 	if err := s.do(ctx, func() error {
@@ -53,7 +53,9 @@ func TestInteractiveSession(t *testing.T) {
 		{acp.New(acp.Agent{ID: "antigravity"}, "", "custom"), "--resume"},
 	} {
 		m.SetDriver(data.Agent, tc.cli)
-		_, args, dir, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name)
+		p, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name)
+		args, dir := p.Argv, p.Dir
+		p.Release()
 		if err != nil || dir != worktree || !slices.Equal(args, []string{"custom", tc.flag, "native-id"}) {
 			t.Errorf("%T: got %q in %q: %v", tc.cli, args, dir, err)
 		}
@@ -82,7 +84,7 @@ func TestCodexTerminalReleasesOnlyIdleWriter(t *testing.T) {
 	}
 	checkBusy := func() {
 		t.Helper()
-		if _, _, _, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		if _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name); connect.CodeOf(err) != connect.CodeFailedPrecondition {
 			t.Fatalf("busy handoff: %v", err)
 		}
 		select {
@@ -104,8 +106,9 @@ func TestCodexTerminalReleasesOnlyIdleWriter(t *testing.T) {
 	if err := s.do(ctx, func() error { delete(s.tasks, "bg"); return nil }); err != nil {
 		t.Fatal(err)
 	}
-	_, argv, _, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name)
-	if err != nil || !slices.Equal(argv, []string{"custom", "resume", "native-id"}) {
+	p, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name)
+	argv := p.Argv
+	if err != nil || p.Mode != driver.NativeResume || !slices.Equal(argv, []string{"custom", "resume", "native-id"}) {
 		t.Fatalf("idle handoff: %q, %v", argv, err)
 	}
 	select {
@@ -114,6 +117,11 @@ func TestCodexTerminalReleasesOnlyIdleWriter(t *testing.T) {
 		t.Fatal("Codex still holds the thread")
 	}
 	m.SetDriver(data.Agent, drv)
+	if _, err := s.SendWithMode(ctx, "still linked", nil, nodev1.SendMode_SEND_MODE_QUEUE); connect.CodeOf(err) != connect.CodeFailedPrecondition || len(drv.conns) != 1 {
+		t.Fatalf("exclusive handoff: %v", err)
+	}
+	p.Release()
+	p.Release()
 	if _, err := s.SendWithMode(ctx, "back in Tether", nil, nodev1.SendMode_SEND_MODE_QUEUE); err != nil || len(drv.conns) != 2 {
 		t.Fatalf("expected a new connection: %v", err)
 	}
@@ -131,7 +139,9 @@ func (w terminalRemoteWorkspace) At(ctx context.Context, _ string) (context.Cont
 
 type shareableTestDriver struct{ *steerFakeDriver }
 
-func (shareableTestDriver) SupportsInteractiveServer(string) bool { return true }
+func (shareableTestDriver) NativePolicy(string) driver.NativePolicy {
+	return driver.NativePolicy{Mode: driver.NativeLive, ReleaseIdle: true}
+}
 func (shareableTestDriver) InteractiveResumeArgs(handle string) []string {
 	return []string{"resume", handle}
 }
@@ -156,7 +166,7 @@ func TestInteractiveSessionRemoteRestriction(t *testing.T) {
 	defer m.Close()
 	m.SetNodeRoot(t.TempDir())
 	m.SetCLIEnv("tether-node", "orch.sock")
-	if _, _, _, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name); !errors.Is(err, driver.ErrRemoteUnsupported) {
+	if _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name); !errors.Is(err, driver.ErrRemoteUnsupported) {
 		t.Fatalf("remote resume: %v", err)
 	}
 	if len(d.conns) != 0 {

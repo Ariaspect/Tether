@@ -21,6 +21,19 @@ import { nodeApi } from "~/rpc/client";
 import { attempt } from "~/state/toast";
 import { tr } from "~/lib/i18n";
 
+function nativeBadge(mode: string) {
+  switch (mode) {
+    case "live":
+      return { label: tr("Live"), title: tr("Submitted messages and activity sync live") };
+    case "history":
+      return { label: tr("History"), title: tr("Completed turns sync from conversation history") };
+    case "resume":
+      return { label: tr("Resume"), title: tr("Conversation resumed without live sync") };
+    case "standalone":
+      return { label: tr("Standalone"), title: tr("Terminal runs independently of the session") };
+  }
+}
+
 /** A live shell or agent CLI terminal under a workspace in the sidebar. */
 export function TerminalRow({ nodeId, terminal, linkedInset }: { nodeId: string; terminal: Terminal; linkedInset?: number }) {
   const linked = linkedInset !== undefined;
@@ -31,6 +44,8 @@ export function TerminalRow({ nodeId, terminal, linkedInset }: { nodeId: string;
   const id = terminal.name.slice("terminals/".length);
   const active = params.node === nodeId && params.terminal === id;
   const exited = terminal.state === TerminalState.EXITED;
+
+  const badge = linked && !exited ? nativeBadge(terminal.nativeMode) : undefined;
 
   const rename = (title: string) => {
     setRenaming(false);
@@ -90,7 +105,7 @@ export function TerminalRow({ nodeId, terminal, linkedInset }: { nodeId: string;
           to="/t/$node/$terminal"
           params={{ node: nodeId, terminal: id }}
           style={inset}
-          aria-label={linked ? `${terminal.title} · ${tr("Original CLI")}` : undefined}
+          aria-label={linked ? [terminal.title, tr("Original CLI"), badge?.title].filter(Boolean).join(" · ") : undefined}
           className={cn(
             "flex h-8 items-center gap-2 rounded-lg ps-9 pe-2 text-[13px] outline-none transition-colors hover:bg-sidebar-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
             active
@@ -106,7 +121,12 @@ export function TerminalRow({ nodeId, terminal, linkedInset }: { nodeId: string;
           >
             {terminal.title}
           </span>
-          <span className="flex shrink-0 items-center gap-1.5 group-focus-within/row:invisible group-hover/row:invisible">
+          {badge && (
+            <span title={badge.title} className="shrink-0 rounded bg-sidebar-accent px-1 text-2xs text-sidebar-foreground/80">
+              {badge.label}
+            </span>
+          )}
+          <span className={cn("flex shrink-0 items-center gap-1.5 group-focus-within/row:invisible group-hover/row:invisible", badge && "min-w-4 justify-end")}>
             {exited ? (
               <span className="text-2xs text-sidebar-muted-foreground">{tr("Exited")}</span>
             ) : terminal.attention ? (

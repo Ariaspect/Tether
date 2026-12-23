@@ -44,6 +44,8 @@ type Settings struct {
 type Spec struct {
 	Cwd    string
 	Resume string
+	// StrictResume forbids replacing a linked conversation with a new one.
+	StrictResume bool
 	// Fork, when true alongside Resume, instructs drivers that support native
 	// CLI session forking (e.g. Claude --fork-session) to branch into a new
 	// conversation handle instead of mutating the resumed conversation.
@@ -93,11 +95,6 @@ type Remote struct {
 // command to resume a native conversation. Nil means unsupported.
 type InteractiveResumer interface {
 	InteractiveResumeArgs(handle string) []string
-}
-
-// InteractiveServerDriver can expose an isolated endpoint for the native CLI.
-type InteractiveServerDriver interface {
-	SupportsInteractiveServer(version string) bool
 }
 
 // InteractiveServerConn supplies the CLI's connection arguments and private

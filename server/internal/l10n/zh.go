@@ -4,6 +4,13 @@ package l10n
 
 // zh is the Chinese for the server's English text.
 var zh = map[string]string{
+	"The agent could not resume the linked conversation":                                                   "智能体无法恢复关联的会话",
+	"Wait for the agent to finish its turn and background tasks before opening this session in a terminal": "请等待智能体完成当前轮次和后台任务，再在终端中打开此会话",
+	"The agent could not provide a live terminal connection":                                               "智能体无法提供实时终端连接",
+	"Close the linked terminal before sending a message to this session":                                   "请先关闭关联的终端，再向此会话发送消息",
+	"Cannot read the linked conversation. Close the terminal before sending.":                              "无法读取关联会话。请先关闭终端再发送。",
+	"Wait for the terminal turn to finish before sending another message":                                  "请等待终端中的当前轮次完成，再发送消息",
+
 	"The title generator returned a placeholder": "标题生成器返回了占位标题",
 
 	"Wait for OpenCode to finish its turn and background tasks before opening this session in a terminal": "请等待 OpenCode 完成本轮对话和后台任务后，再在终端中打开此会话",

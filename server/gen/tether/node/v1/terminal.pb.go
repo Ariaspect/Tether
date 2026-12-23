@@ -101,7 +101,10 @@ type Terminal struct {
 	// docked terminals; the sidebar lists the others.
 	Docked bool `protobuf:"varint,14,opt,name=docked,proto3" json:"docked,omitempty"`
 	// Originating "sessions/{session}" for a resumed CLI. Empty for standalone terminals.
-	Session       string `protobuf:"bytes,15,opt,name=session,proto3" json:"session,omitempty"`
+	Session string `protobuf:"bytes,15,opt,name=session,proto3" json:"session,omitempty"`
+	// Negotiated integration for this CLI: live, history, resume or standalone.
+	// Empty for shells and older nodes. No private endpoint or environment data.
+	NativeMode    string `protobuf:"bytes,16,opt,name=native_mode,json=nativeMode,proto3" json:"native_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -237,6 +240,13 @@ func (x *Terminal) GetDocked() bool {
 func (x *Terminal) GetSession() string {
 	if x != nil {
 		return x.Session
+	}
+	return ""
+}
+
+func (x *Terminal) GetNativeMode() string {
+	if x != nil {
+		return x.NativeMode
 	}
 	return ""
 }
@@ -1162,7 +1172,7 @@ var File_tether_node_v1_terminal_proto protoreflect.FileDescriptor
 
 const file_tether_node_v1_terminal_proto_rawDesc = "" +
 	"\n" +
-	"\x1dtether/node/v1/terminal.proto\x12\x0etether.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd4\x03\n" +
+	"\x1dtether/node/v1/terminal.proto\x12\x0etether.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf5\x03\n" +
 	"\bTerminal\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1c\n" +
 	"\tworkspace\x18\x02 \x01(\tR\tworkspace\x12\x14\n" +
@@ -1182,7 +1192,9 @@ const file_tether_node_v1_terminal_proto_rawDesc = "" +
 	"\x04busy\x18\f \x01(\bR\x04busy\x12\x14\n" +
 	"\x05shell\x18\r \x01(\tR\x05shell\x12\x16\n" +
 	"\x06docked\x18\x0e \x01(\bR\x06docked\x12\x18\n" +
-	"\asession\x18\x0f \x01(\tR\asession\"L\n" +
+	"\asession\x18\x0f \x01(\tR\asession\x12\x1f\n" +
+	"\vnative_mode\x18\x10 \x01(\tR\n" +
+	"nativeMode\"L\n" +
 	"\x05Shell\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1d\n" +

@@ -86,6 +86,13 @@ type Session struct {
 	sessionToDriver  map[string]string
 	conn             driver.Conn
 	terminalClients  int
+	nativeHandle     string
+	lastLinkedHandle string // exact handle of the last successfully launched local terminal
+	nativeMode       driver.NativeMode
+	nativeExclusive  bool
+	nativeHistory    *nativeHistoryState
+	onDemandServer   bool
+	reservedServer   bool // started solely for pending terminal launches
 	turn             string
 	turnIDBySeq      map[int64]string
 	autoDeniedByTurn map[string]int
@@ -343,7 +350,7 @@ func (s *Session) run() {
 		// An agent process reports into the timeline whenever it likes, so
 		// only a session without one sleeps.
 		var idle, agentIdled <-chan time.Time
-		if s.index != nil && s.conn == nil && len(s.internalPrompts) == 0 {
+		if s.index != nil && s.conn == nil && s.terminalClients == 0 && len(s.internalPrompts) == 0 {
 			idle = s.idle.C
 		}
 		if s.conn != nil && s.terminalClients == 0 && s.data.CodexCloudThreadId == "" && !s.data.ClaudeRemoteControl.GetEnabled() && !s.data.ClaudeRemoteControl.GetPending() {
@@ -868,18 +875,23 @@ func (s *Session) beginTurnLocked(ctx context.Context, text string, resolved []d
 			return err
 		}
 	}
-	// Return to ACP on the next web turn after the last OpenCode TUI exits.
-	_, linked := s.conn.(driver.InteractiveServerConn)
-	if s.conn != nil && (s.restart || (s.data.Agent == "opencode" && linked && s.terminalClients == 0)) {
+	if s.nativeExclusive || (s.terminalClients > 0 && s.nativeHandle != s.handle) || (s.nativeMode == driver.NativeLive && s.conn == nil) {
+		return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Close the linked terminal before sending a message to this session"))
+	}
+	if err := s.beforeNativeSend(ctx); err != nil {
+		return err
+	}
+	// Defer transport changes until the final client and any tasks have left.
+	if s.conn != nil && (s.restart || s.onDemandServer) && s.nativeMode != driver.NativeLive && !s.nativeBusy() {
 		s.closeConn()
 	}
-	s.restart = false
 	if s.conn == nil {
 		if err := s.startConn(ctx); err != nil {
 			s.data.LastTurnOutcome = nodev1.TurnOutcome_TURN_OUTCOME_FAILED
 			s.setState(nodev1.SessionState_SESSION_STATE_FAILED, err.Error())
 			return connect.NewError(connect.CodeFailedPrecondition, err.Error())
 		}
+		s.restart = false
 	}
 	s.data.TurnSeq++
 	s.turn, s.turnStart, s.lastProgress, s.genStart, s.genElapsed = ids.New(), time.Now(), s.mgr.now(), time.Time{}, 0
@@ -1055,6 +1067,10 @@ func (s *Session) startConn(ctx context.Context) error {
 }
 
 func (s *Session) startConnFor(ctx context.Context, terminal bool) error {
+	// A new process cannot replace the endpoint still used by linked clients.
+	if s.nativeMode == driver.NativeLive {
+		return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The agent could not provide a live terminal connection"))
+	}
 	if s.data.CodexCloudThreadId != "" {
 		connector, err := s.mgr.cloudConnector()
 		if err != nil {
@@ -1120,10 +1136,13 @@ func (s *Session) startConnFor(ctx context.Context, terminal bool) error {
 		}
 	}
 	d := s.mgr.driver(s.data.Agent)
+	policy := driver.NativePolicyFor(d, agent.Version)
+	server := remote == nil && policy.Mode == driver.NativeLive && (terminal || policy.StartServer)
 	conn, err := d.Start(ctx, driver.Spec{
-		InteractiveServer: remote == nil && supportsInteractiveServer(d, agent) && (terminal || agent.Id != "opencode"),
+		InteractiveServer: server,
 		Cwd:               cwd,
 		Resume:            cmp.Or(s.handle, s.forkFrom),
+		StrictResume:      remote == nil && s.handle != "" && (terminal || s.handle == s.nativeHandle || s.handle == s.lastLinkedHandle),
 		Fork:              s.handle == "" && s.forkFrom != "",
 		ReadOnly:          s.data.ReadOnly,
 		Settings:          effective(agent, settings(s.data)),
@@ -1139,6 +1158,7 @@ func (s *Session) startConnFor(ctx context.Context, terminal bool) error {
 	s.driverToSession = nil
 	s.sessionToDriver = nil
 	s.conn = conn
+	s.onDemandServer = server && !policy.StartServer
 	return nil
 }
 
@@ -1148,6 +1168,7 @@ func (s *Session) closeConn() {
 	for range s.conn.Events() {
 	}
 	s.conn = nil
+	s.reservedServer = false
 	s.data.ClaudeRemoteControl = nil
 	s.endTasks()
 }
@@ -1309,7 +1330,7 @@ func (s *Session) Update(ctx context.Context, req *nodev1.UpdateSessionRequest) 
 				s.data.ArchiveTime = nil
 				if *req.Archived {
 					s.data.ArchiveTime = timestamppb.Now()
-					if s.data.State != nodev1.SessionState_SESSION_STATE_RUNNING {
+					if s.terminalClients == 0 && !s.nativeBusy() {
 						if s.conn != nil {
 							s.closeConn()
 						}
@@ -1390,7 +1411,7 @@ func (s *Session) Update(ctx context.Context, req *nodev1.UpdateSessionRequest) 
 			s.titleGenSeq++
 			s.data.TitleGenerating = false
 		}
-		if req.Archived != nil && *req.Archived && s.data.State != nodev1.SessionState_SESSION_STATE_RUNNING {
+		if req.Archived != nil && *req.Archived && s.terminalClients == 0 && !s.nativeBusy() {
 			if s.conn != nil {
 				s.closeConn()
 			}
@@ -1759,6 +1780,7 @@ func (s *Session) taskRunning() bool {
 func (s *Session) connExited() {
 	err := s.conn.Err()
 	s.conn = nil
+	s.reservedServer = false
 	if s.data.ClaudeRemoteControl != nil {
 		s.data.ClaudeRemoteControl = nil
 		s.changed()
