@@ -19,6 +19,7 @@ type PreparedTerminal struct {
 	Argv, PrivateEnv []string
 	Dir              string
 	Mode             driver.NativeMode
+	BridgeDone       <-chan struct{}
 	release          func(bool)
 	stopped          <-chan struct{}
 }
@@ -98,7 +99,14 @@ func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string)
 			p, err = p.remote(m, d, r, workspace, name, resume)
 			return err
 		}
-		p.Argv = append(p.Argv, resume...)
+		if err := s.prepareBridge(&p); err != nil {
+			return err
+		}
+		if p.BridgeDone != nil {
+			policy = driver.NativePolicy{Mode: driver.NativeLive}
+		} else {
+			p.Argv = append(p.Argv, resume...)
+		}
 		return s.reserveTerminal(ctx, d, policy, &p)
 	})
 	if err != nil {
@@ -137,6 +145,11 @@ func (s *Session) nativeBusy() bool {
 func (s *Session) reserveTerminal(ctx context.Context, d driver.Driver, policy driver.NativePolicy, p *PreparedTerminal) error {
 	p.Mode = policy.Mode
 	if s.terminalClients > 0 {
+		// A disabled bridge may still have PTYs in the process of exiting.
+		// Don't mix those with resume clients in either direction.
+		if (p.Mode == driver.NativeLive) != (s.nativeMode == driver.NativeLive) {
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The agent could not provide a live terminal connection"))
+		}
 		p.Mode = s.nativeMode
 	}
 	_, shared := s.conn.(driver.InteractiveServerConn)
@@ -155,7 +168,7 @@ func (s *Session) reserveTerminal(ctx context.Context, d driver.Driver, policy d
 		s.closeConn()
 	}
 	started := false
-	if p.Mode == driver.NativeLive {
+	if p.Mode == driver.NativeLive && p.BridgeDone == nil {
 		if s.conn == nil {
 			if err := s.startConnFor(ctx, true); err != nil {
 				return err

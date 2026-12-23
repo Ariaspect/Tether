@@ -14,7 +14,7 @@ vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, "aria-label": label }: { children: ReactNode; "aria-label": string }) => <a aria-label={label}>{children}</a>,
 }));
 
-function row(nativeMode: string, props: Partial<Pick<Terminal, "state" | "busy" | "attention">> = {}, linked = true) {
+function row(nativeMode: string, props: Partial<Pick<Terminal, "state" | "busy" | "attention" | "agent">> = {}, linked = true) {
   const terminal = create(TerminalSchema, { name: "terminals/t", title: "CLI", state: TerminalState.RUNNING, nativeMode, ...props });
   return renderToStaticMarkup(<TerminalRow nodeId="n" terminal={terminal} linkedInset={linked ? 20 : undefined} />);
 }
@@ -39,4 +39,9 @@ it("preserves status and hides inactive or unknown modes", () => {
   for (const html of [exited, row("live", {}, false), row(""), row("unknown")]) {
     expect(html).not.toContain(`>${tr("Live")}<`);
   }
+});
+
+it("marks Claude live attachment as experimental", () => {
+  const html = row("live", { agent: "claude" });
+  expect(html).toContain(tr("Experimental Claude Remote Control link. Check the terminal for connection errors."));
 });

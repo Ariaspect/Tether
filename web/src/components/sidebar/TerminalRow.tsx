@@ -21,9 +21,12 @@ import { nodeApi } from "~/rpc/client";
 import { attempt } from "~/state/toast";
 import { tr } from "~/lib/i18n";
 
-function nativeBadge(mode: string) {
+function nativeBadge(mode: string, agent: string) {
   switch (mode) {
     case "live":
+      if (agent === "claude") {
+        return { label: tr("Live"), title: tr("Experimental Claude Remote Control link. Check the terminal for connection errors.") };
+      }
       return { label: tr("Live"), title: tr("Submitted messages and activity sync live") };
     case "history":
       return { label: tr("History"), title: tr("Completed turns sync from conversation history") };
@@ -45,7 +48,7 @@ export function TerminalRow({ nodeId, terminal, linkedInset }: { nodeId: string;
   const active = params.node === nodeId && params.terminal === id;
   const exited = terminal.state === TerminalState.EXITED;
 
-  const badge = linked && !exited ? nativeBadge(terminal.nativeMode) : undefined;
+  const badge = linked && !exited ? nativeBadge(terminal.nativeMode, terminal.agent) : undefined;
 
   const rename = (title: string) => {
     setRenaming(false);

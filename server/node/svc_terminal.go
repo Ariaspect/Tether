@@ -90,6 +90,15 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 			return nil, err
 		}
 		prepared.ReleaseOnExit(term.Done())
+		if prepared.BridgeDone != nil {
+			go func() {
+				select {
+				case <-term.Done():
+				case <-prepared.BridgeDone:
+					_ = s.n.terminals.Kill(t.Name)
+				}
+			}()
+		}
 	}
 	return &nodev1.CreateTerminalResponse{Terminal: t}, nil
 }

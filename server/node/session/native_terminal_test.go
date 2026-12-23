@@ -213,3 +213,22 @@ func TestNativeServerLoss(t *testing.T) {
 		t.Fatalf("resume after client exit: %v", err)
 	}
 }
+
+func TestNativeBridgeCannotFallBackToResume(t *testing.T) {
+	ctx := t.Context()
+	d, s, attach := nativeFixture(t, true)
+	for _, state := range []*nodev1.ClaudeRemoteControl{
+		{Pending: true}, {Enabled: true, Pending: true}, {Enabled: true},
+	} {
+		if err := s.do(ctx, func() error {
+			s.data.ClaudeRemoteControl = state
+			return nil
+		}); err != nil {
+			t.Fatal(err)
+		}
+		// The fixture supports ordinary live attachment, but has no bridge.
+		if _, err := attach(ctx); connect.CodeOf(err) != connect.CodeFailedPrecondition || len(d.specs) != 1 {
+			t.Fatalf("unexpected attachment for %v: %v", state, err)
+		}
+	}
+}

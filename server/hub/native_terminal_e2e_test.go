@@ -5,11 +5,13 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"testing"
 	"time"
 
 	"connectrpc.com/connect/v2"
 
+	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
 	"github.com/kheesu/tether/server/hub"
@@ -149,4 +151,85 @@ func TestAgyHistoryTerminal(t *testing.T) {
 	if exit := tc.outputUntilExit(); exit.ExitCode != 0 {
 		t.Fatalf("exit: %v", exit)
 	}
+}
+
+func TestClaudeLiveTerminal(t *testing.T) {
+	bridge := t.TempDir()
+	t.Setenv("FAKECLAUDE_BRIDGE", bridge)
+	log := filepath.Join(bridge, "claude.log")
+	t.Setenv("FAKECLAUDE_LOG", log)
+	th := startHub(t, tools(t), hub.Config{})
+	waitFor(t, th.events, "local node online", nodeOnline("nodes/"+th.local))
+	view := runSession(t, th, &nodev1.CreateSessionRequest{Agent: "claude", Text: "initial"})
+	api := th.client("/nodes/" + th.local)
+	terminals := nodev1connect.NewTerminalServiceClient(api)
+	sessions := nodev1connect.NewSessionServiceClient(api)
+	req := &nodev1.CreateTerminalRequest{Workspace: view.Session.Workspace, Agent: "claude", Session: view.Session.Name}
+	setRemote := func(enabled bool) {
+		t.Helper()
+		if _, err := sessions.SetClaudeRemoteControl(th.ctx, &nodev1.SetClaudeRemoteControlRequest{Session: req.Session, Enabled: enabled}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	argv, _ := fakeLog(t, log)
+	i := slices.Index(argv, "--session-id")
+	if i < 0 || i+1 >= len(argv) {
+		t.Fatalf("missing session id: %q", argv)
+	}
+
+	setRemote(true)
+	waitFor(t, th.events, "active bridge", func(ev *hubv1.Event) bool {
+		s := ev.GetNodeEvent().GetEvent().GetSession().GetSession()
+		rc := s.GetClaudeRemoteControl()
+		return s.GetName() == req.Session && rc.GetEnabled() && !rc.GetPending() && rc.GetSessionUrl() == "https://claude.ai/code/session_Fixture123"
+	})
+	created, err := terminals.CreateTerminal(th.ctx, req)
+	if err != nil || created.Terminal.NativeMode != "live" || created.Terminal.Session != req.Session {
+		t.Fatalf("live terminal: %v, %v", created, err)
+	}
+	tc := attachAgentTerminal(t, th, created.Terminal.Name)
+	tc.outputUntil(`["--cloud","https://claude.ai/code/session_Fixture123"]`)
+
+	tc.input("from native\r")
+	waitFor(t, th.events, "native reply", itemText("echo: from native"))
+	waitFor(t, th.events, "native turn idle", sessionIdle(req.Session))
+	if _, err := sessions.SendMessage(th.ctx, &nodev1.SendMessageRequest{Session: req.Session, Text: "from web"}); err != nil {
+		t.Fatal(err)
+	}
+	tc.outputUntil("from web => echo: from web")
+	waitFor(t, th.events, "web turn end", turnEnded(req.Session))
+	waitFor(t, th.events, "web turn idle", sessionIdle(req.Session))
+	after, err := sessions.GetSessionView(th.ctx, &nodev1.GetSessionViewRequest{Name: req.Session})
+	if err != nil {
+		t.Fatal(err)
+	}
+	assertTurnEnd(t, after)
+	var history []string
+	for _, it := range after.Items {
+		if u := it.GetUser(); u != nil {
+			history = append(history, u.Text)
+		}
+		if a := it.GetText(); a != nil {
+			history = append(history, a.Text)
+		}
+	}
+	if !slices.Equal(history, []string{"initial", "echo: initial", "from native", "echo: from native", "from web", "echo: from web"}) {
+		t.Fatalf("history: %q", history)
+	}
+
+	setRemote(false)
+	waitFor(t, th.events, "removed live terminal", func(ev *hubv1.Event) bool {
+		return ev.GetNodeEvent().GetEvent().GetTerminalRemoved().GetName() == created.Terminal.Name
+	})
+	resumed, err := terminals.CreateTerminal(th.ctx, req)
+	if err != nil || resumed.Terminal.NativeMode != "resume" {
+		t.Fatalf("resume terminal: %v, %v", resumed, err)
+	}
+	tc = attachAgentTerminal(t, th, resumed.Terminal.Name)
+	tc.outputUntil(fmt.Sprintf(`["--resume",%q]`, argv[i+1]))
+	if _, err := sessions.SetClaudeRemoteControl(th.ctx, &nodev1.SetClaudeRemoteControlRequest{Session: req.Session, Enabled: true}); connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("enable during resume: %v", err)
+	}
+	tc.input("/exit\r")
+	tc.outputUntilExit()
 }

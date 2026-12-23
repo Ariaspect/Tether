@@ -39,6 +39,13 @@ func NativePolicyFor(d Driver, version string) NativePolicy {
 	return NativePolicy{Mode: NativeStandalone}
 }
 
+// InteractiveBridgeConn attaches a native client to a bridge the user has
+// already enabled. The arguments replace resume entirely. Revoking the
+// bridge closes done so the node can retire the associated PTYs.
+type InteractiveBridgeConn interface {
+	InteractiveBridge(version string) (args []string, done <-chan struct{}, err error)
+}
+
 // NativeHistoryReader reads a provider-owned conversation without starting a turn.
 type NativeHistoryReader interface {
 	ReadNativeHistory(ctx context.Context, handle string) (NativeSnapshot, error)

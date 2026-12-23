@@ -4,6 +4,11 @@ package l10n
 
 // zh is the Chinese for the server's English text.
 var zh = map[string]string{
+	"Wait for Claude Remote Control to finish updating":                                "请等待 Claude 远程控制更新完成",
+	"Close the linked terminal before enabling Claude Remote Control":                  "请先关闭关联终端，再启用 Claude 远程控制",
+	"Live terminal attachment requires Claude Code 2.1.337 or later in the 2.x series": "实时终端连接需要 Claude Code 2.1.337 或更新的 2.x 版本",
+	"Claude Remote Control has no active session URL for terminal attachment":          "Claude 远程控制没有可供终端连接的有效会话地址",
+
 	"The agent could not resume the linked conversation":                                                   "智能体无法恢复关联的会话",
 	"Wait for the agent to finish its turn and background tasks before opening this session in a terminal": "请等待智能体完成当前轮次和后台任务，再在终端中打开此会话",
 	"The agent could not provide a live terminal connection":                                               "智能体无法提供实时终端连接",

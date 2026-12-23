@@ -42,6 +42,9 @@ var state struct {
 	fast, bypass         bool
 }
 
+var bridge = os.Getenv("FAKECLAUDE_BRIDGE")
+var connected bool
+
 func main() {
 	if slices.Contains(os.Args, "--version") {
 		fmt.Println("2.1.355 (Claude Code)")
@@ -85,6 +88,10 @@ func main() {
 				if err := relayWrite(); err != nil {
 					text = err.Error()
 				}
+			}
+			if connected {
+				msg["isReplay"] = true
+				emit(msg)
 			}
 			reply(in, turn, text)
 		}
@@ -140,6 +147,18 @@ func control(msg map[string]any) {
 	}
 	success := func(payload any) { respond(map[string]any{"subtype": "success", "response": payload}) }
 	switch req["subtype"] {
+	case "remote_control":
+		connected = bridge != "" && req["enabled"] == true
+		if !connected {
+			success(nil)
+			return
+		}
+		success(map[string]any{"bridge_session_id": "session_Fixture123", "session_url": "https://claude.ai/code/session_Fixture123?token=private"})
+		go func() {
+			text := receive("native")
+			emit(map[string]any{"type": "user", "uuid": "native-id", "isReplay": true, "message": map[string]any{"role": "user", "content": text}})
+			result(0, streamEcho("native-reply", text))
+		}()
 	case "initialize":
 		// Claude Code 2.1.321 asks its UI to render before it answers.
 		emit(map[string]any{"type": "system", "subtype": "ui_invalidate", "event": "ui.render", "session_id": state.session})
@@ -335,14 +354,46 @@ func firstNonEmpty(values ...string) string {
 	return ""
 }
 
+// The fixture exchanges one prompt each way. Publish complete files atomically.
+func send(name, text string) {
+	path := filepath.Join(bridge, name)
+	if err := os.WriteFile(path+".tmp", []byte(text), 0600); err != nil {
+		panic(err)
+	}
+	if err := os.Rename(path+".tmp", path); err != nil {
+		panic(err)
+	}
+}
+
+func receive(name string) string {
+	for {
+		data, err := os.ReadFile(filepath.Join(bridge, name))
+		if err == nil {
+			return string(data)
+		}
+		if !os.IsNotExist(err) {
+			panic(err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 // interactive stands in for the CLI's own interface: it greets and echoes
 // each line typed until exit.
 func interactive() {
+	if bridge != "" {
+		emit(os.Args[1:])
+	}
 	fmt.Println("fake claude interactive")
 	in := bufio.NewScanner(os.Stdin)
 	for in.Scan() {
 		if in.Text() == "/exit" {
 			return
+		}
+		if flag("--cloud") != "" && bridge != "" {
+			send("native", in.Text())
+			fmt.Println(receive("web"))
+			continue
 		}
 		fmt.Println("you said: " + strings.ToUpper(in.Text()))
 	}
@@ -351,6 +402,19 @@ func interactive() {
 // run tells this process's ids apart from an earlier one's, as the real
 // CLI's are unique across runs of a resumed session.
 var run = time.Now().UnixNano()
+
+func streamEcho(msgID, text string) string {
+	stream := func(ev map[string]any) {
+		emit(map[string]any{"type": "stream_event", "parent_tool_use_id": nil, "event": ev})
+	}
+	stream(map[string]any{"type": "message_start", "message": map[string]any{"id": msgID}})
+	stream(map[string]any{"type": "content_block_start", "index": 0, "content_block": map[string]any{"type": "text", "text": ""}})
+	stream(map[string]any{"type": "content_block_delta", "index": 0, "delta": map[string]any{"type": "text_delta", "text": "echo: "}})
+	stream(map[string]any{"type": "content_block_delta", "index": 0, "delta": map[string]any{"type": "text_delta", "text": text}})
+	answer := "echo: " + text
+	assistant(msgID, map[string]any{"type": "text", "text": answer})
+	return answer
+}
 
 func reply(in *bufio.Scanner, turn int, text string) {
 	msgID := fmt.Sprintf("msg_%d_%d", run, turn)
@@ -368,14 +432,7 @@ func reply(in *bufio.Scanner, turn int, text string) {
 		result(turn, "")
 		return
 	}
-	stream := func(ev map[string]any) {
-		emit(map[string]any{"type": "stream_event", "parent_tool_use_id": nil, "event": ev})
-	}
-	stream(map[string]any{"type": "message_start", "message": map[string]any{"id": msgID}})
-	stream(map[string]any{"type": "content_block_start", "index": 0, "content_block": map[string]any{"type": "text", "text": ""}})
-	stream(map[string]any{"type": "content_block_delta", "index": 0, "delta": map[string]any{"type": "text_delta", "text": "echo: "}})
-	stream(map[string]any{"type": "content_block_delta", "index": 0, "delta": map[string]any{"type": "text_delta", "text": text}})
-	assistant(msgID, map[string]any{"type": "text", "text": "echo: " + text})
+	answer := streamEcho(msgID, text)
 
 	if cmdArgs, ok := strings.CutPrefix(text, "tether-cli:"); ok {
 		cli := os.Getenv("TETHER_CLI")
@@ -457,7 +514,10 @@ func reply(in *bufio.Scanner, turn int, text string) {
 			"resetsAt":      1796392800,
 		},
 	})
-	result(turn, "echo: "+text)
+	result(turn, answer)
+	if connected {
+		send("web", text+" => "+answer)
+	}
 }
 
 func bgAgents(msgID string, turn int, slow bool) {
