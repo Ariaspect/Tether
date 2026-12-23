@@ -11,6 +11,7 @@ import (
 
 	"github.com/kheesu/tether/server/internal/l10n"
 	"github.com/kheesu/tether/server/node/driver"
+	"github.com/kheesu/tether/server/node/driver/proc"
 	"github.com/kheesu/tether/server/node/driver/rpc"
 )
 
@@ -20,6 +21,7 @@ type localSocketProcess struct {
 	localSocketWriter
 	exited chan struct{}
 	closed atomic.Bool
+	server *proc.Process // nil for the user's shared daemon
 }
 
 func (p *localSocketProcess) Exited() <-chan struct{} { return p.exited }
@@ -35,6 +37,9 @@ func (p *localSocketProcess) Close() error {
 
 func (p *localSocketProcess) ReadLines(handle func([]byte) error) error {
 	defer close(p.exited)
+	if p.server != nil {
+		defer p.server.Terminate()
+	}
 	for {
 		_, msg, err := p.ws.Read(p.ctx)
 		if err != nil {
@@ -62,6 +67,7 @@ func startShared(ctx context.Context, socket string, spec driver.Spec) (driver.C
 	}
 	c := newConn(p, spec)
 	c.shared = new(sharedTurnEvents)
+	c.endpoint = "unix://" + socket
 	c.start()
 	return c, nil
 }

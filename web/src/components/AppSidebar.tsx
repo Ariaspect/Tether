@@ -113,6 +113,7 @@ export function AppSidebar() {
                           key={key}
                           nodeId={p.nodeId}
                           session={p.session}
+                          terminals={delegation.terminalsBySession.get(key)}
                           place
                           showRole
                           roleChildCount={subtreeStats(key, delegation).total}
@@ -148,6 +149,7 @@ export function AppSidebar() {
                           key={key}
                           nodeId={p.nodeId}
                           session={p.session}
+                          terminals={delegation.terminalsBySession.get(key)}
                           place
                           showRole
                           roleChildCount={subtreeStats(key, delegation).total}

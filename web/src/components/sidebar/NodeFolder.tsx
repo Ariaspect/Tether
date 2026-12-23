@@ -40,16 +40,17 @@ export function NodeFolder({ machine, query, delegation }: { machine: Machine; q
     : undefined;
   const sort = useSetting("sessionSort");
   const seenRev = useSeenRevision();
+  const hideChildSessions = useSetting("hideChildSessions");
   const workspaces = machine.workspaces;
   const shown = useMemo(() => {
     const owners = new Map<string, ReturnType<typeof nodeFolderLists>>();
     return workspaces.flatMap(({ runnerNodeId: owner, workspace: ws, key }) => {
-      if (!owners.has(owner)) owners.set(owner, nodeFolderLists(owner, nodes[owner]!, sort, query, delegation.nested));
+      if (!owners.has(owner)) owners.set(owner, nodeFolderLists(owner, nodes[owner]!, sort, query, delegation, hideChildSessions));
       const lists = owners.get(owner)!;
       if (!lists.shown.includes(ws)) return [];
       return [{ owner, ws, key, sessions: lists.sessions.get(ws.name) ?? [], terminals: lists.terminals.get(ws.name) ?? [] }];
     });
-  }, [nodes, workspaces, sort, query, delegation.nested]);
+  }, [nodes, workspaces, sort, query, delegation, hideChildSessions]);
 
   const open = query !== "" || !folded;
   const agg = useMemo(() => {

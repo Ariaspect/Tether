@@ -16,10 +16,10 @@ import (
 	"github.com/kheesu/tether/server/internal/l10n"
 )
 
-// Tasks are the subagents spawnAgent starts, named by their thread ids, and
+// Tasks are the subagents Codex starts, named by their thread ids, and
 // the commands that outlive their turn in a background terminal, named by
-// their process ids. Codex tells of subagents in collab tool calls and in
-// their threads' turns; of background terminals only when asked.
+// their process ids. Subagents report through collab calls, v2 activity
+// items and their own turns. Background terminals are queried separately.
 
 const (
 	running   = nodev1.TaskState_TASK_STATE_RUNNING
@@ -150,13 +150,29 @@ func (c *conn) syncAgentTaskToTool(threadID string) {
 		sub.ToolUses = t.ToolUses
 		changed = true
 	}
-	if t.Summary != "" && sub.Progress != t.Summary {
-		sub.Progress = t.Summary
-		changed = true
-	}
-	if t.State != running && t.Summary != "" && pcall.Output == "" {
-		pcall.Output = t.Summary
-		changed = true
+	if pcall.Name == "subAgentActivity" {
+		status := agentToolStatus(t.State)
+		if pcall.Status != status {
+			pcall.Status = status
+			changed = true
+		}
+		output := ""
+		if t.State != running {
+			output = t.Summary
+		}
+		if pcall.Output != output || sub.Progress != t.Summary {
+			pcall.Output, sub.Progress = output, t.Summary
+			changed = true
+		}
+	} else if t.Summary != "" {
+		if sub.Progress != t.Summary {
+			sub.Progress = t.Summary
+			changed = true
+		}
+		if t.State != running && pcall.Output == "" {
+			pcall.Output = t.Summary
+			changed = true
+		}
 	}
 	if changed {
 		c.emitItem(pit)
@@ -191,6 +207,9 @@ func (c *conn) noteAgentItem(threadID string, it *nodev1.Item, completed bool) {
 		if progress == "" {
 			progress = call.Name
 		}
+	}
+	if completed && c.activities[threadID] != "" && it.GetText() != nil {
+		progress = it.GetText().Text
 	}
 	if !isToolStart && progress == "" {
 		return

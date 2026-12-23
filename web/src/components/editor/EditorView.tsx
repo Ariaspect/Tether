@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { PaneEmpty } from "~/components/panes/PaneEmpty";
 import { Skeleton } from "~/components/ui/skeleton";
 import { IDE_SETTINGS_URI, ideSettingsSchema, isIdeSettingsPath, serializeIdeSettings } from "~/lib/ideSettings";
+import { resolvedMonoFont } from "~/lib/monoFont";
 import { isMac } from "~/lib/platform";
 import { onSettingsChange, useSetting } from "~/lib/settings";
 import { nodeApi } from "~/rpc/client";
@@ -61,13 +62,6 @@ function isFallbackMime(mimeType: string): boolean {
     mimeType.startsWith("video/") ||
     mimeType.startsWith("audio/") ||
     mimeType === "application/pdf"
-  );
-}
-
-function editorFontFamily(): string {
-  return (
-    getComputedStyle(document.documentElement).getPropertyValue("--font-mono-stack").trim() ||
-    "ui-monospace, Menlo, Consolas, monospace"
   );
 }
 
@@ -703,7 +697,7 @@ export default function EditorView(props: EditorTabProps) {
     if (!entry) return;
 
     const common: monaco.editor.IStandaloneEditorConstructionOptions = {
-      fontFamily: editorFontFamily(),
+      fontFamily: resolvedMonoFont(codeFontFamily),
       fontSize: codeFontSize,
       wordWrap: isLarge ? "off" : codeWrap ? "on" : "off",
       // Defaults for a file whose indentation Monaco cannot detect, as in VS Code.
@@ -971,10 +965,10 @@ export default function EditorView(props: EditorTabProps) {
 
   // Update live editor options without recreating the editor.
   useEffect(() => {
-    const editor = activeCodeEditor();
+    const editor = diffEditorRef.current ?? codeEditorRef.current;
     if (!editor) return;
     editor.updateOptions({
-      fontFamily: editorFontFamily(),
+      fontFamily: resolvedMonoFont(codeFontFamily),
       fontSize: codeFontSize,
       wordWrap: isLarge ? "off" : codeWrap ? "on" : "off",
       minimap: { enabled: editorMinimap },

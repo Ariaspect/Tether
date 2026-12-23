@@ -29,7 +29,7 @@ import { panes } from "~/state/panes";
 import { sessionIdOf, timelineKey, useAppStore, useNode } from "~/state/store";
 import { attempt } from "~/state/toast";
 
-import { SHOWN, aggregateStatus, collectSubtreePlaced, sessionKey, subtreeStats, type DelegationIndex, type Placed } from "./model";
+import { compactSessions, aggregateStatus, collectSubtreePlaced, sessionKey, subtreeStats, type DelegationIndex, type Placed } from "./model";
 import { SessionRow } from "./SessionRow";
 import { TerminalRow } from "./TerminalRow";
 import { folderKey, sidebarView, useSidebarView } from "./view";
@@ -52,7 +52,8 @@ export function WorkspaceFolder(props: {
   const key = folderKey(nodeId, workspace.name);
   const collapsed = useSidebarView((s) => s.folded[key] ?? false);
   const all = useSidebarView((s) => s.more[key] ?? false);
-  const shown = searching || all ? sessions : sessions.slice(0, SHOWN);
+  const compact = compactSessions(nodeId, sessions, delegation);
+  const shown = searching || all ? sessions : compact;
   const open = searching || !collapsed;
   const agg = useMemo(() => {
     void seenRev;
@@ -138,7 +139,7 @@ export function WorkspaceFolder(props: {
               searching={searching}
             />
           ))}
-          {!searching && sessions.length > SHOWN && (
+          {!searching && sessions.length > compact.length && (
             <li className="list-none">
               <button
                 type="button"
@@ -181,7 +182,7 @@ export function SessionTreeBranch({
   const nodes = useAppStore((s) => s.nodes);
   const kids = searching || hideChildSessions ? [] : (delegation.childrenByParent.get(key) ?? []);
   const stats = kids.length > 0 ? subtreeStats(key, delegation) : undefined;
-  const open = expanded ?? (stats !== undefined && (stats.running > 0 || stats.waiting > 0));
+  const open = expanded ?? (stats !== undefined && (stats.running > 0 || stats.waiting > 0 || delegation.terminalAncestors.has(key)));
   const remoteTitle = depth > 0 && placed.nodeId !== parentNodeId ? (nodes[placed.nodeId]?.node.title ?? placed.nodeId) : undefined;
   const childAncestorsLast = depth > 0 ? [...ancestorsLast, isLastChild] : ancestorsLast;
 
@@ -190,6 +191,7 @@ export function SessionTreeBranch({
       <SessionRow
         nodeId={placed.nodeId}
         session={placed.session}
+        terminals={delegation.terminalsBySession.get(key)}
         place={place && depth === 0}
         depth={depth}
         isLastChild={isLastChild}

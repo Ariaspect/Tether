@@ -85,6 +85,7 @@ type Session struct {
 	driverToSession  map[string]string
 	sessionToDriver  map[string]string
 	conn             driver.Conn
+	terminalClients  int
 	turn             string
 	turnIDBySeq      map[int64]string
 	autoDeniedByTurn map[string]int
@@ -345,7 +346,7 @@ func (s *Session) run() {
 		if s.index != nil && s.conn == nil && len(s.internalPrompts) == 0 {
 			idle = s.idle.C
 		}
-		if s.conn != nil && s.data.CodexCloudThreadId == "" && !s.data.ClaudeRemoteControl.GetEnabled() && !s.data.ClaudeRemoteControl.GetPending() {
+		if s.conn != nil && s.terminalClients == 0 && s.data.CodexCloudThreadId == "" && !s.data.ClaudeRemoteControl.GetEnabled() && !s.data.ClaudeRemoteControl.GetPending() {
 			agentIdled = s.agentIdle.C
 		}
 		select {
@@ -867,7 +868,9 @@ func (s *Session) beginTurnLocked(ctx context.Context, text string, resolved []d
 			return err
 		}
 	}
-	if s.restart && s.conn != nil {
+	// Return to ACP on the next web turn after the last OpenCode TUI exits.
+	_, linked := s.conn.(driver.InteractiveServerConn)
+	if s.conn != nil && (s.restart || (s.data.Agent == "opencode" && linked && s.terminalClients == 0)) {
 		s.closeConn()
 	}
 	s.restart = false
@@ -1048,6 +1051,10 @@ func (s *Session) readTurnResult(ctx context.Context, turnSeq int64) (discussion
 }
 
 func (s *Session) startConn(ctx context.Context) error {
+	return s.startConnFor(ctx, false)
+}
+
+func (s *Session) startConnFor(ctx context.Context, terminal bool) error {
 	if s.data.CodexCloudThreadId != "" {
 		connector, err := s.mgr.cloudConnector()
 		if err != nil {
@@ -1112,17 +1119,19 @@ func (s *Session) startConn(ctx context.Context) error {
 			return err
 		}
 	}
-	conn, err := s.mgr.driver(s.data.Agent).Start(ctx, driver.Spec{
-		Cwd:              cwd,
-		Resume:           cmp.Or(s.handle, s.forkFrom),
-		Fork:             s.handle == "" && s.forkFrom != "",
-		ReadOnly:         s.data.ReadOnly,
-		Settings:         effective(agent, settings(s.data)),
-		Env:              s.mgr.sessionEnv(s.data.Name, int(s.data.GetParent().GetHopCount())),
-		ExtraMCPServers:  s.mgr.extraMCP(),
-		TrackNativeTurns: s.data.LocalCodexRollout != "",
-		UseSharedCodex:   s.data.LocalCodexLive,
-		Remote:           remote,
+	d := s.mgr.driver(s.data.Agent)
+	conn, err := d.Start(ctx, driver.Spec{
+		InteractiveServer: remote == nil && supportsInteractiveServer(d, agent) && (terminal || agent.Id != "opencode"),
+		Cwd:               cwd,
+		Resume:            cmp.Or(s.handle, s.forkFrom),
+		Fork:              s.handle == "" && s.forkFrom != "",
+		ReadOnly:          s.data.ReadOnly,
+		Settings:          effective(agent, settings(s.data)),
+		Env:               s.mgr.sessionEnv(s.data.Name, int(s.data.GetParent().GetHopCount())),
+		ExtraMCPServers:   s.mgr.extraMCP(),
+		TrackNativeTurns:  s.data.LocalCodexRollout != "",
+		UseSharedCodex:    s.data.LocalCodexLive,
+		Remote:            remote,
 	})
 	if err != nil {
 		return err
@@ -1470,7 +1479,12 @@ func (s *Session) flushGenBurst() {
 func (s *Session) apply(ev driver.Event) {
 	switch ev := ev.(type) {
 	case driver.NativeTurnStarted:
-		s.noteNativeCodexTurn(ev.ID)
+		// A CLI turn (including /compact) may start without a Tether Send.
+		if s.data.State != nodev1.SessionState_SESSION_STATE_RUNNING {
+			s.beginExternalTurn()
+		} else if s.data.LocalCodexRollout != "" {
+			s.noteNativeCodexTurn(ev.ID)
+		}
 	case driver.ExternalUserMessage:
 		s.recordExternalUser(ev)
 	case driver.ClaudeRemoteControl:

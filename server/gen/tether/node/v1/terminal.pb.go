@@ -99,7 +99,9 @@ type Terminal struct {
 	Shell string `protobuf:"bytes,13,opt,name=shell,proto3" json:"shell,omitempty"`
 	// Opened in a session's terminal pane or the IDE panel, which list only
 	// docked terminals; the sidebar lists the others.
-	Docked        bool `protobuf:"varint,14,opt,name=docked,proto3" json:"docked,omitempty"`
+	Docked bool `protobuf:"varint,14,opt,name=docked,proto3" json:"docked,omitempty"`
+	// Originating "sessions/{session}" for a resumed CLI. Empty for standalone terminals.
+	Session       string `protobuf:"bytes,15,opt,name=session,proto3" json:"session,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -230,6 +232,13 @@ func (x *Terminal) GetDocked() bool {
 		return x.Docked
 	}
 	return false
+}
+
+func (x *Terminal) GetSession() string {
+	if x != nil {
+		return x.Session
+	}
+	return ""
 }
 
 // Shell is an available interactive shell probed on the node.
@@ -524,7 +533,10 @@ type CreateTerminalRequest struct {
 	// Optional shell id from ListShells; empty uses the node's default shell.
 	Shell string `protobuf:"bytes,8,opt,name=shell,proto3" json:"shell,omitempty"`
 	// Opens the terminal docked: see Terminal.docked.
-	Docked        bool `protobuf:"varint,9,opt,name=docked,proto3" json:"docked,omitempty"`
+	Docked bool `protobuf:"varint,9,opt,name=docked,proto3" json:"docked,omitempty"`
+	// Optional "sessions/{session}" to resume in the agent's CLI. The session
+	// must belong to the requested workspace and agent.
+	Session       string `protobuf:"bytes,10,opt,name=session,proto3" json:"session,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -620,6 +632,13 @@ func (x *CreateTerminalRequest) GetDocked() bool {
 		return x.Docked
 	}
 	return false
+}
+
+func (x *CreateTerminalRequest) GetSession() string {
+	if x != nil {
+		return x.Session
+	}
+	return ""
 }
 
 type CreateTerminalResponse struct {
@@ -1143,7 +1162,7 @@ var File_tether_node_v1_terminal_proto protoreflect.FileDescriptor
 
 const file_tether_node_v1_terminal_proto_rawDesc = "" +
 	"\n" +
-	"\x1dtether/node/v1/terminal.proto\x12\x0etether.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xba\x03\n" +
+	"\x1dtether/node/v1/terminal.proto\x12\x0etether.node.v1\x1a\x1fgoogle/protobuf/timestamp.proto\"\xd4\x03\n" +
 	"\bTerminal\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1c\n" +
 	"\tworkspace\x18\x02 \x01(\tR\tworkspace\x12\x14\n" +
@@ -1162,7 +1181,8 @@ const file_tether_node_v1_terminal_proto_rawDesc = "" +
 	"\x10attention_reason\x18\v \x01(\tR\x0fattentionReason\x12\x12\n" +
 	"\x04busy\x18\f \x01(\bR\x04busy\x12\x14\n" +
 	"\x05shell\x18\r \x01(\tR\x05shell\x12\x16\n" +
-	"\x06docked\x18\x0e \x01(\bR\x06docked\"L\n" +
+	"\x06docked\x18\x0e \x01(\bR\x06docked\x12\x18\n" +
+	"\asession\x18\x0f \x01(\tR\asession\"L\n" +
 	"\x05Shell\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05title\x18\x02 \x01(\tR\x05title\x12\x1d\n" +
@@ -1176,7 +1196,7 @@ const file_tether_node_v1_terminal_proto_rawDesc = "" +
 	"\x04rows\x18\x02 \x01(\rR\x04rows\"\x16\n" +
 	"\x14ListTerminalsRequest\"O\n" +
 	"\x15ListTerminalsResponse\x126\n" +
-	"\tterminals\x18\x01 \x03(\v2\x18.tether.node.v1.TerminalR\tterminals\"\x85\x02\n" +
+	"\tterminals\x18\x01 \x03(\v2\x18.tether.node.v1.TerminalR\tterminals\"\x9f\x02\n" +
 	"\x15CreateTerminalRequest\x12\x1c\n" +
 	"\tworkspace\x18\x01 \x01(\tR\tworkspace\x120\n" +
 	"\x04size\x18\x02 \x01(\v2\x1c.tether.node.v1.TerminalSizeR\x04size\x12\x14\n" +
@@ -1186,7 +1206,9 @@ const file_tether_node_v1_terminal_proto_rawDesc = "" +
 	"\x04file\x18\x06 \x01(\tR\x04file\x12\x12\n" +
 	"\x04line\x18\a \x01(\x05R\x04line\x12\x14\n" +
 	"\x05shell\x18\b \x01(\tR\x05shell\x12\x16\n" +
-	"\x06docked\x18\t \x01(\bR\x06docked\"N\n" +
+	"\x06docked\x18\t \x01(\bR\x06docked\x12\x18\n" +
+	"\asession\x18\n" +
+	" \x01(\tR\asession\"N\n" +
 	"\x16CreateTerminalResponse\x124\n" +
 	"\bterminal\x18\x01 \x01(\v2\x18.tether.node.v1.TerminalR\bterminal\")\n" +
 	"\x13KillTerminalRequest\x12\x12\n" +

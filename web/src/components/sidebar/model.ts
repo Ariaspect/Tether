@@ -5,6 +5,7 @@
 import { timestampMs } from "@bufbuild/protobuf/wkt";
 
 import { SessionState, type Session } from "@tether/proto/node/v1/session";
+import type { Terminal } from "@tether/proto/node/v1/terminal";
 import type { Workspace } from "@tether/proto/node/v1/workspace";
 
 import { hasActiveParent } from "~/lib/notifications";
@@ -92,8 +93,9 @@ export function groupByWorkspace<T extends { workspace: string }>(list: T[]): Ma
 }
 
 /** A machine's listed, unpinned sessions by workspace, each list sorted. */
-export function byWorkspace(data: NodeData, sort: SessionSort): Map<string, Session[]> {
-  return groupByWorkspace(sortSessions(Object.values(data.sessions).filter((s) => listed(s) && !s.pinned), sort));
+export function byWorkspace(data: NodeData, sort: SessionSort, include?: (s: Session) => boolean): Map<string, Session[]> {
+  const sessions = Object.values(data.sessions).filter((s) => listed(s) && !s.pinned && (!include || include(s)));
+  return groupByWorkspace(sortSessions(sessions, sort));
 }
 
 /** The lists whose items' titles hold query, which is trimmed; the others go. */
@@ -106,25 +108,37 @@ export function matching<T extends { title: string }>(groups: Map<string, T[]>, 
   );
 }
 
-/**
- * What a machine's folder lists: its top-level sessions and live terminals by
- * workspace, and the workspaces it shows. A search keeps only the matches and
- * the workspaces holding them, so a machine with none shows nothing.
- */
-export function nodeFolderLists(nodeId: string, data: NodeData, sort: SessionSort, query: string, nested: Set<string>) {
+function terminalOrder(a: Terminal, b: Terminal): number {
+  return (a.createTime ? timestampMs(a.createTime) : 0) - (b.createTime ? timestampMs(b.createTime) : 0);
+}
+
+/** Searching a renamed CLI should bring up its thread as well. */
+export function matchesSession(nodeId: string, session: Session, query: string, index: DelegationIndex): boolean {
+  if (matchesQuery(session.title, query)) return true;
+  return index.terminalsBySession.get(sessionKey(nodeId, session.name))?.some((t) => matchesQuery(t.title, query)) ?? false;
+}
+
+/** Keep open CLI groups accessible even after newer threads push them past Show more. */
+export function compactSessions(nodeId: string, sessions: Session[], index: DelegationIndex): Session[] {
+  return sessions.filter((s, i) => {
+    const key = sessionKey(nodeId, s.name);
+    return i < SHOWN || index.terminalsBySession.has(key) || index.terminalAncestors.has(key);
+  });
+}
+
+/** Standalone terminals stay in their workspace. Session CLIs travel with their source row. */
+export function nodeFolderLists(nodeId: string, data: NodeData, sort: SessionSort, query: string, index: DelegationIndex, hideChildSessions = false) {
   const workspaces = sortedWorkspaces(data);
-  const grouped = byWorkspace(data, sort);
-  const sessions = query
-    ? matching(grouped, query)
-    : new Map([...grouped].map(([ws, list]) => [ws, list.filter((s) => !nested.has(sessionKey(nodeId, s.name)))] as const));
-  const terminals = matching(
-    groupByWorkspace(
-      Object.values(data.terminals)
-        .filter((t) => !t.docked)
-        .sort((a, b) => (a.createTime ? timestampMs(a.createTime) : 0) - (b.createTime ? timestampMs(b.createTime) : 0)),
-    ),
-    query,
+  const sessions = byWorkspace(data, sort, (s) =>
+    query ? matchesSession(nodeId, s, query, index) : !index.nested.has(sessionKey(nodeId, s.name)),
   );
+  const standalone = Object.values(data.terminals).filter((t) => {
+    if (t.docked) return false;
+    const key = sessionKey(nodeId, t.session);
+    if (hideChildSessions && !query && index.nested.has(key)) return true;
+    return !index.terminalsBySession.has(key) || data.sessions[t.session]?.workspace !== t.workspace;
+  });
+  const terminals = matching(groupByWorkspace(standalone.sort(terminalOrder)), query);
   const shown = query ? workspaces.filter((ws) => sessions.has(ws.name) || terminals.has(ws.name)) : workspaces;
   return { workspaces, sessions, terminals, shown };
 }
@@ -146,8 +160,11 @@ export interface ChildStats {
 export interface DelegationIndex {
   /** Children grouped by parent sessionKey ("parentNodeId/sessions/parentId"), sorted. */
   childrenByParent: Map<string, Placed[]>;
-  /** Keys ("nodeId/sessions/id") of unpinned sessions nested under an existing listed parent. */
-  nested: Set<string>;
+  /** Unpinned child session key → listed parent session key. */
+  nested: Map<string, string>;
+  /** Linked terminals are not delegated agents and never count toward child stats. */
+  terminalsBySession: Map<string, Terminal[]>;
+  terminalAncestors: Set<string>;
 }
 
 /**
@@ -165,7 +182,7 @@ export function buildDelegationIndex(
   for (const p of all) byKey.set(sessionKey(p.nodeId, p.session.name), p);
 
   const childrenByParent = new Map<string, Placed[]>();
-  const nested = new Set<string>();
+  const nested = new Map<string, string>();
 
   for (const p of all) {
     if (p.session.pinned) continue;
@@ -181,10 +198,31 @@ export function buildDelegationIndex(
     const list = childrenByParent.get(pKey) ?? [];
     list.push(p);
     childrenByParent.set(pKey, list);
-    nested.add(selfKey);
+    nested.set(selfKey, pKey);
   }
   for (const list of childrenByParent.values()) sortPlaced(list, sort);
-  return { childrenByParent, nested };
+
+  const terminalsBySession = new Map<string, Terminal[]>();
+  const terminalAncestors = new Set<string>();
+  for (const nodeId of nodeOrder) {
+    for (const terminal of Object.values(nodes[nodeId]!.terminals)) {
+      if (terminal.docked || !terminal.session) continue;
+      const key = sessionKey(nodeId, terminal.session);
+      const owner = byKey.get(key);
+      if (!owner || owner.session.workspace !== terminal.workspace) continue;
+      const group = terminalsBySession.get(key) ?? [];
+      group.push(terminal);
+      terminalsBySession.set(key, group);
+      // Reveal the path to a linked CLI unless explicitly collapsed.
+      let parent = nested.get(key);
+      while (parent && !terminalAncestors.has(parent)) {
+        terminalAncestors.add(parent);
+        parent = nested.get(parent);
+      }
+    }
+  }
+  for (const group of terminalsBySession.values()) group.sort(terminalOrder);
+  return { childrenByParent, nested, terminalsBySession, terminalAncestors };
 }
 
 function wouldCycle(childKey: string, startParentKey: string, byKey: Map<string, Placed>): boolean {
@@ -308,11 +346,10 @@ export function sidebarOrder(
   hideChildSessions = false,
 ): Placed[] {
   const query = view.query.trim();
-  const found = (s: Session) => matchesQuery(s.title, query);
   const index = buildDelegationIndex(nodes, nodeOrder, sort);
   const { pinned, running } = shelves(
     allSessions(nodes, nodeOrder).filter(
-      (p) => found(p.session) && (!hideChildSessions || query !== "" || !index.nested.has(sessionKey(p.nodeId, p.session.name))),
+      (p) => matchesSession(p.nodeId, p.session, query, index) && (!hideChildSessions || query !== "" || !index.nested.has(sessionKey(p.nodeId, p.session.name))),
     ),
     sort,
     runningShelf,
@@ -326,7 +363,7 @@ export function sidebarOrder(
     if (hideChildSessions && !query) return out;
     const kids = index.childrenByParent.get(k) ?? [];
     const stats = subtreeStats(k, index);
-    const open = expanded[k] ?? (stats.running > 0 || stats.waiting > 0);
+    const open = expanded[k] ?? (stats.running > 0 || stats.waiting > 0 || index.terminalAncestors.has(k));
     if (!open && !query) return out;
     for (const child of kids) out.push(...walkTree(child));
     return out;
@@ -334,12 +371,11 @@ export function sidebarOrder(
 
   const rest = nodeOrder.flatMap((nodeId) => {
     const data = nodes[nodeId]!;
-    const groups = byWorkspace(data, sort);
-    return sortedWorkspaces(data).flatMap((ws) => {
+    const { sessions, shown: workspaces } = nodeFolderLists(nodeId, data, sort, query, index, hideChildSessions);
+    return workspaces.flatMap((ws) => {
       const key = folderKey(nodeId, ws.name);
-      const raw = groups.get(ws.name) ?? [];
-      const roots = query ? raw.filter(found) : raw.filter((s) => !index.nested.has(sessionKey(nodeId, s.name)));
-      const shown = query ? roots : view.folded[key] ? [] : view.more[key] ? roots : roots.slice(0, SHOWN);
+      const roots = sessions.get(ws.name) ?? [];
+      const shown = query ? roots : view.folded[key] ? [] : view.more[key] ? roots : compactSessions(nodeId, roots, index);
       return shown.flatMap((session) => (query ? (shelved.has(sessionKey(nodeId, session.name)) ? [] : [{ nodeId, session }]) : walkTree({ nodeId, session })));
     });
   });

@@ -110,7 +110,21 @@ func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 
 func (d *Driver) Interactive() []string { return []string{d.agent.Command} }
 
+func (d *Driver) InteractiveResumeArgs(handle string) []string {
+	switch d.agent.ID {
+	case "opencode":
+		return []string{"--session", handle}
+	case "antigravity", "copilot":
+		return []string{"--resume", handle}
+	default:
+		return nil
+	}
+}
+
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
+	if spec.Remote == nil && d.agent.ID == "opencode" && spec.InteractiveServer {
+		return d.startOpenCode(ctx, spec)
+	}
 	if spec.Remote != nil {
 		if err := driver.ValidateRemote(d.Agent(ctx), spec.Remote); err != nil {
 			return nil, err
@@ -325,19 +339,11 @@ type stream struct {
 	text      strings.Builder
 }
 
-func newConn(w rpc.Writer, exited <-chan struct{}, spec driver.Spec) *conn {
-	subCtx, cancelSub := context.WithCancel(context.Background())
+// newRenderer initializes the tool and subagent state used by both ACP
+// notifications and the OpenCode server's event stream.
+func newRenderer() *conn {
 	return &conn{
-		connID:              ids.New()[:8],
-		peer:                rpc.New(w, exited, "2.0"),
-		spec:                spec,
-		cliPath:             envValue(spec.Env, "TETHER_CLI"),
 		events:              make(chan driver.Event, 256),
-		ready:               make(chan struct{}),
-		subagentCtx:         subCtx,
-		cancelSubagents:     cancelSub,
-		pending:             make(map[string]pendingRequest),
-		sessionAllows:       make(map[string]bool),
 		childSessionTool:    make(map[string]string),
 		childStreams:        make(map[string]*stream),
 		subagentTasks:       make(map[string]*nodev1.Task),
@@ -345,6 +351,19 @@ func newConn(w rpc.Writer, exited <-chan struct{}, spec driver.Spec) *conn {
 		subagentParentTools: make(map[string]*nodev1.Item),
 		tools:               make(map[string]*nodev1.Item),
 	}
+}
+
+func newConn(w rpc.Writer, exited <-chan struct{}, spec driver.Spec) *conn {
+	c := newRenderer()
+	c.connID = ids.New()[:8]
+	c.peer = rpc.New(w, exited, "2.0")
+	c.spec = spec
+	c.cliPath = envValue(spec.Env, "TETHER_CLI")
+	c.ready = make(chan struct{})
+	c.subagentCtx, c.cancelSubagents = context.WithCancel(context.Background())
+	c.pending = make(map[string]pendingRequest)
+	c.sessionAllows = make(map[string]bool)
+	return c
 }
 
 func (c *conn) permID(id json.RawMessage) string   { return "perm-" + c.connID + "-" + rpc.Key(id) }

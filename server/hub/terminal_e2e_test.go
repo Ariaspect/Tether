@@ -5,6 +5,7 @@ import (
 	"context"
 	"net/http"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -205,15 +206,7 @@ func TestAgentTerminal(t *testing.T) {
 		t.Errorf("terminal %v", created.Terminal)
 	}
 
-	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/tether.node.v1.TerminalService/AttachTerminal"
-	conn, _, err := websocket.Dial(th.ctx, wsURL, &websocket.DialOptions{HTTPHeader: http.Header{"Authorization": {"Bearer " + th.token}}})
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer conn.CloseNow()
-	tc := &terminalConn{t: t, ctx: th.ctx, conn: conn}
-	tc.send(&nodev1.AttachTerminalRequest{Kind: &nodev1.AttachTerminalRequest_Start{Start: &nodev1.AttachTerminalStart{Name: created.Terminal.Name}}})
-	tc.output = append(tc.output, tc.receive().GetSnapshot()...)
+	tc := attachAgentTerminal(t, th, created.Terminal.Name)
 	tc.outputUntil("fake claude interactive")
 	tc.input("hello\r")
 	tc.outputUntil("you said: HELLO")
@@ -221,6 +214,53 @@ func TestAgentTerminal(t *testing.T) {
 	if exited := tc.outputUntilExit(); exited.ExitCode != 0 {
 		t.Errorf("exit code %d", exited.ExitCode)
 	}
+}
+
+func TestResumeCodexTerminal(t *testing.T) {
+	bin := tools(t)
+	build(t, filepath.Join(bin, "codex"+exe), "./testdata/fakecodex")
+	th := startHub(t, bin, hub.Config{})
+	waitFor(t, th.events, "local node online", nodeOnline("nodes/"+th.local))
+	view := runSession(t, th, &nodev1.CreateSessionRequest{Agent: "codex", Text: "hello"})
+	assertTurnEnd(t, view)
+	api := th.client("/nodes/" + th.local)
+	terminals := nodev1connect.NewTerminalServiceClient(api)
+	req := &nodev1.CreateTerminalRequest{Workspace: view.Session.Workspace, Agent: "claude", Session: view.Session.Name}
+	if _, err := terminals.CreateTerminal(th.ctx, req); connect.CodeOf(err) != connect.CodeInvalidArgument {
+		t.Fatalf("mismatched agent: %v", err)
+	}
+	req.Agent = "codex"
+	created, err := terminals.CreateTerminal(th.ctx, req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if created.Terminal.Session != req.Session {
+		t.Fatalf("missing source session: %v", created.Terminal)
+	}
+	renamed, err := terminals.UpdateTerminal(th.ctx, &nodev1.UpdateTerminalRequest{Name: created.Terminal.Name, Title: "CLI"})
+	if err != nil || renamed.Terminal.Session != req.Session {
+		t.Fatalf("renamed terminal: %v, %v", renamed, err)
+	}
+	tc := attachAgentTerminal(t, th, created.Terminal.Name)
+	tc.outputUntil("fake codex interactive resume fake-thread-1")
+	tc.input("/exit\r")
+	if exited := tc.outputUntilExit(); exited.ExitCode != 0 {
+		t.Errorf("exit code %d", exited.ExitCode)
+	}
+}
+
+func attachAgentTerminal(t *testing.T, th *testHub, name string) *terminalConn {
+	t.Helper()
+	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/tether.node.v1.TerminalService/AttachTerminal"
+	conn, _, err := websocket.Dial(th.ctx, wsURL, &websocket.DialOptions{HTTPHeader: http.Header{"Authorization": {"Bearer " + th.token}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { conn.CloseNow() })
+	tc := &terminalConn{t: t, ctx: th.ctx, conn: conn}
+	tc.send(&nodev1.AttachTerminalRequest{Kind: &nodev1.AttachTerminalRequest_Start{Start: &nodev1.AttachTerminalStart{Name: name}}})
+	tc.output = append(tc.output, tc.receive().GetSnapshot()...)
+	return tc
 }
 
 // TestLargePaste pastes 40 KiB into a terminal: a browser sends a paste as

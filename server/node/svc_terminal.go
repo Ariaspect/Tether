@@ -35,15 +35,13 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 	if err != nil {
 		return nil, err
 	}
-	spec := terminal.Spec{Workspace: req.Workspace, Dir: dir, Size: req.Size, Command: req.Command, Shell: req.Shell, Docked: req.Docked}
-	if req.Agent != "" {
-		// An agent's CLI runs on this node, also for a workspace on another
-		// machine: there in a scratch directory, with the remote tools.
-		var scratch string
-		if spec.Agent, spec.Argv, scratch, err = s.n.sessions.InteractiveIn(req.Agent, req.Workspace); err != nil {
+	spec := terminal.Spec{Workspace: req.Workspace, Session: req.Session, Dir: dir, Size: req.Size, Command: req.Command, Shell: req.Shell, Docked: req.Docked}
+	if req.Agent != "" || req.Session != "" {
+		var cwd string
+		if spec.Agent, spec.Argv, cwd, spec.PrivateEnv, err = s.n.sessions.InteractiveIn(ctx, req.Agent, req.Workspace, req.Session); err != nil {
 			return nil, err
 		}
-		spec.Dir = cmp.Or(scratch, spec.Dir)
+		spec.Dir = cmp.Or(cwd, spec.Dir)
 	} else if relay, ok := tgt.(interface {
 		Relay() nodev1connect.TargetServiceClient
 	}); ok {
@@ -77,6 +75,13 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 	t, err := s.n.terminals.Create(spec)
 	if err != nil {
 		return nil, err
+	}
+	if req.Session != "" && (req.Agent == "codex" || req.Agent == "opencode") {
+		if sess, err := s.n.sessions.Get(req.Session); err == nil {
+			if term, err := s.n.terminals.Get(t.Name); err == nil {
+				sess.TrackTerminal(term.Done())
+			}
+		}
 	}
 	return &nodev1.CreateTerminalResponse{Terminal: t}, nil
 }

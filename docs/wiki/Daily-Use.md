@@ -17,6 +17,7 @@ Every Session renders its history Turn by Turn:
 - **Sticky user prompts**: While scrolling through a long reply, the prompt for the current Turn pins to the top of the viewport for context.
 - **On-demand loading and search**: Opening a Session loads the latest 2 Turns; scroll to the top to load older Turns. Click the Session title or press `⌘/Ctrl+F` for **in-session search** (earlier Turns load automatically if needed).
 - **Subagent overlay**: When an agent delegates work to a Subagent session, a status card appears inline showing its progress. Click it to inspect the full Subagent stream or continue chatting in an overlay; the sidebar also displays parent/child Sessions as a tree alongside each Session's Git Worktree branch.
+- Native Codex subagents appear as cards in the parent timeline. Open a card to see the steps, reasoning summaries and result that Codex reported. When the parent turn finishes, expand its work log to see completed cards.
 
 ### Sending, Queuing, and Steering
 
@@ -43,7 +44,9 @@ You can open a real interactive shell on any remote Node at any time:
 
 - **Three ways to open**: From a Workspace menu in the sidebar, the **Terminal** button in the **New session** header, or the **Terminal** pane in the right workbench (`` Ctrl+` `` to toggle, `` Ctrl+Shift+` `` for a new terminal). The first two open standalone terminals, listed under their Workspace in the sidebar; terminals opened in the right pane or the IDE's bottom panel stay in that pane and are left out of the sidebar.
 - **tmux persistence**: If `tmux` is installed on the Node host, Tether places terminals inside a dedicated Node tmux session. Long builds, log tails, and interactive programs survive browser disconnects and automatic Node upgrades and reattach automatically. (Without `tmux`, terminals exit when the Node daemon restarts.)
-- **Native agent CLI**: To drop into an agent's own TUI, select **Open the original CLI in a terminal** from the Session header menu or sidebar context menu. The Node opens a new terminal running that agent's interactive command.
+- Select **Open the original CLI in a terminal** from the session header or sidebar context menu to resume that conversation in the agent’s CLI. The terminal uses the session’s working directory. The sidebar groups it directly below the session, so they move together when the list is sorted. On Linux and macOS with Codex CLI 0.177.4 or later, a local Tether-created Codex session shares its App Server with the terminal. Messages sent from either view and streaming replies appear in both. Unsent drafts stay in their own view. If the agent hasn’t assigned a conversation ID yet, send a message in Tether first.
+- For local workspaces with OpenCode 2.x starting at 2.5.1, wait for the current turn and background tasks to finish before opening the CLI. The terminal and Tether then share one local server for that session. Sent messages and streaming replies appear in both views. After you close the last linked terminal, the next web message uses ACP again. Linked OpenCode terminals close when the node restarts.
+- For **Run on hub** workspaces, only agents that support a restricted remote CLI can open a terminal. The local Codex and OpenCode sharing modes are disabled for these workspaces.
 
 ---
 

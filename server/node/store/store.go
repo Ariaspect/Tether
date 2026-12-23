@@ -147,6 +147,8 @@ CREATE TABLE knowledge_plans (
 	PRIMARY KEY (workspace, id)
 );
 ALTER TABLE sessions ADD COLUMN pinned_state TEXT NOT NULL DEFAULT '';
+`, `
+ALTER TABLE terminals ADD COLUMN session TEXT NOT NULL DEFAULT '';
 `}
 
 type Store struct {
@@ -460,6 +462,7 @@ type StoredTerminal struct {
 	Dir         string
 	Title       string
 	Agent       string
+	Session     string
 	Script      string
 	Shell       string
 	TmuxSession string
@@ -468,7 +471,7 @@ type StoredTerminal struct {
 }
 
 func (s *Store) Terminals() ([]StoredTerminal, error) {
-	rows, err := s.db.Query(`SELECT id, workspace, dir, title, agent, script, shell, tmux_session, create_time, docked FROM terminals ORDER BY create_time`)
+	rows, err := s.db.Query(`SELECT id, workspace, dir, title, agent, script, shell, tmux_session, create_time, docked, session FROM terminals ORDER BY create_time`)
 	if err != nil {
 		return nil, err
 	}
@@ -477,7 +480,7 @@ func (s *Store) Terminals() ([]StoredTerminal, error) {
 	for rows.Next() {
 		var t StoredTerminal
 		var docked int
-		if err := rows.Scan(&t.ID, &t.Workspace, &t.Dir, &t.Title, &t.Agent, &t.Script, &t.Shell, &t.TmuxSession, &t.CreateTime, &docked); err != nil {
+		if err := rows.Scan(&t.ID, &t.Workspace, &t.Dir, &t.Title, &t.Agent, &t.Script, &t.Shell, &t.TmuxSession, &t.CreateTime, &docked, &t.Session); err != nil {
 			return nil, err
 		}
 		t.Docked = docked != 0
@@ -491,10 +494,10 @@ func (s *Store) PutTerminal(t StoredTerminal) error {
 	if t.Docked {
 		docked = 1
 	}
-	_, err := s.db.Exec(`INSERT INTO terminals (id, workspace, dir, title, agent, script, shell, tmux_session, create_time, docked)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	_, err := s.db.Exec(`INSERT INTO terminals (id, workspace, dir, title, agent, script, shell, tmux_session, create_time, docked, session)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT (id) DO UPDATE SET title = excluded.title, shell = excluded.shell, tmux_session = excluded.tmux_session, docked = excluded.docked`,
-		t.ID, t.Workspace, t.Dir, t.Title, t.Agent, t.Script, t.Shell, t.TmuxSession, t.CreateTime, docked)
+		t.ID, t.Workspace, t.Dir, t.Title, t.Agent, t.Script, t.Shell, t.TmuxSession, t.CreateTime, docked, t.Session)
 	return err
 }
 

@@ -54,6 +54,8 @@ type Spec struct {
 	TrackNativeTurns bool
 	// An observed Codex thread already has a writer in the shared App Server.
 	UseSharedCodex bool
+	// Serve the CLI and Tether from the same agent process.
+	InteractiveServer bool
 	// Extra KEY=VALUE environment variables injected into the agent subprocess.
 	Env []string
 	// ExtraMCPServers are additional stdio MCP servers (e.g. from enabled node
@@ -85,6 +87,23 @@ type Remote struct {
 	// Tools is the command line of an MCP server on stdio serving the
 	// tools of package node/target/tools for Dir on Target.
 	Tools []string
+}
+
+// InteractiveResumer supplies arguments to append to an interactive CLI
+// command to resume a native conversation. Nil means unsupported.
+type InteractiveResumer interface {
+	InteractiveResumeArgs(handle string) []string
+}
+
+// InteractiveServerDriver can expose an isolated endpoint for the native CLI.
+type InteractiveServerDriver interface {
+	SupportsInteractiveServer(version string) bool
+}
+
+// InteractiveServerConn supplies the CLI's connection arguments and private
+// environment separately so authentication material stays out of argv.
+type InteractiveServerConn interface {
+	InteractiveClient(ctx context.Context) (args, env []string, err error)
 }
 
 // RemoteInteractive is a Driver whose interactive CLI can work on a
@@ -223,7 +242,7 @@ type Delta struct {
 // Handle is the agent's own id for the conversation, used to resume it.
 type Handle struct{ Value string }
 
-// NativeTurnStarted identifies a turn that this driver connection submitted.
+// NativeTurnStarted identifies a turn observed by the conversation driver.
 type NativeTurnStarted struct{ ID string }
 
 // ExternalUserMessage was submitted by a client outside Tether.

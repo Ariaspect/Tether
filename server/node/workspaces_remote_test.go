@@ -136,7 +136,7 @@ func TestRemoteSessionSpec(t *testing.T) {
 
 	// An agent's own interface runs on this node, in a scratch directory of
 	// the workspace, working on the host.
-	_, argv, scratch, err := n.sessions.InteractiveIn("one", ws.Name)
+	_, argv, scratch, _, err := n.sessions.InteractiveIn(t.Context(), "one", ws.Name, "")
 	if err != nil || argv[len(argv)-1] != dir || !strings.HasPrefix(scratch, filepath.Join(root, "runs", "workspaces")+string(filepath.Separator)) {
 		t.Fatalf("interactive %q in %q: %v", argv, scratch, err)
 	}
@@ -145,7 +145,7 @@ func TestRemoteSessionSpec(t *testing.T) {
 	}
 
 	// No instruction-only fallback can grant a local shell on the hub.
-	if _, _, _, err = n.sessions.InteractiveIn("two", ws.Name); !errors.Is(err, driver.ErrRemoteUnsupported) {
+	if _, _, _, _, err = n.sessions.InteractiveIn(t.Context(), "two", ws.Name, ""); !errors.Is(err, driver.ErrRemoteUnsupported) {
 		t.Fatal(err)
 	}
 	if _, err = n.sessions.Create(t.Context(), &nodev1.CreateSessionRequest{Workspace: ws.Name, Agent: "two", Text: "hi"}); err == nil {
@@ -155,7 +155,7 @@ func TestRemoteSessionSpec(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, _, scratch, err := n.sessions.InteractiveIn("two", local.Name); err != nil || scratch != "" {
+	if _, _, scratch, _, err := n.sessions.InteractiveIn(t.Context(), "two", local.Name, ""); err != nil || scratch != "" {
 		t.Fatalf("local workspace: %q %v", scratch, err)
 	}
 }
@@ -493,7 +493,7 @@ func TestNodeTargetFailsClosed(t *testing.T) {
 	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
 		t.Fatalf("unsupported session: %v", err)
 	}
-	if _, _, _, err = n.sessions.InteractiveIn("two", ws.Name); !errors.Is(err, driver.ErrRemoteUnsupported) {
+	if _, _, _, _, err = n.sessions.InteractiveIn(t.Context(), "two", ws.Name, ""); !errors.Is(err, driver.ErrRemoteUnsupported) {
 		t.Fatalf("interactive fallback: %v", err)
 	}
 	log.mu.Lock()

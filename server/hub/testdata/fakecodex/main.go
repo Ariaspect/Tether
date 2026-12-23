@@ -576,7 +576,7 @@ func logLine(line []byte) {
 // interactive stands in for the CLI's own interface: it greets and echoes
 // each line typed until exit.
 func interactive() {
-	fmt.Println("fake codex interactive")
+	fmt.Println("fake codex interactive", strings.Join(os.Args[1:], " "))
 	in := bufio.NewScanner(os.Stdin)
 	for in.Scan() {
 		if in.Text() == "/exit" {

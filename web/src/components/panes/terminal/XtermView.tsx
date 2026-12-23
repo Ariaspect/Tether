@@ -19,6 +19,7 @@ import { attachTerminal, type TerminalStatus } from "~/components/panes/terminal
 import { xtermTheme } from "~/components/panes/terminal/xtermTheme";
 import { ContextMenu, ContextMenuItem, ContextMenuPopup, ContextMenuSeparator, ContextMenuTrigger } from "~/components/ui/context-menu";
 import { desktopOpenExternal, isDesktop } from "~/lib/desktop";
+import { resolvedMonoFont } from "~/lib/monoFont";
 import { getSetting, onSettingsChange } from "~/lib/settings";
 import { attempt } from "~/state/toast";
 import { tr } from "~/lib/i18n";
@@ -44,13 +45,11 @@ export interface XtermApi {
  * --font-mono follows them only after React's next commit.
  */
 function settingsOptions(): ITerminalOptions {
-  const family = getSetting("terminalFontFamily") || getSetting("codeFontFamily");
-  const stack = getComputedStyle(document.documentElement).getPropertyValue("--font-mono-stack");
+  const family = getSetting("terminalFontFamily").trim() || getSetting("codeFontFamily");
   return {
     cursorBlink: getSetting("terminalCursorBlink"),
     cursorStyle: getSetting("terminalCursorStyle"),
-    // A list of fonts ("Fira Code, monospace") goes as it is; one name is quoted, for the spaces in it.
-    fontFamily: family ? `${/[,"']/.test(family) ? family : `"${family}"`}, ${stack}` : stack,
+    fontFamily: resolvedMonoFont(family),
     fontSize: getSetting("terminalFontSize"),
     scrollback: getSetting("terminalScrollback"),
   };

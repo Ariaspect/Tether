@@ -254,10 +254,12 @@ function NativeOverlayContent({
     const turn = `sub-${toolItemId}`;
     const start = task?.createTime ?? toolItem.createTime!;
     const children = parentItems!.filter((it) => it.parentToolId === toolItemId);
-    const out: Item[] = [
-      create(ItemSchema, { id: `sub-prompt-${toolItemId}`, turn, createTime: start, body: { case: "user", value: { text: sub?.prompt ?? "" } } }),
-      ...children.map((child) => ({ ...child, parentToolId: "", turn })),
-    ];
+    // Codex activity events identify the child but may omit its brief.
+    const out: Item[] = [];
+    if (sub?.prompt) {
+      out.push(create(ItemSchema, { id: `sub-prompt-${toolItemId}`, turn, createTime: start, body: { case: "user", value: { text: sub.prompt } } }));
+    }
+    for (const child of children) out.push({ ...child, parentToolId: "", turn });
     if (running) return out;
     // Agents that stream no child text report the subagent's answer only as the call's output.
     const lastText = children.findLast((it) => it.body.case === "text");
@@ -271,7 +273,7 @@ function NativeOverlayContent({
         }),
       );
     }
-    const end = task?.endTime ?? out.at(-1)!.createTime!;
+    const end = task?.endTime ?? out.at(-1)?.createTime ?? start;
     out.push(
       create(ItemSchema, {
         id: `sub-end-${toolItemId}`,

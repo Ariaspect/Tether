@@ -3,35 +3,35 @@
 
 @font-face {
   font-family: "Maple Mono";
-  src: local("Maple Mono CN Regular"), local("Maple Mono CN"), local("Maple Mono Regular"), url("/fonts/MapleMono-Regular.ttf.woff2") format("woff2");
+  src: local("Maple Mono Regular"), url("/fonts/MapleMono-Regular.ttf.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Maple Mono";
-  src: local("Maple Mono CN Medium"), local("Maple Mono Medium"), url("/fonts/MapleMono-Medium.ttf.woff2") format("woff2");
+  src: local("Maple Mono Medium"), url("/fonts/MapleMono-Medium.ttf.woff2") format("woff2");
   font-weight: 500;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Maple Mono";
-  src: local("Maple Mono CN SemiBold"), local("Maple Mono SemiBold"), url("/fonts/MapleMono-SemiBold.ttf.woff2") format("woff2");
+  src: local("Maple Mono SemiBold"), url("/fonts/MapleMono-SemiBold.ttf.woff2") format("woff2");
   font-weight: 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Maple Mono";
-  src: local("Maple Mono CN Bold"), local("Maple Mono Bold"), url("/fonts/MapleMono-Bold.ttf.woff2") format("woff2");
+  src: local("Maple Mono Bold"), url("/fonts/MapleMono-Bold.ttf.woff2") format("woff2");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Maple Mono";
-  src: local("Maple Mono CN Italic"), local("Maple Mono Italic"), url("/fonts/MapleMono-Italic.ttf.woff2") format("woff2");
+  src: local("Maple Mono Italic"), url("/fonts/MapleMono-Italic.ttf.woff2") format("woff2");
   font-weight: 400;
   font-style: italic;
   font-display: swap;
@@ -52,7 +52,7 @@
 
 @theme {
   --font-sans:
-    "Maple Mono CN", "Maple Mono", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
+    "Maple Mono", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI",
     Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   /* The code font setting puts its family in front of this stack (useSettingsEffects). */
   --font-mono: var(--font-mono-stack);
@@ -256,7 +256,7 @@
   --toaster-right: 1rem;
   --chat-content-max-width: 48rem;
   --font-mono-stack:
-    "Maple Mono CN", "Maple Mono", "Symbols Nerd Font Mono", "SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC",
+    "Maple Mono", "Symbols Nerd Font Mono", "SF Mono", ui-monospace, Menlo, Consolas, "PingFang SC",
     "Microsoft YaHei", monospace;
   --code-font-size: 13px;
   --control-radius: 0.5rem;

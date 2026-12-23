@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import { useSetting } from "~/lib/settings";
 import { useAppStore } from "~/state/store";
 
-import { allSessions, matchesQuery, sessionKey, shelves, subtreeStats, type DelegationIndex, type Placed } from "./model";
+import { allSessions, matchesSession, sessionKey, shelves, subtreeStats, type DelegationIndex, type Placed } from "./model";
 import { SessionRow } from "./SessionRow";
 import { SessionTreeBranch } from "./WorkspaceFolder";
 import { tr } from "~/lib/i18n";
@@ -17,10 +17,10 @@ export function SessionShelves({ query, delegation }: { query: string; delegatio
   const hideChildSessions = useSetting("hideChildSessions");
   const { pinned, running } = useMemo(() => {
     const all = allSessions(nodes, nodeOrder).filter(
-      (p) => matchesQuery(p.session.title, query) && (!hideChildSessions || query !== "" || !delegation.nested.has(sessionKey(p.nodeId, p.session.name))),
+      (p) => matchesSession(p.nodeId, p.session, query, delegation) && (!hideChildSessions || query !== "" || !delegation.nested.has(sessionKey(p.nodeId, p.session.name))),
     );
     return shelves(all, sort, runningShelf);
-  }, [nodes, nodeOrder, sort, runningShelf, query, hideChildSessions, delegation.nested]);
+  }, [nodes, nodeOrder, sort, runningShelf, query, hideChildSessions, delegation]);
   return (
     <>
       <Shelf title={tr("Pin")} sessions={pinned} delegation={delegation} searching={query !== ""} />

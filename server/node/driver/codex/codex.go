@@ -36,6 +36,10 @@ func New(command string) *Driver { return &Driver{Bin: cmp.Or(command, "codex")}
 
 func (d *Driver) Interactive() []string { return []string{d.Bin} }
 
+func (d *Driver) InteractiveResumeArgs(handle string) []string {
+	return []string{"resume", handle}
+}
+
 func (d *Driver) CloudConversations(ctx context.Context) ([]driver.CloudConversation, error) {
 	return cloud.Conversations(ctx)
 }
@@ -73,6 +77,9 @@ func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, erro
 		} else if !errors.Is(err, os.ErrNotExist) {
 			return nil, err
 		}
+	}
+	if spec.Remote == nil && spec.InteractiveServer {
+		return d.startInteractiveServer(ctx, spec)
 	}
 	argv := []string{"app-server"}
 	if spec.Remote != nil {
@@ -117,6 +124,7 @@ type conn struct {
 	ready    chan struct{}
 	readyErr error
 	shared   *sharedTurnEvents
+	endpoint string
 	// Written before ready is closed.
 	threadID    string
 	threadModel string // what thread/start chose when the settings name no model
@@ -131,7 +139,10 @@ type conn struct {
 	tasks      map[string]*nodev1.Task // by the agent's id, see tasks.go
 	outputs    map[string]*tail        // command item id → output, of running commands and tasks
 
-	// Owned by the run goroutine.
+	// Serialize live notifications and prompts with child turn snapshots.
+	// RPC replies must stay dispatchable while a snapshot is in flight.
+	dispatchMu       sync.Mutex
+	activities       map[string]string // child thread -> latest activity item ID
 	items            map[string]*nodev1.Item
 	reasoningSummary map[string]bool // reasoning item ids that received summaryTextDelta
 	usage            tokenUsage      // of the last model call in this turn
@@ -154,17 +165,18 @@ type pending struct {
 
 func newConn(p process, spec driver.Spec) *conn {
 	return &conn{
-		connID:   ids.New()[:8],
-		p:        p,
-		peer:     rpc.New(p, p.Exited(), ""),
-		spec:     spec,
-		events:   make(chan driver.Event, 256),
-		ready:    make(chan struct{}),
-		settings: spec.Settings,
-		pending:  make(map[string]pending),
-		tasks:    make(map[string]*nodev1.Task),
-		outputs:  make(map[string]*tail),
-		items:    make(map[string]*nodev1.Item),
+		connID:     ids.New()[:8],
+		p:          p,
+		peer:       rpc.New(p, p.Exited(), ""),
+		spec:       spec,
+		events:     make(chan driver.Event, 256),
+		ready:      make(chan struct{}),
+		settings:   spec.Settings,
+		pending:    make(map[string]pending),
+		tasks:      make(map[string]*nodev1.Task),
+		outputs:    make(map[string]*tail),
+		items:      make(map[string]*nodev1.Item),
+		activities: make(map[string]string),
 	}
 }
 
@@ -531,6 +543,8 @@ func (c *conn) Notification(method string, params json.RawMessage) error {
 }
 
 func (c *conn) notification(method string, params json.RawMessage) error {
+	c.dispatchMu.Lock()
+	defer c.dispatchMu.Unlock()
 	// serverRequest/resolved may belong to a subagent thread's approval request.
 	if method == "serverRequest/resolved" {
 		var n resolvedNotification
@@ -552,7 +566,7 @@ func (c *conn) notification(method string, params json.RawMessage) error {
 			return err
 		}
 		c.setTurn(n.Turn.ID)
-		if c.spec.TrackNativeTurns && n.Turn.ID != "" && c.shared == nil {
+		if (c.spec.TrackNativeTurns || c.endpoint != "") && n.Turn.ID != "" && c.shared == nil {
 			c.emit(driver.NativeTurnStarted{ID: n.Turn.ID})
 		}
 	case "turn/completed":
@@ -573,6 +587,13 @@ func (c *conn) notification(method string, params json.RawMessage) error {
 		var n itemNotification
 		if err := json.Unmarshal(params, &n); err != nil {
 			return err
+		}
+		if n.Item.Type == "subAgentActivity" {
+			c.subAgentActivity(&n.Item)
+			return nil
+		}
+		if c.endpoint != "" && c.shared == nil && method == "item/started" && n.Item.Type == "userMessage" {
+			c.terminalInput(n.Item)
 		}
 		if it := renderItem(&n.Item, method == "item/completed"); it != nil {
 			c.items[it.Id] = it

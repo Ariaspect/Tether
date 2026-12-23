@@ -51,6 +51,8 @@ message Terminal {
   // Opened in a session's terminal pane or the IDE panel, which list only
   // docked terminals; the sidebar lists the others.
   bool docked = 14;
+  // Originating "sessions/{session}" for a resumed CLI. Empty for standalone terminals.
+  string session = 15;
 }
 
 // Shell is an available interactive shell probed on the node.
@@ -103,6 +105,9 @@ message CreateTerminalRequest {
   string shell = 8;
   // Opens the terminal docked: see Terminal.docked.
   bool docked = 9;
+  // Optional "sessions/{session}" to resume in the agent's CLI. The session
+  // must belong to the requested workspace and agent.
+  string session = 10;
 }
 
 message CreateTerminalResponse {

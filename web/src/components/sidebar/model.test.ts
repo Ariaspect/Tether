@@ -191,7 +191,7 @@ describe("sidebar model", () => {
         "terminals/s": create(TerminalSchema, { name: "terminals/s", title: "zsh", agent: "", workspace: "workspaces/w1" }),
       },
     };
-    const none = new Set<string>();
+    const none = buildDelegationIndex({ a: withTerminal }, ["a"], "activity");
     const all = nodeFolderLists("a", withTerminal, "activity", "", none);
     expect(all.shown.map((w) => w.name)).toEqual(["workspaces/w1", "workspaces/w2"]);
     expect(all.terminals.get("workspaces/w1")!.map((t) => t.name)).toEqual(["terminals/s"]);
@@ -206,6 +206,49 @@ describe("sidebar model", () => {
     expect(nodeFolderLists("off", offline, "activity", "wait", none).shown).toEqual([]);
   });
 
+  it("keeps CLIs with their originating thread across reordering, search, and pinning", () => {
+    const ws = "workspaces/w";
+    const sessions = Array.from({ length: 8 }, (_, i) => session(`s${i}`, ws, 10 - i));
+    const a = node("a", [ws], sessions);
+    const b = node("b", [ws], [session("s7", ws, 1)]);
+    const cli = (name: string, owner: string, time: number) =>
+      create(TerminalSchema, { name, agent: "codex", title: "Codex", session: owner, workspace: ws, createTime: timestampFromMs(time) });
+    a.terminals = {
+      second: cli("second", "sessions/s7", 2),
+      first: cli("first", "sessions/s7", 1),
+      other: cli("other", "sessions/s1", 3),
+      standalone: cli("standalone", "", 4),
+    };
+    a.terminals.first!.title = "renamed CLI";
+    const index = buildDelegationIndex({ a, b }, ["a", "b"], "activity");
+    expect(index.terminalsBySession.get("a/sessions/s7")?.map((t) => t.name)).toEqual(["first", "second"]);
+    expect(index.terminalsBySession.get("a/sessions/s1")).toEqual([a.terminals.other]);
+    expect(index.terminalsBySession.has("b/sessions/s7")).toBe(false);
+    expect(nodeFolderLists("a", a, "activity", "", index).terminals.get(ws)).toEqual([a.terminals.standalone]);
+    expect(ids(sidebarOrder({ a }, ["a"], "activity", false, view))).toEqual(["s0", "s1", "s2", "s3", "s4", "s5", "s7"]);
+    expect(ids(sidebarOrder({ a }, ["a"], "created", false, view))[0]).toBe("s7");
+    a.sessions["sessions/s7"]!.pinned = true;
+    expect(ids(sidebarOrder({ a }, ["a"], "activity", false, { ...view, query: "renamed" }))).toEqual(["s7"]);
+  });
+
+  it("keeps a CLI accessible if its thread is hidden, archived or deleted", () => {
+    const ws = "workspaces/w";
+    const parent = session("p", ws, 1);
+    const child = session("c", ws, 2, { parent: { session: parent.name } });
+    const a = node("a", [ws], [parent, child]);
+    const cli = create(TerminalSchema, { name: "terminals/t", workspace: ws, session: child.name });
+    a.terminals[cli.name] = cli;
+    const standalone = (hide = false) =>
+      nodeFolderLists("a", a, "activity", "", buildDelegationIndex({ a }, ["a"], "activity"), hide).terminals.get(ws);
+    expect(ids(sidebarOrder({ a }, ["a"], "activity", false, view))).toEqual(["p", "c"]);
+    expect(standalone()).toBeUndefined();
+    expect(standalone(true)).toEqual([cli]);
+    child.archiveTime = archived.archiveTime;
+    expect(standalone()).toEqual([cli]);
+    delete a.sessions[child.name];
+    expect(standalone()).toEqual([cli]);
+  });
+
   it("excludes docked terminals from sidebar folder lists", () => {
     const withTerminals: NodeData = {
       ...nodes.a,
@@ -214,7 +257,7 @@ describe("sidebar model", () => {
         "terminals/docked": create(TerminalSchema, { name: "terminals/docked", title: "pane-zsh", workspace: "workspaces/w2", docked: true }),
       },
     };
-    const none = new Set<string>();
+    const none = buildDelegationIndex({ a: withTerminals }, ["a"], "activity");
     const all = nodeFolderLists("a", withTerminals, "activity", "", none);
     expect(all.terminals.get("workspaces/w1")?.map((t) => t.name)).toEqual(["terminals/standalone"]);
     expect(all.terminals.get("workspaces/w2")).toBeUndefined();

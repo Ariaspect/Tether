@@ -25,6 +25,8 @@ func (c *conn) Request(id json.RawMessage, method string, params json.RawMessage
 }
 
 func (c *conn) request(id json.RawMessage, method string, params json.RawMessage) error {
+	c.dispatchMu.Lock()
+	defer c.dispatchMu.Unlock()
 	var prompt *nodev1.Prompt
 	reply := decide
 	switch method {

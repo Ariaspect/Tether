@@ -329,8 +329,9 @@ type warningNotification struct {
 
 // threadItem is the union of the ThreadItem variants this driver renders.
 type threadItem struct {
-	Type string `json:"type"`
-	ID   string `json:"id"`
+	ClientID string `json:"clientId"`
+	Type     string `json:"type"`
+	ID       string `json:"id"`
 
 	// agentMessage, plan
 	Text string `json:"text"`
@@ -369,6 +370,11 @@ type threadItem struct {
 	Error     *struct {
 		Message string `json:"message"`
 	} `json:"error"`
+
+	// subAgentActivity (Codex multi-agent v2)
+	ActivityKind  string `json:"kind"`
+	AgentThreadID string `json:"agentThreadId"`
+	AgentPath     string `json:"agentPath"`
 
 	// collabAgentToolCall
 	Prompt            string                `json:"prompt"`

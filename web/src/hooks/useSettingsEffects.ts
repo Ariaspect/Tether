@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { useTheme } from "~/hooks/useTheme";
 import { desktopSetWindowTheme, supportsWindowButtonsTheme } from "~/lib/desktop";
 import { language } from "~/lib/i18n";
+import { monoFontStack } from "~/lib/monoFont";
 import { useSetting, type DeviceSettings } from "~/lib/settings";
 
 const CHAT_WIDTH: Record<DeviceSettings["chatWidth"], string> = {
@@ -16,36 +17,6 @@ const CHAT_WIDTH: Record<DeviceSettings["chatWidth"], string> = {
 
 /** Rem sizes are drawn at 14px; the root font size scales them all. */
 const BASE_FONT_SIZE = 14;
-
-const GENERIC_FAMILIES: ReadonlySet<string> = new Set([
-  "serif",
-  "sans-serif",
-  "monospace",
-  "cursive",
-  "fantasy",
-  "math",
-  "emoji",
-  "fangsong",
-  "system-ui",
-  "ui-serif",
-  "ui-sans-serif",
-  "ui-monospace",
-  "ui-rounded",
-]);
-
-/**
- * The --font-mono value for the code font setting: a comma-separated list
- * is kept as its own fallback chain, each family quoted (generic keywords
- * stay bare), ahead of the built-in stack.
- */
-export function monoFontStack(setting: string): string {
-  const families = setting
-    .split(",")
-    .map((f) => f.trim().replace(/^(["'])(.*)\1$/, "$2").trim())
-    .filter(Boolean)
-    .map((f) => (GENERIC_FAMILIES.has(f.toLowerCase()) ? f : `"${f.replace(/["\\]/g, "\\$&")}"`));
-  return [...families, "var(--font-mono-stack)"].join(", ");
-}
 
 /** Called once by the root component. */
 export function useSettingsEffects() {

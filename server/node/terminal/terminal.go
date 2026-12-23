@@ -128,6 +128,7 @@ func (m *Manager) reattachTmux(rec store.StoredTerminal) error {
 		id:           rec.ID,
 		workspace:    rec.Workspace,
 		agent:        rec.Agent,
+		session:      rec.Session,
 		script:       rec.Script,
 		shell:        rec.Shell,
 		docked:       rec.Docked,
@@ -168,6 +169,7 @@ type Terminal struct {
 	id           string
 	workspace    string
 	agent        string
+	session      string
 	script       string
 	shell        string
 	docked       bool
@@ -200,10 +202,13 @@ type Terminal struct {
 // Spec is what a terminal runs.
 type Spec struct {
 	Workspace, Dir string
+	Session        string
 	Size           *nodev1.TerminalSize
 	// Agent, when set, runs Argv: that agent's own interactive CLI.
 	Agent *nodev1.Agent
 	Argv  []string
+	// Per-client credentials are passed only to the direct child.
+	PrivateEnv []string
 	// Script, when set, is typed into the login shell as if the person did.
 	Script *nodev1.ProjectScript
 	// File (slash-separated, relative to Dir) and 1-based Line (0 when none)
@@ -266,6 +271,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 	case spec.Agent != nil:
 		title = spec.Agent.Title
 		argv = spec.Argv
+		extraEnv = spec.PrivateEnv
 	default:
 		sh, err := resolveShell(probeShells(), spec.Shell)
 		if err != nil {
@@ -301,12 +307,14 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		tmuxExitFile string
 	)
 
+	// Private endpoints last only for this daemon. Do not persist their
+	// credentials in tmux or pass them as tmux command-line arguments.
 	if spec.Remote != nil && spec.Remote.Relay != nil {
 		proc, err = openRelayPTY(spec.Remote.Relay, spec.Dir, ws)
 		if err != nil {
 			return nil, err
 		}
-	} else if m.tmuxBin != "" && m.store != nil {
+	} else if m.tmuxBin != "" && m.store != nil && len(spec.PrivateEnv) == 0 {
 		candidate := "tether-" + id
 		exitFile := m.tmuxExitFile(id)
 		_ = os.Remove(exitFile)
@@ -371,6 +379,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		id:           id,
 		workspace:    spec.Workspace,
 		agent:        spec.Agent.GetId(),
+		session:      spec.Session,
 		script:       spec.Script.GetId(),
 		shell:        shellID,
 		docked:       spec.Docked,
@@ -396,6 +405,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 			Dir:         localDir,
 			Title:       title,
 			Agent:       t.agent,
+			Session:     t.session,
 			Script:      t.script,
 			Shell:       t.shell,
 			TmuxSession: tmuxSession,
@@ -460,6 +470,7 @@ func (m *Manager) Rename(name, title string) (*nodev1.Terminal, error) {
 			Dir:         t.dir,
 			Title:       title,
 			Agent:       t.agent,
+			Session:     t.session,
 			Script:      t.script,
 			Shell:       t.shell,
 			TmuxSession: tmux,
@@ -581,6 +592,9 @@ func (t *Terminal) Attach() (snapshot []byte, out <-chan []byte, detach func()) 
 	}
 }
 
+// Done closes when the terminal exits.
+func (t *Terminal) Done() <-chan struct{} { return t.done }
+
 // Exited reports whether the shell exited, and its exit code.
 // Workspace is the name of the workspace the terminal was opened in.
 func (t *Terminal) Workspace() string { return t.workspace }
@@ -632,6 +646,7 @@ func (t *Terminal) proto() *nodev1.Terminal {
 		Name:            "terminals/" + t.id,
 		Workspace:       t.workspace,
 		Agent:           t.agent,
+		Session:         t.session,
 		Title:           t.title,
 		State:           state,
 		ExitCode:        t.exitCode,
