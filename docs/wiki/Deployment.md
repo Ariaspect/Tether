@@ -127,7 +127,7 @@ Re-running `service install` replaces the unit definition and restarts the servi
 |---|---|---|---|
 | **Linux** | `systemd --user` | `~/.config/systemd/user/<name>.service` | `journalctl --user -u <name>.service` |
 | **macOS** | `launchd` (`gui/<uid>`) | `~/Library/LaunchAgents/io.github.kheesu.<name>.plist` | `~/Library/Logs/Tether/<name>.log` |
-| **Windows** | Task Scheduler (`ONLOGON`, `LIMITED`) | `\Tether\<name>` | `~/.tether/node/node.log` (`hub.log` for Hub) |
+| **Windows** | Task Scheduler (at logon, least privilege; no battery or run-time limits, restarts after a crash) | `\Tether\<name>` | `~/.tether/node/node.log` (`hub.log` for Hub) |
 
 On Linux, enable user lingering (`sudo loginctl enable-linger "$USER"`) so user units keep running after you disconnect from SSH; `service status` warns if linger is disabled. If `systemd --user` is unavailable on a minimal container/host, `service install` reports the error along with the equivalent foreground command.
 

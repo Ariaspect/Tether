@@ -12,7 +12,7 @@ var zh = map[string]string{
 	"OpenCode did not start its local server":                                                             "OpenCode 未能启动本地服务器",
 	"OpenCode turn failed":                                                                                "OpenCode 本轮对话失败",
 
-	"Codex App Server exited before listening":                                                       "Codex App Server 在开始监听前已退出",
+	"Codex App Server exited before listening":                                                         "Codex App Server 在开始监听前已退出",
 	"Wait for Codex to finish its turn and background tasks before opening this session in a terminal": "请等待 Codex 完成本轮对话和后台任务后，再在终端中打开此会话",
 
 	"The session doesn't match the terminal's workspace and agent":                        "会话与终端的工作区或智能体不匹配",
@@ -309,6 +309,7 @@ var zh = map[string]string{
 	"Couldn't copy the orchestration CLI to %s: %w":                                            "复制编排 CLI 到 %s 失败: %w",
 	"Couldn't create the directory: %v":                                                        "创建目录失败：%v",
 	"Couldn't create the scheduled task: %s":                                                   "创建计划任务失败：%s",
+	"Couldn't create the scheduled task: %w":                                                   "创建计划任务失败：%w",
 	"Couldn't create the worktree's parent directory: %v":                                      "无法创建 worktree 父目录：%v",
 	"Couldn't decode the roster statement: %v":                                                 "名册条无法解码：%v",
 	"Couldn't decode the ticket":                                                               "票据无法解码",
@@ -991,9 +992,9 @@ var zh = map[string]string{
 	"User denied writing files to another machine":                                                                              "用户拒绝了向其他机器写入文件",
 	"Copy directory `%s` (%d files, %s) to another machine:":                                                                    "将目录 `%s`（%d 个文件，%s）复制到其他机器：",
 	"Copy file `%s` (%s) to another machine:":                                                                                   "将文件 `%s`（%s）复制到其他机器：",
-	"Machine":                                                                                                                   "机器",
-	"Workspace":                                                                                                                 "工作区",
-	"Destination":                                                                                                               "目标路径",
-	"overwrite existing":                                                                                                        "覆盖已有文件",
-	"Couldn't parse the transfer result: %v":                                                                                    "无法解析传输结果：%v",
+	"Machine":                                "机器",
+	"Workspace":                              "工作区",
+	"Destination":                            "目标路径",
+	"overwrite existing":                     "覆盖已有文件",
+	"Couldn't parse the transfer result: %v": "无法解析传输结果：%v",
 }

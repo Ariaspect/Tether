@@ -118,6 +118,80 @@ func xmlEscape(s string) string {
 	return buf.String()
 }
 
+func quoteWindowsArg(s string) string {
+	if s == "" || strings.ContainsAny(s, " \t\"") {
+		return `"` + strings.ReplaceAll(s, `"`, `\"`) + `"`
+	}
+	return s
+}
+
+func joinWindowsArgs(args []string) string {
+	parts := make([]string, 0, len(args))
+	for _, a := range args {
+		parts = append(parts, quoteWindowsArg(a))
+	}
+	return strings.Join(parts, " ")
+}
+
+// renderWindowsTaskXML generates a Windows Task Scheduler 1.2 XML definition
+// for u. Using XML instead of plain schtasks /Create flags lets us disable
+// Windows's battery and 72-hour execution limits and configure automatic
+// restart on failure without requiring Administrator privileges. It has no XML
+// declaration: the caller writes one matching the file's encoding.
+func renderWindowsTaskXML(u Unit, userID string) string {
+	var triggerUser, principalUser string
+	if userID != "" {
+		escapedUser := xmlEscape(userID)
+		triggerUser = fmt.Sprintf("\n      <UserId>%s</UserId>", escapedUser)
+		principalUser = fmt.Sprintf("\n      <UserId>%s</UserId>", escapedUser)
+	}
+	var argsElem string
+	if len(u.Args) > 0 {
+		argsElem = fmt.Sprintf("\n      <Arguments>%s</Arguments>", xmlEscape(joinWindowsArgs(u.Args)))
+	}
+	return fmt.Sprintf(`<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>%s</Description>
+  </RegistrationInfo>
+  <Triggers>
+    <LogonTrigger>
+      <Enabled>true</Enabled>%s
+    </LogonTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">%s
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <AllowHardTerminate>true</AllowHardTerminate>
+    <StartWhenAvailable>true</StartWhenAvailable>
+    <RunOnlyIfNetworkAvailable>false</RunOnlyIfNetworkAvailable>
+    <AllowStartOnDemand>true</AllowStartOnDemand>
+    <Enabled>true</Enabled>
+    <Hidden>false</Hidden>
+    <RunOnlyIfIdle>false</RunOnlyIfIdle>
+    <WakeToRun>false</WakeToRun>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <Priority>7</Priority>
+    <RestartOnFailure>
+      <Interval>PT1M</Interval>
+      <Count>999</Count>
+    </RestartOnFailure>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>%s</Command>%s
+    </Exec>
+  </Actions>
+</Task>
+`, xmlEscape(unitDescription(u.Name)), triggerUser, principalUser, xmlEscape(u.Exe), argsElem)
+}
+
 func formatCommand(exe string, args []string) string {
 	parts := make([]string, 0, 1+len(args))
 	parts = append(parts, quoteShell(exe))

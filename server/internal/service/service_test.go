@@ -81,3 +81,35 @@ func TestRenderLaunchdPlist(t *testing.T) {
 		}
 	}
 }
+
+func TestRenderWindowsTaskXML(t *testing.T) {
+	got := renderWindowsTaskXML(Unit{
+		Name: "tether-node",
+		Exe:  `C:\Users\harry\AppData\Local\Tether\bin\tether-node.exe`,
+		Args: []string{"serve", "--root", `C:\Users\harry\my node\state`},
+	}, "S-1-5-21-1000")
+
+	var v any
+	if err := xml.Unmarshal([]byte(got), &v); err != nil {
+		t.Fatalf("windows task XML is not valid XML: %v\n%s", err, got)
+	}
+
+	wantContains := []string{
+		"<Description>Tether Node (tether-node)</Description>",
+		"<UserId>S-1-5-21-1000</UserId>",
+		"<LogonType>InteractiveToken</LogonType>",
+		"<RunLevel>LeastPrivilege</RunLevel>",
+		"<DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>",
+		"<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>",
+		"<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>",
+		"<Interval>PT1M</Interval>",
+		"<Count>999</Count>",
+		`<Command>C:\Users\harry\AppData\Local\Tether\bin\tether-node.exe</Command>`,
+		`<Arguments>serve --root &#34;C:\Users\harry\my node\state&#34;</Arguments>`,
+	}
+	for _, want := range wantContains {
+		if !strings.Contains(got, want) {
+			t.Errorf("windows task XML missing %q:\n%s", want, got)
+		}
+	}
+}

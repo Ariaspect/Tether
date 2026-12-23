@@ -127,7 +127,7 @@ tether-node service uninstall
 |---|---|---|---|
 | **Linux** | `systemd --user` | `~/.config/systemd/user/<name>.service` | `journalctl --user -u <name>.service` |
 | **macOS** | `launchd`（`gui/<uid>`） | `~/Library/LaunchAgents/io.github.kheesu.<name>.plist` | `~/Library/Logs/Tether/<name>.log` |
-| **Windows** | 计划任务（`ONLOGON`、`LIMITED`） | `\Tether\<name>` | `~/.tether/node/node.log`（Hub 为 `hub.log`） |
+| **Windows** | 计划任务（登录时启动、最低权限；不受电池和运行时长限制，崩溃后自动重启） | `\Tether\<name>` | `~/.tether/node/node.log`（Hub 为 `hub.log`） |
 
 Linux 上建议开启用户 linger（`sudo loginctl enable-linger "$USER"`）以确保退出 SSH 后服务继续运行；未开启时 `service status` 会给出提示。如果宿主环境没有 `systemd --user`，`service install` 会报错并打印可直接运行的前台命令。
 
