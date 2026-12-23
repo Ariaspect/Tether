@@ -197,9 +197,11 @@ export function useSessionActions(
       },
     !session.codexCloudThreadId && !isDiscussionSession(session) && {
       id: "native",
-      label: tr("Open the original CLI in a terminal"),
+      label: session.claudeRemoteControl?.enabled && !node.workspaces[session.workspace]?.target
+        ? tr("Attach Claude CLI via Remote Control (experimental)")
+        : tr("Open the original CLI in a terminal"),
       icon: SquareTerminalIcon,
-      disabled: !agent || agent.unavailableReason !== "",
+      disabled: !agent || agent.unavailableReason !== "" || !!session.claudeRemoteControl?.pending,
       run: () => void openNative(),
     },
     { id: "delete", label: tr("Delete session"), icon: Trash2Icon, destructive: true, run: () => void remove() },

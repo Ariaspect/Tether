@@ -488,33 +488,33 @@ func (c *conn) openSession(ctx context.Context) error {
 	}
 	var setup sessionSetup
 	var raw json.RawMessage
+	strict := c.spec.StrictResume && c.spec.Resume != "" && !c.spec.Fork
+	resumeFailed := l10n.T("The agent could not resume the linked conversation")
+	var method string
 	switch {
 	case c.spec.Resume != "" && init.AgentCapabilities.SessionCapabilities.Resume != nil:
-		raw, err = c.peer.CallContext(ctx, "session/resume", loadParams)
-		if err != nil {
-			slog.Warn("acp session/resume failed, falling back to session/new", "agent", c.agentID, "err", err)
-			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("Couldn't resume the previous conversation; started a new one:")+err.Error()))
-			raw, err = c.peer.CallContext(ctx, "session/new", newParams)
-		} else {
-			setup.SessionID = c.spec.Resume
-			c.resumed = true
-		}
+		method = "session/resume"
 	case c.spec.Resume != "" && init.AgentCapabilities.LoadSession:
-		c.loading.Store(true)
-		raw, err = c.peer.CallContext(ctx, "session/load", loadParams)
+		method = "session/load"
+	case strict:
+		return errors.New(resumeFailed)
+	case c.spec.Resume != "":
+		c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("This agent can't resume the previous conversation; started a new one")))
+	}
+	if method != "" {
+		c.loading.Store(method == "session/load")
+		raw, err = c.peer.CallContext(ctx, method, loadParams)
 		c.loading.Store(false)
-		if err != nil {
-			slog.Warn("acp session/load failed, falling back to session/new", "agent", c.agentID, "err", err)
-			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("Couldn't resume the previous conversation; started a new one:")+err.Error()))
-			raw, err = c.peer.CallContext(ctx, "session/new", newParams)
-		} else {
-			setup.SessionID = c.spec.Resume
+		if err == nil {
 			c.resumed = true
+		} else if strict {
+			return fmt.Errorf("%s: %w", resumeFailed, err)
+		} else {
+			slog.Warn("acp resume failed, falling back to session/new", "method", method, "agent", c.agentID, "err", err)
+			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("Couldn't resume the previous conversation; started a new one:")+err.Error()))
 		}
-	default:
-		if c.spec.Resume != "" {
-			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("This agent can't resume the previous conversation; started a new one")))
-		}
+	}
+	if !c.resumed {
 		raw, err = c.peer.CallContext(ctx, "session/new", newParams)
 	}
 	if err != nil {
@@ -525,6 +525,9 @@ func (c *conn) openSession(ctx context.Context) error {
 	}
 	if setup.SessionID == "" {
 		setup.SessionID = c.spec.Resume
+	}
+	if strict && setup.SessionID != c.spec.Resume {
+		return errors.New(resumeFailed)
 	}
 	if setup.SessionID == "" {
 		return errors.New("open session: agent returned empty sessionId")

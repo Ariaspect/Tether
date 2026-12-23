@@ -19,9 +19,12 @@ import (
 
 // The native TUI and Tether can share one writer on these CLI versions.
 // Older versions and unknown wrappers keep their stdio transport.
-func (d *Driver) SupportsInteractiveServer(v string) bool {
+func (d *Driver) NativePolicy(v string) driver.NativePolicy {
 	v = strings.TrimPrefix(v, "codex-cli ")
-	return runtime.GOOS != "windows" && version.IsRelease(v) && version.Compare(v, "0.177.4") >= 0
+	if runtime.GOOS != "windows" && version.IsRelease(v) && version.Compare(v, "0.177.4") >= 0 {
+		return driver.NativePolicy{Mode: driver.NativeLive, StartServer: true}
+	}
+	return driver.NativePolicy{Mode: driver.NativeResume, ReleaseIdle: true}
 }
 
 // Each Tether session needs its own server to retain the session's environment

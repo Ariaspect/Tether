@@ -53,6 +53,9 @@ message Terminal {
   bool docked = 14;
   // Originating "sessions/{session}" for a resumed CLI. Empty for standalone terminals.
   string session = 15;
+  // Negotiated integration for this CLI: live, history, resume or standalone.
+  // Empty for shells and older nodes. No private endpoint or environment data.
+  string native_mode = 16;
 }
 
 // Shell is an available interactive shell probed on the node.

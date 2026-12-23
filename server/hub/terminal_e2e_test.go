@@ -38,6 +38,9 @@ func TestTerminalThroughHub(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if created.Terminal.NativeMode != "" {
+		t.Fatalf("plain shell has native mode %q", created.Terminal.NativeMode)
+	}
 	name := created.Terminal.Name
 	wsURL := "ws" + strings.TrimPrefix(th.url, "http") + "/nodes/" + th.local + "/tether.node.v1.TerminalService/AttachTerminal"
 	bearer := http.Header{"Authorization": {"Bearer " + th.token}}
@@ -202,7 +205,7 @@ func TestAgentTerminal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if created.Terminal.Agent != "claude" || created.Terminal.Title != "Claude Code" {
+	if created.Terminal.Agent != "claude" || created.Terminal.Title != "Claude Code" || created.Terminal.NativeMode != "standalone" {
 		t.Errorf("terminal %v", created.Terminal)
 	}
 
@@ -234,11 +237,11 @@ func TestResumeCodexTerminal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if created.Terminal.Session != req.Session {
-		t.Fatalf("missing source session: %v", created.Terminal)
+	if created.Terminal.Session != req.Session || created.Terminal.NativeMode != "resume" {
+		t.Fatalf("unexpected source session or resume mode: %v", created.Terminal)
 	}
 	renamed, err := terminals.UpdateTerminal(th.ctx, &nodev1.UpdateTerminalRequest{Name: created.Terminal.Name, Title: "CLI"})
-	if err != nil || renamed.Terminal.Session != req.Session {
+	if err != nil || renamed.Terminal.Session != req.Session || renamed.Terminal.NativeMode != "resume" {
 		t.Fatalf("renamed terminal: %v, %v", renamed, err)
 	}
 	tc := attachAgentTerminal(t, th, created.Terminal.Name)

@@ -153,3 +153,72 @@ func TestInterruptWithFullBuffer(t *testing.T) {
 		t.Fatal("Interrupt waits to send events, which its caller is who takes")
 	}
 }
+
+type resumeAgent struct {
+	c                        *conn
+	method, returnedID       string
+	fail, created, attempted bool
+}
+
+func (a *resumeAgent) WriteJSON(v any) error {
+	line, _ := json.Marshal(v)
+	var m struct {
+		ID json.RawMessage
+		request
+	}
+	if err := json.Unmarshal(line, &m); err != nil {
+		return err
+	}
+	result := map[string]any{}
+	switch m.Method {
+	case "initialize":
+		caps := map[string]any{"loadSession": a.method == "session/load"}
+		if a.method == "session/resume" {
+			caps["sessionCapabilities"] = map[string]any{"resume": struct{}{}}
+		}
+		result["agentCapabilities"] = caps
+	case "session/new":
+		a.created = true
+		result["sessionId"] = "new"
+	case "session/resume", "session/load":
+		a.attempted = m.Method == a.method && m.Params["sessionId"] == "linked"
+		if a.fail {
+			return errors.New("conversation missing")
+		}
+		if a.returnedID != "" {
+			result["sessionId"] = a.returnedID
+		}
+	}
+	reply, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": m.ID, "result": result})
+	return a.c.peer.Dispatch(reply, a.c)
+}
+
+func TestStrictResume(t *testing.T) {
+	for _, method := range []string{"session/resume", "session/load", ""} {
+		for _, tc := range []struct {
+			name, id     string
+			fail, strict bool
+			want         string
+		}{
+			{"missing", "", true, true, ""},
+			{"mismatch", "different", false, true, ""},
+			{"implicit", "", false, true, "linked"},
+			{"exact", "linked", false, true, "linked"},
+			{"unlinked fallback", "", true, false, "new"},
+		} {
+			t.Run(method+"/"+tc.name, func(t *testing.T) {
+				a := &resumeAgent{method: method, returnedID: tc.id, fail: tc.fail}
+				a.c = newConn(a, nil, driver.Spec{Resume: "linked", StrictResume: tc.strict})
+				defer a.c.cancelSubagents()
+				err := a.c.openSession(t.Context())
+				want := tc.want
+				if method == "" && tc.strict {
+					want = ""
+				}
+				if (err != nil) != (want == "") || a.c.sessionID != want || a.created != (want == "new") || a.attempted != (method != "") {
+					t.Fatalf("session=%q created=%t attempted=%t err=%v", a.c.sessionID, a.created, a.attempted, err)
+				}
+			})
+		}
+	}
+}

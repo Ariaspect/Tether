@@ -13,16 +13,25 @@ import (
 	"github.com/kheesu/tether/server/node/driver"
 )
 
-func TestOpenCodeInteractiveServerVersions(t *testing.T) {
-	d := &Driver{agent: Agent{ID: "opencode"}}
-	for version, want := range map[string]bool{"opencode v2.5.1": true, "2.6.0": true, "opencode v2.4.1": false, "opencode v3.0.0": false, "unknown": false} {
-		if d.SupportsInteractiveServer(version) != want {
-			t.Errorf("unexpected support for %s", version)
+func TestOpenCodeNativePolicy(t *testing.T) {
+	live := driver.NativePolicy{Mode: driver.NativeLive, ReleaseIdle: true}
+	resume := driver.NativePolicy{Mode: driver.NativeResume}
+	for _, tt := range []struct {
+		id, version string
+		want        driver.NativePolicy
+	}{
+		{"opencode", "opencode v2.5.1", live},
+		{"opencode", "2.6.0", live},
+		{"opencode", "2.5.0", resume},
+		{"opencode", "opencode v3.0.0", resume},
+		{"opencode", "unknown", resume},
+		{"copilot", "2.5.1", resume},
+		{"other", "2.5.1", driver.NativePolicy{Mode: driver.NativeStandalone}},
+	} {
+		d := &Driver{agent: Agent{ID: tt.id}}
+		if got := driver.NativePolicyFor(d, tt.version); got != tt.want {
+			t.Errorf("%s %q: got %+v, want %+v", tt.id, tt.version, got, tt.want)
 		}
-	}
-	d.agent.ID = "copilot"
-	if d.SupportsInteractiveServer("2.5.1") {
-		t.Fatal("enabled OpenCode transport on Copilot")
 	}
 }
 
