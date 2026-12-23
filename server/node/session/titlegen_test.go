@@ -488,3 +488,69 @@ echo '{"type":"result","is_error":true,"result":"API Error: Request rejected (42
 		t.Fatalf("refusal should not retry; ran %d times", len(lines))
 	}
 }
+
+func TestAgyPlaceholderTitleRefines(t *testing.T) {
+	const raw = `{"title": "New session", "needsRefinement": true}`
+	for _, out := range []string{
+		raw,
+		"warning before JSON\n" + `{"status":"SUCCESS","structured_output":` + raw + `}`,
+		`{"status":"SUCCESS","response":"{\"title\":\"New session\",\"needsRefinement\":true}"}`,
+	} {
+		res, err := parseAgyTitleOutput(out)
+		if err != nil || res.Title != "" || !res.NeedsRefinement {
+			t.Fatalf("placeholder: %+v, %v", res, err)
+		}
+	}
+	for _, out := range []string{
+		`{"title":"New session","needsRefinement":false}`,
+		`{"status":"SUCCESS","structured_output":{"title":"Untitled"}}`,
+		`{"status":"SUCCESS","response":""}`,
+		`{"title": "broken"`,
+	} {
+		if res, err := parseAgyTitleOutput(out); err == nil || res.Title != "" {
+			t.Errorf("accepted %q as %q", out, res.Title)
+		}
+	}
+
+	gen := &stubTitleGenerator{avail: true, handler: func(_ context.Context, req TitleGenRequest, _ int) (TitleGenResult, error) {
+		if req.Refinement {
+			return parseAgyTitleOutput(`{"status":"SUCCESS","structured_output":{"title":"General greeting","needsRefinement":false}}`)
+		}
+		return parseAgyTitleOutput(raw)
+	}}
+	m, drv, _ := newTitleTestManager(t, gen)
+	s, _ := create(t, m, &nodev1.CreateSessionRequest{Text: "long"})
+	waitForTitle(t, s, "long")
+	drv.conn(0).emit(driver.TurnEnded{})
+	waitForTitle(t, s, "General greeting")
+	if calls := gen.calls(); len(calls) != 2 || !calls[1].Refinement {
+		t.Fatalf("unexpected calls: %v", calls)
+	}
+}
+
+// A short greeting can finish before the title CLI returns its placeholder.
+func TestAgyPlaceholderAfterFirstTurn(t *testing.T) {
+	release := make(chan struct{})
+	gen := &stubTitleGenerator{avail: true, handler: func(ctx context.Context, req TitleGenRequest, _ int) (TitleGenResult, error) {
+		if req.Refinement {
+			if !strings.Contains(req.Message, "done: hi") {
+				return TitleGenResult{}, errors.New("missing first reply")
+			}
+			return parseAgyTitleOutput(`{"status":"SUCCESS","response":"General greeting"}`)
+		}
+		select {
+		case <-ctx.Done():
+			return TitleGenResult{}, ctx.Err()
+		case <-release:
+			return parseAgyTitleOutput(`{"status":"SUCCESS","structured_output":{"title":"New session","needsRefinement":true}}`)
+		}
+	}}
+	m, _, _ := newTitleTestManager(t, gen)
+	s, _ := create(t, m, &nodev1.CreateSessionRequest{Text: "hi"})
+	waitState(t, s, nodev1.SessionState_SESSION_STATE_IDLE)
+	close(release)
+	waitForTitle(t, s, "General greeting")
+	if len(gen.calls()) != 2 {
+		t.Fatal("expected a single refinement after the greeting")
+	}
+}

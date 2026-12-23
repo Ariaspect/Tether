@@ -351,7 +351,7 @@ type RateLimitReader interface {
 | `claude` | 直接启动 `claude` CLI，走 stream-json 输入输出，加 `control_request`/`control_response` 控制协议（`initialize`、`can_use_tool`、`set_permission_mode`、`set_model`、`interrupt`…）。这正是 Claude Agent SDK 在底层做的事 | orca `src/main/claude/claude-stream-json-connection.ts`、paseo `providers/claude/agent.ts`、t3code `ClaudeAdapter` |
 | `codex` | 启动 `codex app-server`，走 stdio 上的 JSONL JSON-RPC。类型照 `codex app-server generate-json-schema` 打印的 JSON schema 手写，只声明用到的字段 | paseo `codex-app-server-agent.ts`、t3code `CodexAdapter`、orca `src/main/codex/app-server/` |
 | `acp` | 通用 ACP 客户端（协议版本 1），类型照 ACP schema 手写，只含用到的部分。预置的智能体在 `acp.go` 的 `Agents` 里注册：`{ID, Title, Command, Args, Env, ProbeEnv}`，可执行文件可在节点设置里换 | orca `src/main/acp/`（含 `acp-dialects/*`）、paseo HEAD `acp-agent.ts`（Apache-2.0） |
-| 原生界面 | 不是单独的驱动，而是"智能体终端"：每个驱动用 `Interactive()` 声明自己的交互式 CLI（`claude`、`codex`、`agy`、`opencode`、`copilot`），`CreateTerminal{agent}` 在工作区的 PTY 里启动它。从会话菜单打开时还传入 `session`，节点校验工作区和智能体，用会话的原生 ID 和工作目录恢复对话（远程工作区复用会话的临时目录），没有原生 ID 时返回错误。节点在 `Terminal.session` 中保留来源会话名，侧栏按节点和会话将原版 CLI 排在对应会话下方，独立终端仍按工作区显示。支持的 Unix 版 Codex 通过会话专属 Unix socket 运行 App Server，终端用 `resume --remote` 接入同一进程，依靠 `clientId` 区分 CLI 消息与 Tether 的回显。支持的 OpenCode 2.x 会话在首次打开原版 CLI 时从空闲 ACP 进程切换到会话专用的本地服务。终端用 `--server` 接入，节点通过 HTTP 和 SSE 按会话 ID 收发消息并过滤回显。关闭最后一个关联终端后，下一轮恢复 ACP。多个客户端可同时接入，和 shell 终端共用快照、WS 桥和 tmux 持久化。尚未做：启动时注入提示词 | orca `src/shared/agent-launch/catalog/tui-agent-config.ts` |
+| 原生界面 | 不是单独的驱动，而是"智能体终端"：每个驱动用 `Interactive()` 声明自己的交互式 CLI（`claude`、`codex`、`agy`、`opencode`、`copilot`），`CreateTerminal{agent}` 在工作区的 PTY 里启动它。从会话菜单打开时还传入 `session`，节点校验工作区和智能体，用会话的原生 ID 和工作目录恢复对话（远程工作区复用会话的临时目录），没有原生 ID 时返回错误。节点在 `Terminal.session` 中保留来源会话名，侧栏按节点和会话将原版 CLI 排在对应会话下方，独立终端仍按工作区显示。支持的 Unix 版 Codex 通过会话专属 Unix socket 运行 App Server，终端用 `resume --remote` 接入同一进程，依靠 `clientId` 区分 CLI 消息与 Tether 的回显。支持的 OpenCode 2.x 会话在首次打开原版 CLI 时从空闲 ACP 进程切换到会话专用的本地服务。终端用 `--server` 接入，节点通过 HTTP 和 SSE 按会话 ID 收发消息并过滤回显。关闭最后一个关联终端后，下一轮恢复 ACP。节点通过 `NativePolicyFor` 选择连接策略，由会话串行管理终端引用和释放，`Terminal.native_mode` 仅发布实际协商的模式。本地 agy 1.6.1 起的 1.x 版本支持从指定会话的只读记录补齐已结束的轮次；无法读取时仅续接。实时和历史连接随节点结束，独立终端仍可使用 tmux 持久化。 | orca `src/shared/agent-launch/catalog/tui-agent-config.ts` |
 
 `acp` 驱动的实现要点：
 
@@ -374,7 +374,7 @@ Qwen Code（`qwen --acp`）、Grok（`grok agent stdio`）等也说 ACP，但还
 
 Codex 的本机会话列表可以跨整个节点检索。导入选定会话时，节点根据原生记录中的工作目录找到或注册本地工作区，并使用 Codex 会话索引里的显示标题。Claude Code 和 ACP 的发现仍按工作区执行。
 
-**云端和外部客户端会话**：Codex Cloud 通过原生 ThreadService 枚举、提交、停止和读取由 Cloud 执行的原会话，绑定 Node 的 Codex 文件凭据及 ChatGPT 工作区。`Attach` 通知驱动分页历史同步，断线时仍定期读取。Tether 以服务端提供的轮次和条目 ID 更新时间线。Claude 则通过正在运行的 stream-json 进程启停 Remote Control，按用户消息 UUID 去除本地回显。桥接启用时保留空闲进程，进程退出后重新开启才会建立新的桥接。
+**云端和外部客户端会话**：Codex Cloud 通过原生 ThreadService 枚举、提交、停止和读取由 Cloud 执行的原会话，绑定 Node 的 Codex 文件凭据及 ChatGPT 工作区。`Attach` 通知驱动分页历史同步，断线时仍定期读取。Tether 以服务端提供的轮次和条目 ID 更新时间线。Claude 则通过正在运行的 stream-json 进程启停 Remote Control，按用户消息 UUID 去除本地回显。桥接启用时保留空闲进程，进程退出后重新开启才会建立新的桥接。用户主动开启远程控制后，本地 Claude Code 2.x（从 2.1.337 起）终端可尝试通过 `--cloud` 和经过校验的会话页面地址接入原会话。该实验功能依赖账号权限，仍需真实账号验证。桥接失效时关闭对应终端，不自动启动另一份 `--resume`。
 
 当前没有实时旁观面板外会话的 `observe` 模式，实现的是发现与导入（`DiscoverNativeSessions` / `ImportNativeSession`），把在面板外启动的原生会话导入成面板里可续聊的会话：
 

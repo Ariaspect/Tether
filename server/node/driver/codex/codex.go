@@ -284,6 +284,9 @@ func (c *conn) startThread(ctx context.Context) (*threadResponse, error) {
 			return nil, err
 		}
 	}
+	if c.spec.StrictResume && c.spec.Resume != "" && !c.spec.Fork && res.Thread.ID != c.spec.Resume {
+		return nil, errors.New(l10n.T("The agent could not resume the linked conversation"))
+	}
 	c.threadID, c.threadModel = res.Thread.ID, res.Model
 	c.summary = "auto"
 	if cfg.Config.ModelReasoningSummary != nil {

@@ -170,6 +170,7 @@ type Terminal struct {
 	workspace    string
 	agent        string
 	session      string
+	nativeMode   string
 	script       string
 	shell        string
 	docked       bool
@@ -203,6 +204,7 @@ type Terminal struct {
 type Spec struct {
 	Workspace, Dir string
 	Session        string
+	NativeMode     string
 	Size           *nodev1.TerminalSize
 	// Agent, when set, runs Argv: that agent's own interactive CLI.
 	Agent *nodev1.Agent
@@ -269,6 +271,9 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		}
 		localDir = home
 	case spec.Agent != nil:
+		if spec.Session == "" {
+			spec.NativeMode = "standalone"
+		}
 		title = spec.Agent.Title
 		argv = spec.Argv
 		extraEnv = spec.PrivateEnv
@@ -307,14 +312,16 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		tmuxExitFile string
 	)
 
-	// Private endpoints last only for this daemon. Do not persist their
-	// credentials in tmux or pass them as tmux command-line arguments.
+	// A live endpoint or history observer belongs to this daemon. An
+	// independent tmux process could outlive it and advertise stale sync.
+	// Never pass private credentials as tmux command-line arguments.
+	persistent := len(spec.PrivateEnv) == 0 && spec.NativeMode != "live" && spec.NativeMode != "history"
 	if spec.Remote != nil && spec.Remote.Relay != nil {
 		proc, err = openRelayPTY(spec.Remote.Relay, spec.Dir, ws)
 		if err != nil {
 			return nil, err
 		}
-	} else if m.tmuxBin != "" && m.store != nil && len(spec.PrivateEnv) == 0 {
+	} else if m.tmuxBin != "" && m.store != nil && persistent {
 		candidate := "tether-" + id
 		exitFile := m.tmuxExitFile(id)
 		_ = os.Remove(exitFile)
@@ -380,6 +387,7 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 		workspace:    spec.Workspace,
 		agent:        spec.Agent.GetId(),
 		session:      spec.Session,
+		nativeMode:   spec.NativeMode,
 		script:       spec.Script.GetId(),
 		shell:        shellID,
 		docked:       spec.Docked,
@@ -647,6 +655,7 @@ func (t *Terminal) proto() *nodev1.Terminal {
 		Workspace:       t.workspace,
 		Agent:           t.agent,
 		Session:         t.session,
+		NativeMode:      t.nativeMode,
 		Title:           t.title,
 		State:           state,
 		ExitCode:        t.exitCode,

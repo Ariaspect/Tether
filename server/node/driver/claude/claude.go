@@ -208,11 +208,12 @@ type conn struct {
 	// Called on the run goroutine with the response to the request of that id.
 	waiters map[string]func(*controlResponse)
 	// What the CLI runs with as far as this conn knows.
-	settings          driver.Settings
-	localMessages     map[string]struct{}
-	localMessageOrder []string
-	remoteControl     *nodev1.ClaudeRemoteControl
-	remoteEpoch       *int64
+	settings      driver.Settings
+	seenUsers     map[string]struct{}
+	seenUserOrder []string
+	remoteControl *nodev1.ClaudeRemoteControl
+	remoteEpoch   *int64
+	bridgeDone    chan struct{} // closed on Remote Control teardown or process exit
 
 	// Turn and background subagent state (guarded by mu).
 	turnActive      bool
@@ -251,7 +252,7 @@ func newConn(p process, s driver.Settings) *conn {
 		pending:         make(map[string]pendingPermission),
 		waiters:         make(map[string]func(*controlResponse)),
 		settings:        s,
-		localMessages:   make(map[string]struct{}),
+		seenUsers:       make(map[string]struct{}),
 		runningBgAgents: make(map[string]bool),
 		stoppingTasks:   make(map[string]bool),
 		streams:         make(map[string]*streamState),
@@ -281,6 +282,7 @@ func (c *conn) run() {
 		c.p.Close()
 	}
 	c.err = errors.Join(readErr, c.p.Wait())
+	c.updateBridge(nil)
 	close(c.exited)
 	close(c.events)
 }
@@ -298,6 +300,10 @@ var claudeImageTypes = map[string]bool{
 func (c *conn) beginTurn() uint64 {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	return c.beginTurnLocked()
+}
+
+func (c *conn) beginTurnLocked() uint64 {
 	c.turnActive = true
 	c.turnGen++
 	c.waitingBg = false
@@ -380,6 +386,22 @@ func (c *conn) Steer(in driver.Input) error {
 
 func (c *conn) send(in driver.Input) error { return c.sendWithPriority(in, "") }
 
+// rememberUser bounds the replay cache shared by Tether and bridge prompts.
+func (c *conn) rememberUser(id string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, ok := c.seenUsers[id]; ok {
+		return false
+	}
+	c.seenUsers[id] = struct{}{}
+	c.seenUserOrder = append(c.seenUserOrder, id)
+	if len(c.seenUserOrder) > 128 {
+		delete(c.seenUsers, c.seenUserOrder[0])
+		c.seenUserOrder = c.seenUserOrder[1:]
+	}
+	return true
+}
+
 func (c *conn) sendWithPriority(in driver.Input, priority string) error {
 	var content any = in.Text
 	if len(in.Attachments) > 0 {
@@ -402,14 +424,7 @@ func (c *conn) sendWithPriority(in driver.Input, priority string) error {
 		content = blocks
 	}
 	id := newUUID()
-	c.mu.Lock()
-	c.localMessages[id] = struct{}{}
-	c.localMessageOrder = append(c.localMessageOrder, id)
-	if len(c.localMessageOrder) > 128 {
-		delete(c.localMessages, c.localMessageOrder[0])
-		c.localMessageOrder = c.localMessageOrder[1:]
-	}
-	c.mu.Unlock()
+	c.rememberUser(id)
 	err := c.p.WriteJSON(userInput{
 		Type:     "user",
 		UUID:     id,
@@ -418,7 +433,7 @@ func (c *conn) sendWithPriority(in driver.Input, priority string) error {
 	})
 	if err != nil {
 		c.mu.Lock()
-		delete(c.localMessages, id)
+		delete(c.seenUsers, id)
 		c.mu.Unlock()
 	}
 	return err

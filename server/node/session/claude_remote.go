@@ -24,6 +24,9 @@ func (s *Session) SetClaudeRemoteControl(ctx context.Context, enabled bool) (*no
 			out = proto.Clone(s.data).(*nodev1.Session)
 			return nil
 		}
+		if enabled && s.terminalClients > 0 {
+			return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Close the linked terminal before enabling Claude Remote Control"))
+		}
 		if s.conn == nil {
 			if err := s.startConn(ctx); err != nil {
 				return connect.NewError(connect.CodeFailedPrecondition, err.Error())
@@ -42,6 +45,29 @@ func (s *Session) SetClaudeRemoteControl(ctx context.Context, enabled bool) (*no
 		return nil
 	})
 	return out, err
+}
+
+// prepareBridge replaces local resume only for an explicitly enabled
+// bridge. Never launch a second writer during a Remote Control transition.
+func (s *Session) prepareBridge(p *PreparedTerminal) error {
+	state := s.data.ClaudeRemoteControl
+	if state.GetPending() {
+		return connect.NewError(connect.CodeFailedPrecondition, l10n.T("Wait for Claude Remote Control to finish updating"))
+	}
+	if !state.GetEnabled() {
+		return nil
+	}
+	bridge, ok := s.conn.(driver.InteractiveBridgeConn)
+	if !ok || s.data.ReadOnly || s.data.ArchiveTime != nil {
+		return connect.NewError(connect.CodeFailedPrecondition, l10n.T("The agent could not provide a live terminal connection"))
+	}
+	args, done, err := bridge.InteractiveBridge(p.Agent.Version)
+	if err != nil {
+		return connect.NewError(connect.CodeFailedPrecondition, err.Error())
+	}
+	p.Argv = append(p.Argv, args...)
+	p.BridgeDone = done
+	return nil
 }
 
 func (s *Session) recordExternalUser(ev driver.ExternalUserMessage) {

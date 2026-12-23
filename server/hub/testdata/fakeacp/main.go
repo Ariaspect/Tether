@@ -11,6 +11,7 @@
 // listSession with the session/update payloads session/load replays. Like
 // Antigravity, session/list lists those of the directory and of its parents,
 // two at a time; with FAKEACP_SIGNED_OUT=1 it wants a sign-in first. With
+// $FAKEACP_SESSION_ID set it returns that handle for session/new. With
 // $FAKEACP_ARGV set it writes its arguments there, one per line.
 //
 // A prompt mentioning remote-read or remote-edit calls the Read or Edit tool
@@ -35,7 +36,7 @@ import (
 func main() {
 	switch {
 	case len(os.Args) > 1 && os.Args[1] == "--version":
-		if filepath.Base(os.Args[0]) == "agy" {
+		if strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe") == "agy" {
 			fmt.Println("1.6.1")
 		} else {
 			fmt.Println("2.0.20")
@@ -193,7 +194,10 @@ func handle(m message, params map[string]any) {
 			return
 		}
 		sessions++
-		id := fmt.Sprintf("fake-session-%d", sessions)
+		id := os.Getenv("FAKEACP_SESSION_ID")
+		if id == "" {
+			id = fmt.Sprintf("fake-session-%d", sessions)
+		}
 		respond(m.ID, map[string]any{"sessionId": id, "configOptions": configOptions()})
 		update(id, map[string]any{"sessionUpdate": "available_commands_update", "availableCommands": []any{
 			map[string]any{"name": "plan", "description": "Plan before changing code", "input": map[string]any{"hint": "<what to plan>"}},
@@ -201,6 +205,12 @@ func handle(m message, params map[string]any) {
 		}})
 	case "session/list":
 		listSessions(m.ID, params)
+	case "session/resume":
+		if id := os.Getenv("FAKEACP_SESSION_ID"); id == "" || params["sessionId"] != id {
+			fail(m.ID, -32601, "fakeacp does not handle "+m.Method)
+			return
+		}
+		respond(m.ID, map[string]any{"configOptions": configOptions()})
 	case "session/load":
 		for _, s := range kept() {
 			if s.SessionID == params["sessionId"] {
@@ -430,7 +440,7 @@ func logLine(line []byte) {
 // interactive stands in for the CLI's own interface: it greets and echoes
 // each line typed until exit.
 func interactive() {
-	fmt.Println("fake opencode interactive")
+	fmt.Println("fake", strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe"), "interactive", strings.Join(os.Args[1:], " "))
 	in := bufio.NewScanner(os.Stdin)
 	for in.Scan() {
 		if in.Text() == "/exit" {

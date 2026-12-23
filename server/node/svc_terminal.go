@@ -12,6 +12,7 @@ import (
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
 	"github.com/kheesu/tether/server/node/files"
+	"github.com/kheesu/tether/server/node/session"
 	"github.com/kheesu/tether/server/node/terminal"
 
 	"github.com/kheesu/tether/server/internal/l10n"
@@ -36,23 +37,6 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 		return nil, err
 	}
 	spec := terminal.Spec{Workspace: req.Workspace, Session: req.Session, Dir: dir, Size: req.Size, Command: req.Command, Shell: req.Shell, Docked: req.Docked}
-	if req.Agent != "" || req.Session != "" {
-		var cwd string
-		if spec.Agent, spec.Argv, cwd, spec.PrivateEnv, err = s.n.sessions.InteractiveIn(ctx, req.Agent, req.Workspace, req.Session); err != nil {
-			return nil, err
-		}
-		spec.Dir = cmp.Or(cwd, spec.Dir)
-	} else if relay, ok := tgt.(interface {
-		Relay() nodev1connect.TargetServiceClient
-	}); ok {
-		spec.Remote = &terminal.Remote{Title: tgt.ID(), Relay: relay.Relay()}
-	} else if sh, ok := tgt.(remoteShell); ok {
-		// A target on another machine opens its shell through a local command.
-		spec.Remote = &terminal.Remote{
-			Title: strings.TrimPrefix(tgt.ID(), "ssh:"),
-			Argv:  func(id string) ([]string, error) { return sh.ShellCommand(dir, remoteShellSession(id)) },
-		}
-	}
 	if req.Script != "" {
 		if spec.Script, err = s.n.workspaces.script(ctx, req.Workspace, req.Script); err != nil {
 			return nil, err
@@ -72,15 +56,48 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 		}
 		spec.Line = req.Line
 	}
+	var prepared session.PreparedTerminal
+	if req.Agent != "" || req.Session != "" {
+		if req.Shell != "" {
+			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("Agent terminals can't choose a shell"))
+		}
+		prepared, err = s.n.sessions.InteractiveIn(ctx, req.Agent, req.Workspace, req.Session)
+		if err != nil {
+			return nil, err
+		}
+		spec.Agent, spec.Argv, spec.PrivateEnv, spec.NativeMode = prepared.Agent, prepared.Argv, prepared.PrivateEnv, string(prepared.Mode)
+		spec.Dir = cmp.Or(prepared.Dir, spec.Dir)
+	} else if relay, ok := tgt.(interface {
+		Relay() nodev1connect.TargetServiceClient
+	}); ok {
+		spec.Remote = &terminal.Remote{Title: tgt.ID(), Relay: relay.Relay()}
+	} else if sh, ok := tgt.(remoteShell); ok {
+		// A target on another machine opens its shell through a local command.
+		spec.Remote = &terminal.Remote{
+			Title: strings.TrimPrefix(tgt.ID(), "ssh:"),
+			Argv:  func(id string) ([]string, error) { return sh.ShellCommand(dir, remoteShellSession(id)) },
+		}
+	}
 	t, err := s.n.terminals.Create(spec)
 	if err != nil {
+		prepared.Release()
 		return nil, err
 	}
-	if req.Session != "" && (req.Agent == "codex" || req.Agent == "opencode") {
-		if sess, err := s.n.sessions.Get(req.Session); err == nil {
-			if term, err := s.n.terminals.Get(t.Name); err == nil {
-				sess.TrackTerminal(term.Done())
-			}
+	if req.Session != "" {
+		term, err := s.n.terminals.Get(t.Name)
+		if err != nil {
+			prepared.Release()
+			return nil, err
+		}
+		prepared.ReleaseOnExit(term.Done())
+		if prepared.BridgeDone != nil {
+			go func() {
+				select {
+				case <-term.Done():
+				case <-prepared.BridgeDone:
+					_ = s.n.terminals.Kill(t.Name)
+				}
+			}()
 		}
 	}
 	return &nodev1.CreateTerminalResponse{Terminal: t}, nil

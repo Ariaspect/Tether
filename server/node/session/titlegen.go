@@ -187,9 +187,10 @@ func SanitizeTitle(raw string) (string, bool) {
 		var obj struct {
 			Title string `json:"title"`
 		}
-		if json.Unmarshal([]byte(s), &obj) == nil && strings.TrimSpace(obj.Title) != "" {
-			s = obj.Title
+		if json.Unmarshal([]byte(s), &obj) != nil || strings.TrimSpace(obj.Title) == "" {
+			return "", false
 		}
+		s = obj.Title
 	}
 
 	// Pick first non-empty line.
@@ -349,6 +350,9 @@ func (g *cliTitleGenerator) GenerateTitle(ctx context.Context, req TitleGenReque
 			res, err = runCodexTitleGen(ctx, bin, req.Cwd, prompt)
 		case "antigravity":
 			res, err = runAntigravityTitleGen(ctx, bin, prompt)
+		}
+		if err == nil && res.Title == "" && (req.Regenerate || req.Refinement) {
+			err = errors.New(l10n.T("The title generator returned a placeholder"))
 		}
 		if err == nil {
 			return res, nil
@@ -613,17 +617,20 @@ func parseStructuredTitleJSON(raw string) (TitleGenResult, error) {
 	if m := codeFenceRe.FindStringSubmatch(s); len(m) == 2 {
 		s = strings.TrimSpace(m[1])
 	}
-	// Extract the outermost JSON object if surrounded by stray commentary.
-	if start, end := strings.Index(s, "{"), strings.LastIndex(s, "}"); start >= 0 && end > start {
+	// Never use a provider envelope as a plain-text title. A greeting can
+	// legitimately produce a placeholder with a request to refine it later.
+	if start := strings.IndexByte(s, '{'); start >= 0 && (start == 0 || strings.HasPrefix(strings.TrimSpace(s[start+1:]), `"`)) {
 		var parsed TitleGenResult
-		if err := json.Unmarshal([]byte(s[start:end+1]), &parsed); err == nil {
+		if err := json.NewDecoder(strings.NewReader(s[start:])).Decode(&parsed); err == nil {
 			if clean, ok := SanitizeTitle(parsed.Title); ok {
 				return TitleGenResult{Title: clean, NeedsRefinement: parsed.NeedsRefinement}, nil
 			}
+			if parsed.NeedsRefinement && isPlaceholderTitle(parsed.Title) {
+				return TitleGenResult{NeedsRefinement: true}, nil
+			}
 		}
-	}
-	if clean, ok := SanitizeTitle(s); ok {
-		return TitleGenResult{Title: clean, NeedsRefinement: false}, nil
+	} else if clean, ok := SanitizeTitle(s); ok {
+		return TitleGenResult{Title: clean}, nil
 	}
 	return TitleGenResult{}, fmt.Errorf("invalid generated title: %q", truncateRunes(s, 80))
 }
