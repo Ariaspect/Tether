@@ -8,7 +8,7 @@ A linked terminal must target the selected local conversation and checkout. The 
 | --- | --- | --- | --- |
 | Codex | Private App Server on supported Unix versions, or an existing shared server for imports | Live on the same socket. Legacy stdio releases an idle writer for resume. | Keep the normal server until idle |
 | OpenCode | ACP | Live on a session-specific authenticated v2 loopback server starting with 2.5.1 in the 2.x line. Switch only while idle. | Return to ACP on the next web turn |
-| Claude Code | stream-json, with Remote Control only on request | Experimental interactive attachment via the existing Remote Control URL. Resume when Remote Control is off. | Leave the user-controlled bridge running |
+| Claude Code | stream-json, with Remote Control only on request | Experimental interactive attachment via the existing Remote Control URL. With Remote Control off, reconcile completed CLI-typed turns from `projects/*/<session>.jsonl`, otherwise resume only. | Leave the user-controlled bridge running. Otherwise final reconciliation and resume on the next web turn |
 | Antigravity (agy) | ACP | Reconcile completed turns from the selected local transcript when available. Otherwise expose resume only. | Final reconciliation and fresh ACP resume on the next web turn |
 
 ## Stages

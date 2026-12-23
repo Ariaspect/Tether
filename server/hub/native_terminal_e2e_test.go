@@ -233,3 +233,80 @@ func TestClaudeLiveTerminal(t *testing.T) {
 	tc.input("/exit\r")
 	tc.outputUntilExit()
 }
+
+// TestClaudeHistoryTerminal reconciles a turn typed in a resumed Claude Code
+// terminal from the transcript the CLI writes.
+func TestClaudeHistoryTerminal(t *testing.T) {
+	config := t.TempDir()
+	t.Setenv("CLAUDE_CONFIG_DIR", config)
+	log := filepath.Join(config, "claude.log")
+	t.Setenv("FAKECLAUDE_LOG", log)
+	th := startHub(t, tools(t), hub.Config{})
+	waitFor(t, th.events, "local node online", nodeOnline("nodes/"+th.local))
+	view := runSession(t, th, &nodev1.CreateSessionRequest{Agent: "claude", Text: "web prompt"})
+	assertTurnEnd(t, view)
+	argv, _ := fakeLog(t, log)
+	i := slices.Index(argv, "--session-id")
+	if i < 0 || i+1 >= len(argv) {
+		t.Fatalf("missing session id: %q", argv)
+	}
+	handle := argv[i+1]
+	api := th.client("/nodes/" + th.local)
+	terminals := nodev1connect.NewTerminalServiceClient(api)
+	sessions := nodev1connect.NewSessionServiceClient(api)
+	req := &nodev1.CreateTerminalRequest{Workspace: view.Session.Workspace, Agent: "claude", Session: view.Session.Name}
+
+	path := filepath.Join(config, "projects", "-work", handle+".jsonl")
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	ts := func(t time.Time) string { return t.UTC().Format(time.RFC3339Nano) }
+	web := fmt.Sprintf(`{"type":"user","promptSource":"sdk","promptId":"p1","uuid":"u1","timestamp":%q,"message":{"role":"user","content":"web prompt"}}
+{"type":"assistant","uuid":"a1","timestamp":%q,"message":{"id":"m1","content":[{"type":"text","text":"echo: web prompt"}],"stop_reason":"end_turn"}}
+`, ts(view.Items[0].CreateTime.AsTime()), ts(view.Items[len(view.Items)-1].CreateTime.AsTime()))
+	now := ts(time.Now())
+	cli := fmt.Sprintf(`{"type":"user","promptSource":"typed","promptId":"p2","uuid":"u2","timestamp":%q,"message":{"role":"user","content":"terminal prompt"}}
+{"type":"assistant","uuid":"a2","timestamp":%q,"message":{"id":"m2","content":[{"type":"text","text":"terminal reply"}],"stop_reason":"end_turn"}}
+`, now, now)
+	if err := os.WriteFile(path, []byte(web), 0600); err != nil {
+		t.Fatal(err)
+	}
+	created, err := terminals.CreateTerminal(th.ctx, req)
+	if err != nil || created.Terminal.NativeMode != "history" {
+		t.Fatalf("open: %v, %v", created, err)
+	}
+	tc := attachAgentTerminal(t, th, created.Terminal.Name)
+	tc.outputUntil("fake claude interactive")
+	if err := os.WriteFile(path, []byte(web+cli), 0600); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, th.events, "terminal turn", itemText("terminal reply"))
+	tc.input("/exit\r")
+	if exit := tc.outputUntilExit(); exit.ExitCode != 0 {
+		t.Fatalf("exit: %v", exit)
+	}
+
+	if _, err := sessions.SendMessage(th.ctx, &nodev1.SendMessageRequest{Session: req.Session, Text: "back on web"}); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, th.events, "web follow-up", turnEnded(req.Session))
+	waitFor(t, th.events, "idle session", sessionIdle(req.Session))
+	after, err := sessions.GetSessionView(th.ctx, &nodev1.GetSessionViewRequest{Name: req.Session})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var users []string
+	for _, it := range after.Items {
+		if u := it.GetUser(); u != nil {
+			users = append(users, u.Text)
+		}
+	}
+	if !slices.Equal(users, []string{"web prompt", "terminal prompt", "back on web"}) {
+		t.Fatalf("users: %q", users)
+	}
+	// The web turn after the terminal must resume the conversation the CLI extended.
+	argv, _ = fakeLog(t, log)
+	if j := slices.Index(argv, "--resume"); j < 0 || j+1 >= len(argv) || argv[j+1] != handle {
+		t.Fatalf("web turn did not resume %q: %q", handle, argv)
+	}
+}
