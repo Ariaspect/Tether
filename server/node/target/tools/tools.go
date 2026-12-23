@@ -17,6 +17,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -50,8 +51,10 @@ const (
 
 // Tools carries out the tool calls on a target, in the workspace at Root.
 type Tools struct {
-	T    target.Target
-	Root string
+	Restricted bool
+	Owner      string
+	T          target.Target
+	Root       string
 
 	mu     sync.Mutex
 	shells map[string]*shell
@@ -96,6 +99,16 @@ func (t *Tools) abs(p string) string {
 		}
 		return filepath.Join(t.Root, p)
 	}
+	if target.DrivePath(t.Root) {
+		p = strings.ReplaceAll(p, "\\", "/")
+		if target.DrivePath(p) {
+			return p[:2] + path.Clean(p[2:])
+		}
+		if strings.HasPrefix(p, "/") {
+			return t.Root[:2] + path.Clean(p)
+		}
+		return t.Root[:2] + path.Join(t.Root[2:], p)
+	}
 	if path.IsAbs(p) {
 		return path.Clean(p)
 	}
@@ -104,6 +117,9 @@ func (t *Tools) abs(p string) string {
 
 // Call runs the tool name with the JSON arguments args.
 func (t *Tools) Call(ctx context.Context, name string, args json.RawMessage) Result {
+	if t.Restricted && !slices.Contains(ReadOnly, name) {
+		return failure("read-only session")
+	}
 	if len(args) == 0 {
 		args = json.RawMessage("{}")
 	}
@@ -180,27 +196,49 @@ func shellArgv(command string) []string {
 
 // lockedBuffer is output written by a command while it is read.
 type lockedBuffer struct {
-	mu  sync.Mutex
-	buf bytes.Buffer
+	mu      sync.Mutex
+	buf     bytes.Buffer
+	dropped int
 }
 
 func (b *lockedBuffer) Write(p []byte) (int, error) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.buf.Write(p)
+	// Keep the newest output. Background servers can run for days.
+	const limit = 1 << 20
+	n := len(p)
+	if n > limit {
+		b.dropped += n - limit
+		p = p[n-limit:]
+	}
+	if drop := b.buf.Len() + len(p) - limit; drop > 0 {
+		b.buf.Next(drop)
+		b.dropped += drop
+	}
+	b.buf.Write(p)
+	return n, nil
 }
 
-func (b *lockedBuffer) String() string {
+func (b *lockedBuffer) drain() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	return b.buf.String()
+	s := b.buf.String()
+	if b.dropped != 0 {
+		s = fmt.Sprintf("[output truncated by %d bytes]\n", b.dropped) + s
+	}
+	b.buf.Reset()
+	b.dropped = 0
+	return s
 }
 
 func (t *Tools) bash(ctx context.Context, in bashInput) (Result, error) {
 	if strings.TrimSpace(in.Command) == "" {
 		return Result{}, errors.New("command is empty")
 	}
-	spec := target.ExecSpec{Argv: shellArgv(in.Command), Dir: t.Root}
+	spec := target.ExecSpec{Owner: t.Owner, Argv: shellArgv(in.Command), Dir: t.Root}
+	if target.DrivePath(t.Root) {
+		spec.Argv = []string{"powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", in.Command}
+	}
 	if in.RunInBackground {
 		return t.startShell(spec, in.Command)
 	}
@@ -217,14 +255,31 @@ func (t *Tools) bash(ctx context.Context, in bashInput) (Result, error) {
 		return Result{}, err
 	}
 	err = p.Wait()
-	s := truncate(out.String())
+	s := truncate(out.drain())
 	if ctx.Err() != nil {
-		return failure(fmt.Sprintf("%s\nCommand timed out after %s", s, timeout)), nil
+		status := "Command cancelled"
+		if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+			status = fmt.Sprintf("Command timed out after %s", timeout)
+		}
+		if errors.Is(err, target.ErrOutcomeUnknown) || strings.HasPrefix(t.T.ID(), "ssh:") {
+			status += " (termination unconfirmed)"
+		}
+		return failure(s + "\n" + status), nil
 	}
-	if code := target.ExitCode(err); code != 0 {
-		return failure(strings.TrimRight(s, "\n") + fmt.Sprintf("\nExit code %d", code)), nil
+	if err != nil {
+		return failure(strings.TrimRight(s, "\n") + "\n" + commandError(err)), nil
 	}
 	return text(s), nil
+}
+
+func commandError(err error) string {
+	if code := target.ExitCode(err); code >= 0 {
+		return fmt.Sprintf("Exit code %d", code)
+	}
+	if errors.Is(err, target.ErrOutcomeUnknown) {
+		return err.Error()
+	}
+	return "Command terminated without an exit status: " + err.Error()
 }
 
 func truncate(s string) string {
@@ -243,9 +298,9 @@ type shell struct {
 	command string
 	proc    target.Proc
 	out     lockedBuffer
-	read    int // bytes of out already returned
-	done    chan struct{}
-	code    int
+
+	done chan struct{}
+	err  error
 }
 
 func (t *Tools) startShell(spec target.ExecSpec, command string) (Result, error) {
@@ -257,7 +312,7 @@ func (t *Tools) startShell(spec target.ExecSpec, command string) (Result, error)
 	}
 	sh.proc = p
 	go func() {
-		sh.code = target.ExitCode(p.Wait())
+		sh.err = p.Wait()
 		close(sh.done)
 	}()
 	t.mu.Lock()
@@ -286,14 +341,13 @@ func (t *Tools) bashOutput(id string) (Result, error) {
 	status := "running"
 	select {
 	case <-sh.done:
-		status = fmt.Sprintf("completed (exit code %d)", sh.code)
+		status = "completed (exit code 0)"
+		if sh.err != nil {
+			status = commandError(sh.err)
+		}
 	default:
 	}
-	all := sh.out.String()
-	t.mu.Lock()
-	fresh := all[sh.read:]
-	sh.read = len(all)
-	t.mu.Unlock()
+	fresh := sh.out.drain()
 	return text(fmt.Sprintf("<status>%s</status>\n<output>\n%s</output>", status, truncate(fresh))), nil
 }
 
@@ -305,12 +359,27 @@ func (t *Tools) killShell(id string) (Result, error) {
 	select {
 	case <-sh.done:
 	default:
-		sh.proc.Terminate()
+		if err := sh.proc.Terminate(); err != nil {
+			if errors.Is(err, target.ErrOutcomeUnknown) {
+				_ = sh.proc.Kill()
+			}
+			return Result{}, err
+		}
 		select {
 		case <-sh.done:
 		case <-time.After(5 * time.Second):
-			sh.proc.Kill()
+			if err := sh.proc.Kill(); err != nil {
+				return Result{}, err
+			}
+			select {
+			case <-sh.done:
+			case <-time.After(5 * time.Second):
+				return failure("Termination unconfirmed"), nil
+			}
 		}
+	}
+	if errors.Is(sh.err, target.ErrOutcomeUnknown) {
+		return failure(sh.err.Error()), nil
 	}
 	t.mu.Lock()
 	delete(t.shells, id)
@@ -522,8 +591,12 @@ func globRegexp(pattern string) (*regexp.Regexp, error) {
 // listFiles lists the files under dir, relative to it, leaving out .git and,
 // where rg is installed, what .gitignore ignores.
 func (t *Tools) listFiles(ctx context.Context, dir string) ([]string, error) {
-	r, err := target.Run(ctx, t.T, target.ExecSpec{Dir: dir, Argv: []string{"sh", "-c",
-		`if command -v rg >/dev/null 2>&1; then rg --files --hidden -g '!.git'; else find . -name .git -prune -o -type f -print | sed 's|^\./||'; fi`}})
+	argv := []string{"sh", "-c",
+		`if command -v rg >/dev/null 2>&1; then rg --files --hidden -g '!.git'; else find . -name .git -prune -o -type f -print | sed 's|^\./||'; fi`}
+	if target.DrivePath(dir) {
+		argv = []string{"rg", "--files", "--hidden", "-g", "!.git", "--path-separator", "/"}
+	}
+	r, err := target.Run(ctx, t.T, target.ExecSpec{Dir: dir, Argv: argv})
 	if err != nil {
 		return nil, err
 	}
@@ -532,6 +605,7 @@ func (t *Tools) listFiles(ctx context.Context, dir string) ([]string, error) {
 	}
 	var files []string
 	for _, f := range strings.Split(string(r.Stdout), "\n") {
+		f = strings.TrimSuffix(f, "\r")
 		if f != "" {
 			files = append(files, f)
 		}
@@ -602,6 +676,9 @@ type grepInput struct {
 }
 
 func (t *Tools) rg(ctx context.Context) bool {
+	if target.DrivePath(t.Root) {
+		return true
+	}
 	t.mu.Lock()
 	known := t.hasRg
 	t.mu.Unlock()

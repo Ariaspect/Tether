@@ -28,6 +28,9 @@ const sshMaster = ".ssh-master"
 // dir, the scratch directory the agent runs in. It rewrites them at each
 // start, as the workspace's directory may have changed.
 func writeSSHInstructions(dir string, r *driver.Remote) error {
+	if strings.HasPrefix(r.Target, "node:") {
+		return driver.ErrRemoteUnsupported
+	}
 	host := r.Host()
 	helper := filepath.Join(dir, sshHelper)
 	run := fmt.Sprintf("ssh %s %s", shellQuote(host), shellQuote("cd "+shellQuote(r.Dir)+" && <command>"))

@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { NodeState } from "@tether/proto/hub/v1/node";
 
 import { useOpenSettings } from "~/components/settings/navigation";
+import { machines } from "~/lib/machines";
 import { NodeFolder } from "~/components/sidebar/NodeFolder";
 import { SessionRow } from "~/components/sidebar/SessionRow";
 import { SessionShelves } from "~/components/sidebar/SessionShelves";
@@ -163,8 +164,8 @@ export function AppSidebar() {
         ) : (
           <>
             <SessionShelves query={trimmed} delegation={delegation} />
-            {nodeOrder.map((id) => (
-              <NodeFolder key={id} nodeId={id} query={trimmed} delegation={delegation} />
+            {machines(nodes, nodeOrder).map((machine) => (
+              <NodeFolder key={machine.key} machine={machine} query={trimmed} delegation={delegation} />
             ))}
             {live && nodeOrder.length === 0 && (
               <section className="flex flex-col items-center gap-2 px-3 py-6 text-center" aria-label={tr("No machines yet")}>

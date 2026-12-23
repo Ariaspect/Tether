@@ -16,8 +16,8 @@ android {
         applicationId = "io.github.kheesu.tether"
         minSdk = 31 // the owner's phone: HarmonyOS 4.3 = Android 12
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "0.4.0"
     }
     val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")?.takeIf { it.isNotBlank() }
     signingConfigs {

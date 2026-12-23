@@ -1,6 +1,8 @@
 package session
 
 import (
+	"context"
+	"errors"
 	"slices"
 	"testing"
 
@@ -114,5 +116,50 @@ func TestCodexTerminalReleasesOnlyIdleWriter(t *testing.T) {
 	m.SetDriver(data.Agent, drv)
 	if _, err := s.SendWithMode(ctx, "back in Tether", nil, nodev1.SendMode_SEND_MODE_QUEUE); err != nil || len(drv.conns) != 2 {
 		t.Fatalf("expected a new connection: %v", err)
+	}
+}
+
+type terminalRemoteWorkspace struct{ dirs }
+
+func (w terminalRemoteWorkspace) Location(string) (string, string, error) {
+	return "node:remote", string(w.dirs), nil
+}
+
+func (w terminalRemoteWorkspace) At(ctx context.Context, _ string) (context.Context, string, error) {
+	return ctx, string(w.dirs), nil
+}
+
+type shareableTestDriver struct{ *steerFakeDriver }
+
+func (shareableTestDriver) SupportsInteractiveServer(string) bool { return true }
+func (shareableTestDriver) InteractiveResumeArgs(handle string) []string {
+	return []string{"resume", handle}
+}
+
+// Resuming a session must not expose an unrestricted CLI on the hub, even
+// when the local executable supports sharing its server with a TUI.
+func TestInteractiveSessionRemoteRestriction(t *testing.T) {
+	ctx := t.Context()
+	st := openStore(t)
+	ws := terminalRemoteWorkspace{dirs(t.TempDir())}
+	data := &nodev1.Session{Name: "sessions/test", Workspace: "workspaces/w", Agent: "codex", State: nodev1.SessionState_SESSION_STATE_IDLE}
+	if err := st.PutSession("test", data, "native-id"); err != nil {
+		t.Fatal(err)
+	}
+	d := shareableTestDriver{&steerFakeDriver{id: "codex"}}
+	m, err := NewManager(ctx, st, func(*nodev1.Event) {}, ws, fakeAttachments{}, map[string]driver.Driver{
+		"codex": d,
+	}, []string{"codex"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer m.Close()
+	m.SetNodeRoot(t.TempDir())
+	m.SetCLIEnv("tether-node", "orch.sock")
+	if _, _, _, _, err := m.InteractiveIn(ctx, data.Agent, data.Workspace, data.Name); !errors.Is(err, driver.ErrRemoteUnsupported) {
+		t.Fatalf("remote resume: %v", err)
+	}
+	if len(d.conns) != 0 {
+		t.Fatal("started a local server for a remote session")
 	}
 }

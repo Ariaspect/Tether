@@ -36,6 +36,7 @@ import (
 	"github.com/kheesu/tether/server/node/terminal"
 
 	"github.com/kheesu/tether/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/sockpath"
 )
 
 const (
@@ -47,8 +48,9 @@ const (
 )
 
 type Node struct {
-	layout Layout
-	stop   func()
+	processes wstarget.Processes
+	layout    Layout
+	stop      func()
 	// targets are the machines of workspaces not on this node.
 	targets *wstarget.Registry
 	// forwards reach the servers of remote workspaces.
@@ -126,6 +128,7 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 	n.terminals = terminal.NewManager(n.publish)
 	n.terminals.EnablePersistence(st, filepath.Join(filepath.Dir(layout.Socket()), "tmux.sock"))
 	n.targets = wstarget.NewRegistry(&sshx.Client{ControlDir: layout.SSHControl()})
+	n.targets.RelaySocket = sockpath.Relay(layout.Root)
 	n.forwards = newPortForwards(n.targets.SSH)
 	if n.workspaces, err = loadWorkspaces(st, n.publish, layout.Scripts(), n.targets); err != nil {
 		st.Close()
@@ -160,6 +163,7 @@ func open(ctx context.Context, layout Layout, stop func(), fs map[string]factory
 		return nil, err
 	}
 	n.connectors = newConnectors(ctx, key, spki, entries.Bootstrap)
+	n.connectors.revoke = n.processes.Revoke
 	if n.roster, err = openRoster(st, n.publish, n.sessions, spki, entries.Root, n.connectors); err != nil {
 		n.sessions.Close()
 		n.review.Close()
@@ -207,6 +211,7 @@ func (n *Node) publish(ev *nodev1.Event) {
 // Handler serves the node API.
 func (n *Node) Handler() http.Handler {
 	server := connect.NewServer()
+	nodev1connect.RegisterTargetServiceHandler(server, targetService{n: n, Service: wstarget.Service{Processes: &n.processes}})
 	nodev1connect.RegisterSystemServiceHandler(server, systemService{n: n})
 	nodev1connect.RegisterAgentServiceHandler(server, agentService{n})
 	nodev1connect.RegisterWorkspaceServiceHandler(server, workspaceService{n: n})
@@ -227,6 +232,8 @@ func (n *Node) Handler() http.Handler {
 	connecthttp.Mount(mux, server, connecthttp.WithCompressMinBytes(1<<10))
 	mux.Handle("GET /raw", rawHandler{n})
 	mux.Handle("POST /raw", uploadRawHandler{n})
+	mux.Handle("GET /internal/transfer/export", exportTransferHandler{n})
+	mux.Handle("POST /internal/transfer/import", importTransferHandler{n})
 	mux.Handle("GET /media", mediaHandler{})
 	mux.Handle("POST /attachments", n.attachments.UploadHandler())
 	mux.Handle("GET /attachments/{id}", n.attachments.ServeHandler())
@@ -248,8 +255,14 @@ func (n *Node) OrchHandler() http.Handler {
 	return mux
 }
 
+// OrchToken mints a session-scoped orchestration token for OrchHandler.
+func (n *Node) OrchToken(sessionName string, hopCount int) string {
+	return n.sessions.IssueToken(sessionName, hopCount)
+}
+
 // Close stops every agent process and terminal and closes the store.
 func (n *Node) Close() error {
+	n.processes.Close()
 	n.plugins.close()
 	n.browser.Close()
 	n.health.Close()
@@ -291,17 +304,18 @@ func nodeInfo() (*nodev1.NodeInfo, error) {
 	home, _ := os.UserHomeDir()
 	static := readStaticInfo()
 	return &nodev1.NodeInfo{
-		Version:   version.Version,
-		Hostname:  hostname,
-		Os:        runtime.GOOS,
-		Arch:      runtime.GOARCH,
-		HomeDir:   filepath.ToSlash(home),
-		StartTime: timestamppb.Now(),
-		Build:     build,
-		User:      u.Username,
-		Kernel:    static.Kernel,
-		OsName:    static.OSName,
-		CpuModel:  static.CPUModel,
-		CpuCores:  static.CPUCores,
+		NodeTargets: wstarget.Supported(),
+		Version:     version.Version,
+		Hostname:    hostname,
+		Os:          runtime.GOOS,
+		Arch:        runtime.GOARCH,
+		HomeDir:     filepath.ToSlash(home),
+		StartTime:   timestamppb.Now(),
+		Build:       build,
+		User:        u.Username,
+		Kernel:      static.Kernel,
+		OsName:      static.OSName,
+		CpuModel:    static.CPUModel,
+		CpuCores:    static.CPUCores,
 	}, nil
 }

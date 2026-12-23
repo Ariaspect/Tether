@@ -54,6 +54,9 @@ var modes = []*nodev1.AgentMode{
 // sandbox is policy as the conn's spec wants it: a workspace-write sandbox
 // that lets commands reach the network when spec.Network is set.
 func (c *conn) sandbox(policy map[string]any) map[string]any {
+	if c.spec.Remote != nil {
+		return map[string]any{"type": "readOnly"}
+	}
 	if !c.spec.Network || policy["type"] != "workspaceWrite" {
 		return policy
 	}

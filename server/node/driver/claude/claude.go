@@ -55,11 +55,10 @@ func (d *Driver) InteractiveRemote(r *driver.Remote) []string {
 // Agent leaves models and modes to Probe.
 func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 	agent := &nodev1.Agent{
-		Id:               "claude",
-		Title:            "Claude Code",
-		DefaultModel:     "default",
-		DefaultMode:      "default",
-		RemoteWorkspaces: true,
+		Id:           "claude",
+		Title:        "Claude Code",
+		DefaultModel: "default",
+		DefaultMode:  "default",
 	}
 	path, err := exec.LookPath(d.Bin)
 	if err == nil {
@@ -69,10 +68,17 @@ func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 	if err != nil {
 		agent.UnavailableReason = proc.Unavailable(d.Bin, err)
 	}
+	driver.CheckRemote(agent)
 	return agent
 }
 
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
+	if spec.Remote != nil {
+		if err := driver.ValidateRemote(d.Agent(ctx), spec.Remote); err != nil {
+			return nil, err
+		}
+		spec.ExtraMCPServers = nil
+	}
 	session := spec.Resume
 	if session == "" {
 		session = newUUID()

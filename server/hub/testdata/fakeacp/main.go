@@ -35,7 +35,11 @@ import (
 func main() {
 	switch {
 	case len(os.Args) > 1 && os.Args[1] == "--version":
-		fmt.Println("2.0.20")
+		if filepath.Base(os.Args[0]) == "agy" {
+			fmt.Println("1.6.1")
+		} else {
+			fmt.Println("2.0.20")
+		}
 	case len(os.Args) > 1 && os.Args[1] == "acp":
 		if path := os.Getenv("FAKEACP_ARGV"); path != "" {
 			if err := os.WriteFile(path, []byte(strings.Join(os.Args[1:], "\n")), 0o644); err != nil {

@@ -114,6 +114,10 @@ type Session struct {
 	titleAutoRan     bool
 	titleNeedsRefine bool
 	titleGenSeq      uint64
+
+	// internalPrompts holds Tether-hosted approval prompts (e.g. cross-machine
+	// file writes) keyed by item id, owned by the run goroutine.
+	internalPrompts map[string]chan string
 }
 
 // newSession makes the session of a stored conversation. It sleeps: its
@@ -339,7 +343,7 @@ func (s *Session) run() {
 		// An agent process reports into the timeline whenever it likes, so
 		// only a session without one sleeps.
 		var idle, agentIdled <-chan time.Time
-		if s.index != nil && s.conn == nil {
+		if s.index != nil && s.conn == nil && len(s.internalPrompts) == 0 {
 			idle = s.idle.C
 		}
 		if s.conn != nil && s.terminalClients == 0 && s.data.CodexCloudThreadId == "" && !s.data.ClaudeRemoteControl.GetEnabled() && !s.data.ClaudeRemoteControl.GetPending() {
@@ -382,11 +386,12 @@ func (s *Session) run() {
 		case <-idle:
 			s.sleep()
 		case <-agentIdled:
-			if s.data.State != nodev1.SessionState_SESSION_STATE_RUNNING && !s.taskRunning() {
+			if s.data.State != nodev1.SessionState_SESSION_STATE_RUNNING && !s.taskRunning() && len(s.internalPrompts) == 0 {
 				s.closeConn()
 				s.sleep()
 			}
 		case <-s.quit:
+			s.cancelPrompts()
 			if s.conn != nil {
 				s.closeConn()
 			}
@@ -1095,18 +1100,18 @@ func (s *Session) startConnFor(ctx context.Context, terminal bool) error {
 		return err
 	}
 	cwd := s.data.WorktreePath
-	network := false
+
 	if remote != nil {
 		cwd, err = s.mgr.scratchDir(s.data.Name)
 		if err != nil {
 			return err
 		}
-		// Without remote tools, the agent is told to work over ssh.
 		if !agent.RemoteWorkspaces {
-			if err := writeSSHInstructions(cwd, remote); err != nil {
-				return err
-			}
-			remote, network = nil, true
+			return driver.ErrRemoteUnsupported
+		}
+		remote.Tools = append(remote.Tools, "--owner", s.data.Name)
+		if s.data.ReadOnly {
+			remote.Tools = append(remote.Tools, "--read-only")
 		}
 	} else if cwd == "" {
 		cwd, err = s.mgr.workspaces.Path(s.data.Workspace)
@@ -1116,7 +1121,7 @@ func (s *Session) startConnFor(ctx context.Context, terminal bool) error {
 	}
 	d := s.mgr.driver(s.data.Agent)
 	conn, err := d.Start(ctx, driver.Spec{
-		InteractiveServer: supportsInteractiveServer(d, agent) && (terminal || agent.Id != "opencode"),
+		InteractiveServer: remote == nil && supportsInteractiveServer(d, agent) && (terminal || agent.Id != "opencode"),
 		Cwd:               cwd,
 		Resume:            cmp.Or(s.handle, s.forkFrom),
 		Fork:              s.handle == "" && s.forkFrom != "",
@@ -1127,7 +1132,6 @@ func (s *Session) startConnFor(ctx context.Context, terminal bool) error {
 		TrackNativeTurns:  s.data.LocalCodexRollout != "",
 		UseSharedCodex:    s.data.LocalCodexLive,
 		Remote:            remote,
-		Network:           network,
 	})
 	if err != nil {
 		return err
@@ -1197,6 +1201,17 @@ func (s *Session) Answer(ctx context.Context, itemID, option, text string, answe
 			for i, q := range p.Questions {
 				q.Answer = answers[i].Answer
 			}
+		}
+		if ch, ok := s.internalPrompts[itemID]; ok {
+			delete(s.internalPrompts, itemID)
+			s.lastProgress = s.mgr.now()
+			p.State, p.AnswerOption, p.AnswerText = nodev1.PromptState_PROMPT_STATE_ANSWERED, option, text
+			s.upsert(answered)
+			if s.mgr.watches != nil {
+				s.mgr.watches.trigger()
+			}
+			ch <- option
+			return nil
 		}
 		forDriver := proto.Clone(answered).(*nodev1.Item)
 		if origID, ok := s.sessionToDriver[itemID]; ok {
@@ -1762,7 +1777,74 @@ func (s *Session) connExited() {
 	s.turnEnded(errors.New(msg), driver.Usage{}, nil)
 }
 
+// RequestApproval posts a Tether-hosted approval prompt in the session
+// timeline and blocks until the user answers it, the turn/session is canceled,
+// or ctx ends. It returns true when the user chose "allow".
+func (s *Session) RequestApproval(ctx context.Context, title, body string) (bool, error) {
+	itemID := "tether-prompt-" + ids.New()
+	ch := make(chan string, 1)
+	err := s.do(ctx, func() error {
+		if s.internalPrompts == nil {
+			s.internalPrompts = make(map[string]chan string)
+		}
+		s.internalPrompts[itemID] = ch
+		s.lastProgress = s.mgr.now()
+		s.upsert(&nodev1.Item{
+			Id:         itemID,
+			Turn:       s.turn,
+			CreateTime: timestamppb.New(s.mgr.now()),
+			Body: &nodev1.Item_Prompt{Prompt: &nodev1.Prompt{
+				Kind:  nodev1.PromptKind_PROMPT_KIND_TOOL_APPROVAL,
+				State: nodev1.PromptState_PROMPT_STATE_PENDING,
+				Title: title,
+				Body:  body,
+				Options: []*nodev1.PromptOption{
+					{Id: "allow", Label: l10n.T("Allow"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_ALLOW_ONCE},
+					{Id: "deny", Label: l10n.T("Deny"), Kind: nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY},
+				},
+			}},
+		})
+		return nil
+	})
+	if err != nil {
+		return false, err
+	}
+	select {
+	case opt, ok := <-ch:
+		if !ok {
+			return false, connect.NewError(connect.CodeCanceled, l10n.T("Approval request was canceled"))
+		}
+		return opt == "allow", nil
+	case <-ctx.Done():
+		_ = s.cancelInternalPrompt(itemID)
+		return false, ctx.Err()
+	}
+}
+
+func (s *Session) cancelInternalPrompt(itemID string) error {
+	return s.do(context.Background(), func() error {
+		ch, ok := s.internalPrompts[itemID]
+		if !ok {
+			return nil
+		}
+		delete(s.internalPrompts, itemID)
+		close(ch)
+		if i, exists := s.index[itemID]; exists {
+			if p := s.items[i].GetPrompt(); p != nil && p.State == nodev1.PromptState_PROMPT_STATE_PENDING {
+				canceled := proto.Clone(s.items[i]).(*nodev1.Item)
+				canceled.GetPrompt().State = nodev1.PromptState_PROMPT_STATE_CANCELED
+				s.upsert(canceled)
+			}
+		}
+		return nil
+	})
+}
+
 func (s *Session) cancelPrompts() {
+	for id, ch := range s.internalPrompts {
+		close(ch)
+		delete(s.internalPrompts, id)
+	}
 	for _, it := range s.items {
 		if p := it.GetPrompt(); p != nil && p.State == nodev1.PromptState_PROMPT_STATE_PENDING {
 			canceled := proto.Clone(it).(*nodev1.Item)

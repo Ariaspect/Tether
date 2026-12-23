@@ -144,7 +144,7 @@ type Workspace struct {
 	CreateTime *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=create_time,json=createTime,proto3" json:"create_time,omitempty"`
 	// Commands the person runs in a terminal of the workspace with one click.
 	Scripts []*ProjectScript `protobuf:"bytes,5,rep,name=scripts,proto3" json:"scripts,omitempty"`
-	// Where the files and commands are when not on this node: "ssh:<host>".
+	// Where the files and commands are when remote: "ssh:<host>" or "node:<id>".
 	// Agents still run on this node; their file and shell tools work on the
 	// target, and path is a directory there. Empty for this node.
 	Target string `protobuf:"bytes,6,opt,name=target,proto3" json:"target,omitempty"`

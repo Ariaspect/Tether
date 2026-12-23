@@ -21,7 +21,7 @@ import (
 
 // Target runs commands and serves files on one machine.
 type Target interface {
-	// ID names the target: "local", "ssh:<host>".
+	// ID names the target: "local", "ssh:<host>", or "node:<id>".
 	ID() string
 	// Start runs spec.Argv and returns once it is running.
 	Start(ctx context.Context, spec ExecSpec) (Proc, error)
@@ -34,6 +34,8 @@ type Target interface {
 
 // ExecSpec is a command for a target to run.
 type ExecSpec struct {
+	// Owner opts a non-interactive MCP shell into node-managed recovery.
+	Owner string
 	// Argv is the program and its arguments; Argv[0] is looked up in PATH.
 	Argv []string
 	// Dir is the working directory; empty means the target's default (the
@@ -110,6 +112,8 @@ func FromContext(ctx context.Context) Target {
 	return Local{}
 }
 
+var ErrOutcomeUnknown = errors.New("connection lost, outcome unknown. Verify remote state before retrying")
+
 // ErrTooLarge is a file over ReadFile's limit.
 var ErrTooLarge = errors.New("file is too large")
 
@@ -119,6 +123,10 @@ var ErrTooLarge = errors.New("file is too large")
 func ExitCode(err error) int {
 	if err == nil {
 		return 0
+	}
+	var remote remoteExit
+	if errors.As(err, &remote) {
+		return int(remote)
 	}
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {

@@ -29,6 +29,7 @@ import (
 	"github.com/kheesu/tether/server/internal/roster"
 
 	"github.com/kheesu/tether/server/internal/l10n"
+	wstarget "github.com/kheesu/tether/server/node/target"
 )
 
 const (
@@ -301,6 +302,7 @@ func (c *ReverseConnector) connectOnce(
 // owner socket is skipped while it does, and none runs once the roster
 // removes the node.
 type connectors struct {
+	revoke func(string)
 	// ctx ends with the daemon, or by stop once the roster removes the node.
 	ctx  context.Context
 	stop context.CancelFunc
@@ -382,6 +384,13 @@ func (c *connectors) wait() {
 func (c *connectors) setRoster(r *roster.Roster, stmts []*rosterv1.Signed) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.revoke != nil && c.roster != nil && r.Epoch > 0 {
+		for key := range c.targets() {
+			if r.FindKey(rosterv1.Role_ROLE_ENTRY, []byte(key)) == nil {
+				c.revoke(key)
+			}
+		}
+	}
 	c.roster = r
 	c.statements = stmts
 	c.reconcile()
@@ -440,6 +449,9 @@ func (c *connectors) reconcile() {
 			Statements: c.currentStatements,
 			OnState: func(st ConnectState, err error) {
 				c.mu.Lock()
+				if st == ConnectStateRevoked && c.revoke != nil {
+					c.revoke(k)
+				}
 				ec.state = st
 				if err != nil {
 					ec.lastErr = err.Error()
@@ -452,7 +464,9 @@ func (c *connectors) reconcile() {
 		c.wg.Add(1)
 		go func() {
 			defer c.wg.Done()
-			rc.Run(ctx, handler)
+			rc.Run(ctx, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				handler.ServeHTTP(w, r.WithContext(wstarget.WithEntry(r.Context(), k)))
+			}))
 		}()
 	}
 }

@@ -42,6 +42,10 @@ func (s terminalService) CreateTerminal(ctx context.Context, req *nodev1.CreateT
 			return nil, err
 		}
 		spec.Dir = cmp.Or(cwd, spec.Dir)
+	} else if relay, ok := tgt.(interface {
+		Relay() nodev1connect.TargetServiceClient
+	}); ok {
+		spec.Remote = &terminal.Remote{Title: tgt.ID(), Relay: relay.Relay()}
 	} else if sh, ok := tgt.(remoteShell); ok {
 		// A target on another machine opens its shell through a local command.
 		spec.Remote = &terminal.Remote{

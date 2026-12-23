@@ -28,3 +28,8 @@ func Dir(dir string, n int) string {
 	sum := sha256.Sum256([]byte(dir))
 	return filepath.Join(home, ".tether", "run", hex.EncodeToString(sum[:6]))
 }
+
+// Relay locates the private target socket next to the owner channel.
+func Relay(root string) string {
+	return filepath.Join(Dir(filepath.Join(root, "run"), len("node.sock")), "t.sock")
+}

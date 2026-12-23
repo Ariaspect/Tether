@@ -13,6 +13,7 @@ import (
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/node/files"
 	"github.com/kheesu/tether/server/node/git"
+	wstarget "github.com/kheesu/tether/server/node/target"
 
 	"github.com/kheesu/tether/server/internal/l10n"
 )
@@ -187,4 +188,38 @@ type mediaHandler struct{}
 
 func (mediaHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	files.Media().ServeHTTP(w, r)
+}
+
+// resolveTransferRoot maps a workspace (and optional session, to honor its
+// git worktree) to the target and directory used for file/directory transfers.
+func (n *Node) resolveTransferRoot(workspace, sessionName string) (wstarget.Target, string, error) {
+	if sessionName != "" {
+		sess, err := n.sessions.Get(sessionName)
+		if err != nil {
+			return nil, "", err
+		}
+		snap, err := sess.Snapshot(context.Background())
+		if err != nil {
+			return nil, "", err
+		}
+		if workspace == "" {
+			workspace = snap.Workspace
+		}
+		if snap.WorktreePath != "" {
+			return wstarget.Local{}, snap.WorktreePath, nil
+		}
+	}
+	return n.workspaces.Place(workspace)
+}
+
+type exportTransferHandler struct{ n *Node }
+
+func (h exportTransferHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	files.ExportTransferHandler(h.n.resolveTransferRoot).ServeHTTP(w, r)
+}
+
+type importTransferHandler struct{ n *Node }
+
+func (h importTransferHandler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	files.ImportTransferHandler(h.n.resolveTransferRoot, fileIndex.Invalidate).ServeHTTP(w, r)
 }

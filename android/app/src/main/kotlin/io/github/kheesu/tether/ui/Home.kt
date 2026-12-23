@@ -111,6 +111,7 @@ import io.github.kheesu.tether.TetherApp
 import io.github.kheesu.tether.auth.Standing
 import io.github.kheesu.tether.state.AggregateStatus
 import io.github.kheesu.tether.state.AppState
+import io.github.kheesu.tether.state.machines
 import io.github.kheesu.tether.state.NodeData
 import io.github.kheesu.tether.state.Store
 import io.github.kheesu.tether.state.Stream
@@ -798,22 +799,32 @@ private fun SessionsPane(
                 }
             } else {
                 // Machine & workspace hierarchy view
-                for ((id, data) in state.nodes) {
-                    val nodeOnline = data.node.state == NodeState.NODE_STATE_ONLINE
-                    val activeSessions = data.sessions.values.filter { !it.hasArchiveTime() }
-                    item(key = "node:$id") {
-                        NodeHeaderCard(
-                            data = data,
-                            sessionCount = activeSessions.size,
-                            onClick = onOpenServer?.let { fn -> { fn(id) } },
-                        )
+                for (machine in state.machines()) {
+                    val machineId = machine.nodeId
+                    val data = machineId?.let { state.nodes[it] }
+                    val workspaces = machine.workspaces
+                    val count = workspaces.sumOf { (owner, ws) ->
+                        state.nodes.getValue(owner).sessions.values.count { !it.hasArchiveTime() && it.workspace == ws.name }
                     }
-                    val workspaces = data.workspaces.values.sortedBy { it.createTime.seconds }
-                    val roots = activeSessions
-                        .filter { "$id/${it.name}" !in tree.nested }
-                        .sortedWith(compareByDescending<Session> { it.pinned }.thenByDescending { it.updateTime.seconds })
-                        .groupBy { it.workspace }
-                    for (ws in workspaces) {
+                    item(key = machine.key) {
+                        if (data != null && machineId != null) {
+                            NodeHeaderCard(
+                                data = data,
+                                sessionCount = count,
+                                onClick = onOpenServer?.let { fn -> { fn(machineId) } },
+                            )
+                        } else {
+                            InboxSectionHeader(machine.key.removePrefix("ssh:"), count, null)
+                        }
+                    }
+                    for ((id, ws) in workspaces) {
+                        val runner = state.nodes.getValue(id)
+                        val nodeOnline = runner.node.state == NodeState.NODE_STATE_ONLINE
+                        val activeSessions = runner.sessions.values.filter { !it.hasArchiveTime() && it.workspace == ws.name }
+                        val roots = activeSessions
+                            .filter { "$id/${it.name}" !in tree.nested }
+                            .sortedWith(compareByDescending<Session> { it.pinned }.thenByDescending { it.updateTime.seconds })
+                            .groupBy { it.workspace }
                         val wsKey = "$id:${ws.name}"
                         val wsCollapsed = collapsedWorkspaces[wsKey] == true
                         val wsSessions = activeSessions.filter { it.workspace == ws.name }
@@ -880,8 +891,8 @@ private fun SessionsPane(
                             }
                         }
                     }
-                    if (nodeOnline && workspaces.isEmpty()) {
-                        item(key = "empty:$id") {
+                    if (data?.node?.state == NodeState.NODE_STATE_ONLINE && workspaces.isEmpty()) {
+                        item(key = "empty:$machineId") {
                             Muted(tr("No workspaces yet; add a directory in the web panel."), Modifier.padding(horizontal = 8.dp, vertical = 2.dp))
                         }
                     }

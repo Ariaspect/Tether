@@ -89,6 +89,13 @@ type mcpCall struct {
 
 // remoteTool is the remote tool u calls, "" when u calls none of them.
 func remoteTool(u *toolCallUpdate) string {
+	if u.Name != nil {
+		for _, prefix := range []string{"mcp__target__", "target_", "target/", "target-"} {
+			if name, ok := strings.CutPrefix(*u.Name, prefix); ok && slices.Contains(tools.Names, name) {
+				return name
+			}
+		}
+	}
 	raw := u.RawInput
 	if len(raw) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) {
 		raw = u.Args
@@ -115,6 +122,9 @@ func unwrapRemoteTool(u *toolCallUpdate) {
 	var call mcpCall
 	json.Unmarshal(raw, &call)
 	var in map[string]any
+	if len(call.Arguments) == 0 {
+		call.Arguments = raw
+	}
 	json.Unmarshal(call.Arguments, &in)
 	str := func(k string) string { s, _ := in[k].(string); return s }
 	kind, title := "other", name

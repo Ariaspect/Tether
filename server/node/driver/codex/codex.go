@@ -56,14 +56,18 @@ func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 	if err != nil {
 		agent.UnavailableReason = proc.Unavailable(d.Bin, err)
 	}
+	driver.CheckRemote(agent)
 	return agent
 }
 
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
 	if spec.Remote != nil {
-		return nil, driver.ErrRemoteUnsupported
+		if err := driver.ValidateRemote(d.Agent(ctx), spec.Remote); err != nil {
+			return nil, err
+		}
+		spec.ExtraMCPServers = nil
 	}
-	if spec.TrackNativeTurns && spec.Resume != "" {
+	if spec.Remote == nil && spec.TrackNativeTurns && spec.Resume != "" {
 		socket, err := localAppServerSocket()
 		if err != nil {
 			return nil, err
@@ -74,10 +78,16 @@ func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, erro
 			return nil, err
 		}
 	}
-	if spec.InteractiveServer {
+	if spec.Remote == nil && spec.InteractiveServer {
 		return d.startInteractiveServer(ctx, spec)
 	}
-	p, err := proc.StartWithEnv(spec.Cwd, spec.Env, d.Bin, "app-server")
+	argv := []string{"app-server"}
+	if spec.Remote != nil {
+		for _, feature := range []string{"hooks", "plugins", "apps", "multi_agent", "multi_agent_v2", "shell_tool", "view_image", "unified_exec", "shell_snapshot", "in_app_browser"} {
+			argv = append(argv, "-c", "features."+feature+"=false")
+		}
+	}
+	p, err := proc.StartWithEnv(spec.Cwd, spec.Env, d.Bin, argv...)
 	if err != nil {
 		return nil, err
 	}
@@ -226,7 +236,9 @@ func (c *conn) handshake() {
 	close(c.ready)
 	c.emit(driver.Handle{Value: c.threadID})
 	c.emit(c.selection(res))
-	c.loadSkills()
+	if c.spec.Remote == nil {
+		c.loadSkills()
+	}
 }
 
 func (c *conn) startThread(ctx context.Context) (*threadResponse, error) {
@@ -250,7 +262,25 @@ func (c *conn) startThread(ctx context.Context) (*threadResponse, error) {
 		}
 	} else {
 		res = new(threadResponse)
-		if err := callInto(ctx, c.peer, method, threadParams(c.spec.Cwd, c.spec.Resume, c.spec.Settings), res); err != nil {
+		params := threadParams(c.spec.Cwd, c.spec.Resume, c.spec.Settings)
+		if r := c.spec.Remote; r != nil {
+			name, command, args := r.MCPServer()
+			params.Sandbox = "read-only"
+			params.DeveloperInstructions = r.Prompt("target MCP")
+			if method == "thread/start" {
+				params.Environments = []string{}
+			}
+			servers := map[string]any{}
+			for key := range cfg.Config.MCPServers {
+				if key == name {
+					return nil, errors.New("a configured MCP server conflicts with Tether target")
+				}
+				servers[key] = map[string]any{"enabled": false}
+			}
+			servers[name] = map[string]any{"command": command, "args": args, "required": true}
+			params.Config = map[string]any{"mcp_servers": servers, "features": map[string]any{"multi_agent": false, "apps": false, "hooks": false}}
+		}
+		if err := callInto(ctx, c.peer, method, params, res); err != nil {
 			return nil, err
 		}
 	}

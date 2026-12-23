@@ -17,6 +17,7 @@ import (
 
 	hubv1 "github.com/kheesu/tether/server/gen/tether/hub/v1"
 	"github.com/kheesu/tether/server/gen/tether/hub/v1/hubv1connect"
+	rosterv1 "github.com/kheesu/tether/server/gen/tether/roster/v1"
 	"github.com/kheesu/tether/server/hub/store"
 	"github.com/kheesu/tether/server/internal/nodeauth"
 )
@@ -400,5 +401,45 @@ func TestSecuritySixDigitCodeNoCollisionAndBruteForceDeny(t *testing.T) {
 		Code:       startRes.Code,
 	}); connect.CodeOf(err) != connect.CodeNotFound {
 		t.Fatalf("approve after brute-force lockout: code = %v, want NotFound", connect.CodeOf(err))
+	}
+}
+
+func TestStartNodeConnectAllowsRosterLargerThanEnrollmentCap(t *testing.T) {
+	h, pubSrv, _ := newBareHub(t)
+
+	_, nodeSPKI := newTestKey(t)
+	if err := h.store.AddNode(store.Node{
+		ID:             "large-roster-box",
+		Title:          "large-roster-box",
+		Kind:           store.NodeKindReverse,
+		PublicKey:      nodeSPKI,
+		KeyFingerprint: nodeauth.KeyFingerprint(nodeSPKI),
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	enrollClient := hubv1connect.NewNodeEnrollmentServiceClient(
+		connect.NewClient(connecthttp.NewTransport(pubSrv.Client(), pubSrv.URL)),
+	)
+
+	// Build a StartNodeConnect request well over enrollmentReadMaxBytes (8 KiB)
+	// to ensure signed roster payloads aren't rejected with ResourceExhausted.
+	stmts := make([]*rosterv1.Signed, 0, 64)
+	for range 64 {
+		stmts = append(stmts, &rosterv1.Signed{
+			Body:      bytes.Repeat([]byte("a"), 256),
+			Signature: bytes.Repeat([]byte("b"), 64),
+		})
+	}
+	res, err := enrollClient.StartNodeConnect(t.Context(), &hubv1.StartNodeConnectRequest{
+		NodeId:      "large-roster-box",
+		ClientNonce: nodeauth.RandomBytes(24),
+		Statements:  stmts,
+	})
+	if err != nil {
+		t.Fatalf("StartNodeConnect with >8 KiB roster statements failed: %v", err)
+	}
+	if res.ConnectId == "" {
+		t.Fatal("StartNodeConnect returned empty ConnectId")
 	}
 }

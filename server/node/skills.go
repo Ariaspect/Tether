@@ -26,7 +26,19 @@ You are running inside Tether. The environment already provides:
    "$TETHER_CLI" nodes
    ` + "```" + `
 
-2. **Delegate a task as a real child session** (pass ` + "`--watch`" + ` to subscribe until the delegated turn finishes — intermediate ` + "`needs_input`" + ` and ` + "`stalled`" + ` notices do not consume the watch)
+2. **Browse, read, pull, or push files and directories across workspaces and machines** (no remote agent needed; supports binary files and recursive directory copy):
+   ` + "```bash" + `
+   "$TETHER_CLI" file ls     [--node <node-id>] [--workspace <workspaces/...>] [--path <dir>]
+   "$TETHER_CLI" file search [--node <node-id>] [--workspace <workspaces/...>] --query <pattern>
+   "$TETHER_CLI" file read   [--node <node-id>] [--workspace <workspaces/...>] --path <file>
+   "$TETHER_CLI" file pull   [--node <node-id>] [--workspace <workspaces/...>] --path <file-or-dir> [--dest <dest>] [--force]
+   "$TETHER_CLI" file push   --path <file-or-dir> [--node <node-id>] [--workspace <workspaces/...>] [--dest <dest>] [--force]
+   ` + "```" + `
+   - Reading (` + "`ls`" + `, ` + "`search`" + `, ` + "`read`" + `, ` + "`pull`" + ` into your current workspace) never requires approval.
+   - Pushing (` + "`push`" + `) to a different machine prompts the user for approval by default (configurable in Settings).
+   - Omitting ` + "`--dest`" + ` places the copied file or directory at its base name in the destination workspace root; pass ` + "`--force`" + ` to overwrite existing files.
+
+3. **Delegate a task as a real child session** (pass ` + "`--watch`" + ` to subscribe until the delegated turn finishes — intermediate ` + "`needs_input`" + ` and ` + "`stalled`" + ` notices do not consume the watch)
    ` + "```bash" + `
    "$TETHER_CLI" delegate start \
      --agent claude \
@@ -39,14 +51,14 @@ You are running inside Tether. The environment already provides:
    - ` + "`--model <id>`" + ` / ` + "`--mode <id>`" + ` to override the default model or permission mode
    - ` + "`--worktree <branch>`" + ` (and optional ` + "`--base <ref>`" + `) to isolate parallel code edits in ` + "`<repo>.worktrees/<branch>`" + `
 
-3. **List and inspect sessions or earlier turns** (` + "`<ref>`" + ` is ` + "`sessions/<id>`" + ` or ` + "`<node>/sessions/<id>`" + `)
+4. **List and inspect sessions or earlier turns** (` + "`<ref>`" + ` is ` + "`sessions/<id>`" + ` or ` + "`<node>/sessions/<id>`" + `)
    ` + "```bash" + `
    "$TETHER_CLI" thread list [--node <node-id>] [--parent <sessions/...>]
    "$TETHER_CLI" thread read <ref>
    "$TETHER_CLI" thread read <ref> --messages --from 1 --to 5
    ` + "```" + `
 
-4. **Follow up, answer a child's approval/question, wait, cancel, or manage watches**
+5. **Follow up, answer a child's approval/question, wait, cancel, or manage watches**
    ` + "```bash" + `
    "$TETHER_CLI" thread send <ref> --watch [--interrupt] [--note "..."] --text "Please also add a regression test."
    "$TETHER_CLI" thread answer <ref> --item <item-id> [--option <option-id>] [--text "..."] [--answers-json '[["Option A"]]']

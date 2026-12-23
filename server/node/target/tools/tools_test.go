@@ -201,3 +201,65 @@ func TestGlobRegexp(t *testing.T) {
 		}
 	}
 }
+
+func TestWindowsNodePaths(t *testing.T) {
+	tools := New(&target.Node{}, "C:/Users/owner/app")
+	for input, want := range map[string]string{
+		`src\main.go`:     "C:/Users/owner/app/src/main.go",
+		`D:\dir\file.txt`: "D:/dir/file.txt",
+		"../../../..":     "C:/",
+	} {
+		if got := tools.abs(input); got != want {
+			t.Errorf("%q resolved to %q, want %q", input, got, want)
+		}
+	}
+	if !strings.Contains(tools.schemas()[0].Description, "PowerShell") {
+		t.Fatal("wrong shell for Windows")
+	}
+}
+
+func TestMCPCancelOnlyMatchingCall(t *testing.T) {
+	root := t.TempDir()
+	r, w := io.Pipe()
+	var out bytes.Buffer
+	done := make(chan error, 1)
+	go func() { done <- New(target.Local{}, root).Serve(t.Context(), r, &out) }()
+	defer w.Close()
+	io.WriteString(w, `{"id":"a","method":"tools/call","params":{"name":"Bash","arguments":{"command":"touch started; sleep 30 & wait"}}}
+{"id":"b","method":"tools/call","params":{"name":"Bash","arguments":{"command":"echo alive"}}}
+`)
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		if _, err := os.Stat(filepath.Join(root, "started")); err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("did not start")
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	io.WriteString(w, `{"method":"notifications/cancelled","params":{"requestId":"a"}}
+`)
+	w.Close()
+	select {
+	case err := <-done:
+		if err != nil || !strings.Contains(out.String(), "alive") || strings.Contains(out.String(), `"id":"a"`) {
+			t.Fatalf("%v: %s", err, out.String())
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("cancel did not stop process tree")
+	}
+}
+
+func TestReadOnlyTools(t *testing.T) {
+	tl := New(target.Local{}, t.TempDir())
+	tl.Restricted = true
+	if len(tl.schemas()) != len(ReadOnly) {
+		t.Fatal(tl.schemas())
+	}
+	for _, name := range []string{"Bash", "Edit", "Write", "KillShell"} {
+		if got := call(t, tl, name, map[string]any{"command": "true"}); !got.IsError || !strings.Contains(textOf(got), "read-only") {
+			t.Fatal(got)
+		}
+	}
+}

@@ -9,8 +9,10 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/kheesu/tether/server/internal/version"
+	"github.com/kheesu/tether/server/node/target"
 )
 
 type request struct {
@@ -47,7 +49,18 @@ func (t *Tools) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 		enc.Encode(resp)
 	}
 	var wg sync.WaitGroup
-	defer wg.Wait()
+	var calls sync.Mutex
+	pending := map[string]context.CancelFunc{}
+	ctx, stop := context.WithCancel(ctx)
+	// Allow piped, one-shot calls to flush on EOF. A disconnected client
+	// must not leave a long-running foreground command behind.
+	defer func() {
+		timer := time.AfterFunc(time.Second, stop)
+		wg.Wait()
+		timer.Stop()
+		stop()
+	}()
+
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
 		if line == "" {
@@ -59,13 +72,42 @@ func (t *Tools) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 			continue
 		}
 		if len(req.ID) == 0 || string(req.ID) == "null" {
-			continue // a notification
+			if req.Method == "notifications/cancelled" {
+				var params struct {
+					ID json.RawMessage `json:"requestId"`
+				}
+				if json.Unmarshal(req.Params, &params) == nil {
+					calls.Lock()
+					if cancel := pending[string(params.ID)]; cancel != nil {
+						cancel()
+					}
+					calls.Unlock()
+				}
+			}
+			continue
 		}
 		if req.Method == "tools/call" {
+			key := string(req.ID)
+			calls.Lock()
+			if pending[key] != nil {
+				calls.Unlock()
+				reply(response{ID: req.ID, Error: &rpcError{Code: -32600, Message: "duplicate request id"}})
+				continue
+			}
+			callCtx, cancel := context.WithCancel(ctx)
+			pending[key] = cancel
+			calls.Unlock()
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				reply(t.handle(ctx, req))
+				defer cancel()
+				resp := t.handle(callCtx, req)
+				calls.Lock()
+				delete(pending, key)
+				calls.Unlock()
+				if callCtx.Err() == nil {
+					reply(resp)
+				}
 			}()
 			continue
 		}
@@ -199,6 +241,12 @@ func (t *Tools) schemas() []tool {
 		list[i].Annotations = map[string]any{"readOnlyHint": slices.Contains(ReadOnly, list[i].Name)}
 		// Claude Code: never defer these behind tool search.
 		list[i].Meta = map[string]any{"anthropic/alwaysLoad": true}
+	}
+	if target.DrivePath(t.Root) {
+		list[0].Description = strings.Replace(list[0].Description, "bash when installed, else sh", "Windows PowerShell", 1)
+	}
+	if t.Restricted {
+		list = slices.DeleteFunc(list, func(v tool) bool { return !slices.Contains(ReadOnly, v.Name) })
 	}
 	return list
 }

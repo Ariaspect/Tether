@@ -130,8 +130,8 @@ func find(ctx context.Context, dir string) (t workTree, ok bool, err error) {
 	lines := strings.Split(string(out), "\n")
 	// --git-path answers relative to dir unless the path lies elsewhere.
 	index := lines[2]
-	if !filepath.IsAbs(index) {
-		index = filepath.Join(dir, index)
+	if !pathsOf(ctx).IsAbs(index) {
+		index = pathsOf(ctx).Join(dir, index)
 	}
 	return workTree{root: lines[0], prefix: lines[1], index: index, head: lines[3]}, true, nil
 }
@@ -168,7 +168,7 @@ func (p paths) Base(s string) string {
 
 func (p paths) IsAbs(s string) bool {
 	if p.remote {
-		return path.IsAbs(s)
+		return path.IsAbs(s) || target.DrivePath(s)
 	}
 	return filepath.IsAbs(s)
 }

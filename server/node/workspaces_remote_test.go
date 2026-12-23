@@ -144,27 +144,12 @@ func TestRemoteSessionSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// An agent without remote tools runs in the scratch directory too, with
-	// AGENTS.md telling it to work over ssh, and network access to do so.
-	_, argv, scratch, _, err = n.sessions.InteractiveIn(t.Context(), "two", ws.Name, "")
-	if err != nil || len(argv) != 1 {
-		t.Fatalf("interactive without remote tools %q: %v", argv, err)
+	// No instruction-only fallback can grant a local shell on the hub.
+	if _, _, _, _, err = n.sessions.InteractiveIn(t.Context(), "two", ws.Name, ""); !errors.Is(err, driver.ErrRemoteUnsupported) {
+		t.Fatal(err)
 	}
-	if b, err := os.ReadFile(filepath.Join(scratch, "AGENTS.md")); err != nil || !strings.Contains(string(b), dir) {
-		t.Fatalf("terminal AGENTS.md: %s %v", b, err)
-	}
-	_, err = n.sessions.Create(t.Context(), &nodev1.CreateSessionRequest{Workspace: ws.Name, Agent: "two", Text: "hi"})
-	t.Logf("create without remote tools: %v", err)
-	log.mu.Lock()
-	specs = slices.Clone(log.specs)
-	log.mu.Unlock()
-	if len(specs) != 2 {
-		t.Fatalf("started %d times", len(specs))
-	}
-	if spec := specs[1]; spec.Remote != nil || !spec.Network || !strings.HasPrefix(spec.Cwd, filepath.Join(root, "runs")+string(filepath.Separator)) {
-		t.Fatalf("spec without remote tools: remote %+v network %v cwd %s", spec.Remote, spec.Network, spec.Cwd)
-	} else if b, err := os.ReadFile(filepath.Join(spec.Cwd, "AGENTS.md")); err != nil || !strings.Contains(string(b), sshdtest.Alias) {
-		t.Fatalf("session AGENTS.md: %s %v", b, err)
+	if _, err = n.sessions.Create(t.Context(), &nodev1.CreateSessionRequest{Workspace: ws.Name, Agent: "two", Text: "hi"}); err == nil {
+		t.Fatal("accepted unrestricted driver")
 	}
 	local, err := n.workspaces.create(t.TempDir(), "", "")
 	if err != nil {
@@ -480,5 +465,40 @@ func TestRemoteWorkspaceServices(t *testing.T) {
 	}
 	if r, err := rev.GetReview(ctx, &nodev1.GetReviewRequest{Workspace: ws.Name}); err != nil || len(r.Review.Files) != 0 {
 		t.Fatalf("review after commit %v %v", r, err)
+	}
+}
+
+// Even a persisted workspace whose destination has disappeared must never
+// start an SSH fallback or silently use a matching directory on the runner.
+func TestNodeTargetFailsClosed(t *testing.T) {
+	log := newAgentLog()
+	n := openNode(t, t.TempDir(), log)
+	defer n.Close()
+	dir := t.TempDir()
+	if _, err := n.workspaces.create(dir, "", "node:offline"); err == nil {
+		t.Fatal("created workspace without a relay")
+	}
+	if len(n.workspaces.list()) != 0 {
+		t.Fatal("local workspace was created")
+	}
+	ws, err := n.workspaces.create(dir, "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	n.workspaces.mu.Lock()
+	id := strings.TrimPrefix(ws.Name, "workspaces/")
+	n.workspaces.byID[id] = &nodev1.Workspace{Name: ws.Name, Path: dir, Target: "node:offline", CreateTime: ws.CreateTime}
+	n.workspaces.mu.Unlock()
+	_, err = n.sessions.Create(t.Context(), &nodev1.CreateSessionRequest{Agent: "two", Workspace: ws.Name, Text: "hello"})
+	if connect.CodeOf(err) != connect.CodeFailedPrecondition {
+		t.Fatalf("unsupported session: %v", err)
+	}
+	if _, _, _, _, err = n.sessions.InteractiveIn(t.Context(), "two", ws.Name, ""); !errors.Is(err, driver.ErrRemoteUnsupported) {
+		t.Fatalf("interactive fallback: %v", err)
+	}
+	log.mu.Lock()
+	defer log.mu.Unlock()
+	if len(log.specs) != 0 {
+		t.Fatal("agent was started")
 	}
 }

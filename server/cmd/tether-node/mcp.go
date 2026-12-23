@@ -491,6 +491,96 @@ func dispatchMCPTool(ctx context.Context, name string, rawArgs json.RawMessage, 
 			Session: sess,
 		}, &res)
 
+	case "tether_file_list":
+		var args struct {
+			Node      string `json:"node"`
+			Workspace string `json:"workspace"`
+			Path      string `json:"path"`
+		}
+		if err := json.Unmarshal(rawArgs, &args); err != nil {
+			return nil, err
+		}
+		var res orch.FileListResponse
+		return res, invoke(ctx, orch.MethodFileList, orch.FileListRequest{
+			TargetNode:      args.Node,
+			TargetWorkspace: args.Workspace,
+			Path:            args.Path,
+		}, &res)
+
+	case "tether_file_search":
+		var args struct {
+			Node      string `json:"node"`
+			Workspace string `json:"workspace"`
+			Query     string `json:"query"`
+			Limit     int32  `json:"limit"`
+		}
+		if err := json.Unmarshal(rawArgs, &args); err != nil {
+			return nil, err
+		}
+		var res orch.FileSearchResponse
+		return res, invoke(ctx, orch.MethodFileSearch, orch.FileSearchRequest{
+			TargetNode:      args.Node,
+			TargetWorkspace: args.Workspace,
+			Query:           args.Query,
+			Limit:           args.Limit,
+		}, &res)
+
+	case "tether_file_read":
+		var args struct {
+			Node      string `json:"node"`
+			Workspace string `json:"workspace"`
+			Path      string `json:"path"`
+		}
+		if err := json.Unmarshal(rawArgs, &args); err != nil {
+			return nil, err
+		}
+		var res orch.FileReadResponse
+		return res, invoke(ctx, orch.MethodFileRead, orch.FileReadRequest{
+			TargetNode:      args.Node,
+			TargetWorkspace: args.Workspace,
+			Path:            args.Path,
+		}, &res)
+
+	case "tether_file_pull":
+		var args struct {
+			Node      string `json:"node"`
+			Workspace string `json:"workspace"`
+			Path      string `json:"path"`
+			Dest      string `json:"dest"`
+			Force     bool   `json:"force"`
+		}
+		if err := json.Unmarshal(rawArgs, &args); err != nil {
+			return nil, err
+		}
+		var res orch.FileTransferResponse
+		return res, invoke(ctx, orch.MethodFilePull, orch.FilePullRequest{
+			SourceNode:      args.Node,
+			SourceWorkspace: args.Workspace,
+			SourcePath:      args.Path,
+			DestPath:        args.Dest,
+			Force:           args.Force,
+		}, &res)
+
+	case "tether_file_push":
+		var args struct {
+			Path      string `json:"path"`
+			Node      string `json:"node"`
+			Workspace string `json:"workspace"`
+			Dest      string `json:"dest"`
+			Force     bool   `json:"force"`
+		}
+		if err := json.Unmarshal(rawArgs, &args); err != nil {
+			return nil, err
+		}
+		var res orch.FileTransferResponse
+		return res, invoke(ctx, orch.MethodFilePush, orch.FilePushRequest{
+			SourcePath:      args.Path,
+			TargetNode:      args.Node,
+			TargetWorkspace: args.Workspace,
+			DestPath:        args.Dest,
+			Force:           args.Force,
+		}, &res)
+
 	default:
 		return nil, fmt.Errorf("unknown tool %q", name)
 	}
@@ -676,6 +766,56 @@ func mcpTools() []mcpTool {
 			InputSchema: obj(map[string]any{
 				"ref": str("Discussion room session reference (sessions/<id>)."),
 			}, "ref"),
+		},
+		{
+			Name:        "tether_file_list",
+			Description: "List files and directories in any workspace on this machine or a remote node connected to the Tether hub.",
+			InputSchema: obj(map[string]any{
+				"node":      str("Optional target node id (defaults to current node)."),
+				"workspace": str("Optional workspace resource name (workspaces/<id>)."),
+				"path":      str("Optional directory path relative to the workspace root."),
+			}),
+		},
+		{
+			Name:        "tether_file_search",
+			Description: "Fuzzy-search file paths in any workspace on this machine or a remote node.",
+			InputSchema: obj(map[string]any{
+				"node":      str("Optional target node id (defaults to current node)."),
+				"workspace": str("Optional workspace resource name (workspaces/<id>)."),
+				"query":     str("Fuzzy path query string."),
+				"limit":     intProp("Optional max matches (default 50)."),
+			}, "query"),
+		},
+		{
+			Name:        "tether_file_read",
+			Description: "Read a text file (up to 1 MiB) from any workspace on this machine or a remote node without spawning a remote agent.",
+			InputSchema: obj(map[string]any{
+				"node":      str("Optional target node id (defaults to current node)."),
+				"workspace": str("Optional workspace resource name (workspaces/<id>)."),
+				"path":      str("File path relative to the workspace root."),
+			}, "path"),
+		},
+		{
+			Name:        "tether_file_pull",
+			Description: "Copy a file or directory (text or binary) from another workspace or machine into the current session's workspace or worktree. Requires no approval.",
+			InputSchema: obj(map[string]any{
+				"node":      str("Optional source node id (defaults to current node)."),
+				"workspace": str("Optional source workspace resource name (workspaces/<id>)."),
+				"path":      str("Source file or directory path relative to the source workspace ('.' for the whole workspace)."),
+				"dest":      str("Optional destination path in the current workspace (defaults to the source base name)."),
+				"force":     boolProp("Overwrite existing files at the destination."),
+			}, "path"),
+		},
+		{
+			Name:        "tether_file_push",
+			Description: "Copy a file or directory from the current session's workspace or worktree into another workspace or machine. Pushing to a different machine follows the configured remote file write policy (prompts the user for approval by default).",
+			InputSchema: obj(map[string]any{
+				"path":      str("Source file or directory path relative to the current workspace."),
+				"node":      str("Optional target node id (defaults to current node)."),
+				"workspace": str("Optional target workspace resource name (workspaces/<id>)."),
+				"dest":      str("Optional destination path in the target workspace (defaults to the source base name)."),
+				"force":     boolProp("Overwrite existing files at the destination."),
+			}, "path"),
 		},
 	}
 }

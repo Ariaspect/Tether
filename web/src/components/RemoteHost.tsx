@@ -1,7 +1,8 @@
 // How a workspace on another machine shows: a chip with the machine's name,
 // grey while the node can't reach it, and one banner saying so.
 
-import { ArrowLeftRightIcon, CloudOffIcon } from "lucide-react";
+import { ArrowLeftRightIcon, CloudOffIcon, CloudIcon } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import type { Workspace } from "@tether/proto/node/v1/workspace";
 
@@ -29,6 +30,7 @@ export function hostUnreachable(workspace: Workspace | undefined): boolean {
 /** A chip naming the machine of a remote workspace; nothing for a local one. */
 export function RemoteHostChip({ workspace, className }: { workspace: Workspace; className?: string }) {
   const host = remoteHost(workspace);
+  if (workspace.target.startsWith("node:")) return <span className={cn("text-muted-foreground text-xs", className)}>{tr("Runs on hub")}</span>;
   if (!host) return null;
   const down = hostUnreachable(workspace);
   const label = down
@@ -55,8 +57,27 @@ export function RemoteHostChip({ workspace, className }: { workspace: Workspace;
 
 /** One banner for a workspace whose machine can't be reached; nothing otherwise. */
 export function RemoteHostBanner({ workspace }: { workspace: Workspace }) {
-  if (!hostUnreachable(workspace)) return null;
-  const host = remoteHost(workspace);
+  const down = hostUnreachable(workspace);
+  const node = workspace.target.startsWith("node:");
+  const [lost, setLost] = useState<string>();
+  useEffect(() => {
+    if (down && node) {
+      setLost(workspace.target);
+    } else if (lost) {
+      const timer = setTimeout(() => setLost(undefined), 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [down, node, workspace.target, lost]);
+  if (!down) {
+    if (!node || lost !== workspace.target || !workspace.targetStatus?.reachable) return null;
+    return (
+      <div role="status" className="flex shrink-0 items-center gap-2 border-b px-3 py-2 text-muted-foreground text-xs">
+        <CloudIcon className="size-3.5" />
+        {tr("Reconnected. Check command results before retrying.")}
+      </div>
+    );
+  }
+  const host = remoteHost(workspace) || workspace?.target.slice(5);
   return (
     <div
       role="status"
@@ -64,7 +85,9 @@ export function RemoteHostBanner({ workspace }: { workspace: Workspace }) {
     >
       <CloudOffIcon className="mt-px size-3.5 shrink-0" />
       <span className="min-w-0">
-        {tr("{0} can't be reached: {1}. The session is kept; its tools fail until {0} is back.", host, workspace.targetStatus!.error)}
+        {node
+          ? tr("Reconnecting to {0}. Remote commands may still be running. Check their status before retrying.", host)
+          : tr("{0} can't be reached: {1}. The session is kept; its tools fail until {0} is back.", host, workspace.targetStatus!.error)}
       </span>
     </div>
   );

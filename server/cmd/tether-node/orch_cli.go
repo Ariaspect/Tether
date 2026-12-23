@@ -90,6 +90,12 @@ func runOrchCLI(ctx context.Context, cmd string, args []string) error {
 		}
 		return runDiscussCLI(ctx, args[0], args[1:])
 
+	case "file":
+		if len(args) == 0 {
+			return errors.New("usage: tether-node file ls|search|read|pull|push ...")
+		}
+		return runFileCLI(ctx, args[0], args[1:])
+
 	default:
 		return fmt.Errorf("unknown command %q", cmd)
 	}
@@ -651,4 +657,132 @@ func printJSON(v any) error {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	return enc.Encode(v)
+}
+
+func runFileCLI(ctx context.Context, sub string, args []string) error {
+	switch sub {
+	case "ls", "list":
+		fs := flag.NewFlagSet("file ls", flag.ContinueOnError)
+		nodeID := fs.String("node", "", "target node id (default: current node)")
+		ws := fs.String("workspace", "", "target workspace resource name")
+		p := fs.String("path", "", "directory path relative to the workspace")
+		if err := fs.Parse(args); err != nil {
+			return err
+		}
+		if *p == "" && fs.NArg() > 0 {
+			*p = fs.Arg(0)
+		}
+		var res orch.FileListResponse
+		if err := callOrch(ctx, orch.MethodFileList, orch.FileListRequest{
+			TargetNode:      *nodeID,
+			TargetWorkspace: *ws,
+			Path:            *p,
+		}, &res); err != nil {
+			return err
+		}
+		return printJSON(res)
+
+	case "search":
+		fs := flag.NewFlagSet("file search", flag.ContinueOnError)
+		nodeID := fs.String("node", "", "target node id (default: current node)")
+		ws := fs.String("workspace", "", "target workspace resource name")
+		query := fs.String("query", "", "fuzzy file path query")
+		limit := fs.Int("limit", 50, "max matches to return")
+		if err := fs.Parse(args); err != nil {
+			return err
+		}
+		if *query == "" && fs.NArg() > 0 {
+			*query = strings.Join(fs.Args(), " ")
+		}
+		var res orch.FileSearchResponse
+		if err := callOrch(ctx, orch.MethodFileSearch, orch.FileSearchRequest{
+			TargetNode:      *nodeID,
+			TargetWorkspace: *ws,
+			Query:           *query,
+			Limit:           int32(*limit),
+		}, &res); err != nil {
+			return err
+		}
+		return printJSON(res)
+
+	case "read":
+		fs := flag.NewFlagSet("file read", flag.ContinueOnError)
+		nodeID := fs.String("node", "", "target node id (default: current node)")
+		ws := fs.String("workspace", "", "target workspace resource name")
+		p := fs.String("path", "", "file path relative to the workspace")
+		if err := fs.Parse(args); err != nil {
+			return err
+		}
+		if *p == "" && fs.NArg() > 0 {
+			*p = fs.Arg(0)
+		}
+		var res orch.FileReadResponse
+		if err := callOrch(ctx, orch.MethodFileRead, orch.FileReadRequest{
+			TargetNode:      *nodeID,
+			TargetWorkspace: *ws,
+			Path:            *p,
+		}, &res); err != nil {
+			return err
+		}
+		return printJSON(res)
+
+	case "pull":
+		fs := flag.NewFlagSet("file pull", flag.ContinueOnError)
+		nodeID := fs.String("node", "", "source node id (default: current node)")
+		ws := fs.String("workspace", "", "source workspace resource name")
+		src := fs.String("path", "", "source file or directory path relative to the source workspace")
+		dest := fs.String("dest", "", "destination path relative to the current workspace (default: source base name)")
+		force := fs.Bool("force", false, "overwrite existing destination files")
+		if err := fs.Parse(args); err != nil {
+			return err
+		}
+		if *src == "" && fs.NArg() > 0 {
+			*src = fs.Arg(0)
+		}
+		if *dest == "" && fs.NArg() > 1 {
+			*dest = fs.Arg(1)
+		}
+		var res orch.FileTransferResponse
+		if err := callOrch(ctx, orch.MethodFilePull, orch.FilePullRequest{
+			SourceNode:      *nodeID,
+			SourceWorkspace: *ws,
+			SourcePath:      *src,
+			DestPath:        *dest,
+			Force:           *force,
+		}, &res); err != nil {
+			return err
+		}
+		return printJSON(res)
+
+	case "push":
+		fs := flag.NewFlagSet("file push", flag.ContinueOnError)
+		src := fs.String("path", "", "source file or directory path relative to the current workspace")
+		nodeID := fs.String("node", "", "target node id (default: current node)")
+		ws := fs.String("workspace", "", "target workspace resource name")
+		dest := fs.String("dest", "", "destination path relative to the target workspace (default: source base name)")
+		force := fs.Bool("force", false, "overwrite existing destination files")
+		if err := fs.Parse(args); err != nil {
+			return err
+		}
+		if *src == "" && fs.NArg() > 0 {
+			*src = fs.Arg(0)
+		}
+		if *dest == "" && fs.NArg() > 1 {
+			*dest = fs.Arg(1)
+		}
+		var res orch.FileTransferResponse
+		if err := callOrch(ctx, orch.MethodFilePush, orch.FilePushRequest{
+			SourcePath:      *src,
+			TargetNode:      *nodeID,
+			TargetWorkspace: *ws,
+			DestPath:        *dest,
+			Force:           *force,
+		}, &res); err != nil {
+			return err
+		}
+		return printJSON(res)
+
+	default:
+		return fmt.Errorf("unknown file subcommand %q (expected ls|search|read|pull|push)", sub)
+	}
 }

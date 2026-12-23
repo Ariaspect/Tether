@@ -74,6 +74,7 @@ type Config struct {
 }
 
 type Hub struct {
+	relay             *http.Server
 	cfg               Config
 	ctx               context.Context
 	lock              *os.File
@@ -178,6 +179,11 @@ func New(ctx context.Context, cfg Config) (*Hub, error) {
 		if bytes.Equal(h.roster.root, h.auth.PublicKeySPKI()) {
 			h.nodes.SetRenamed(map[string]string{"local": h.localNode})
 		}
+		if runtime.GOOS != "windows" {
+			if err := h.startRelay(localRoot); err != nil {
+				return nil, err
+			}
+		}
 		h.nodes.Add(ctx, h.localNode, hostname, cfg.Local)
 	}
 	saved, err := st.Nodes()
@@ -217,6 +223,9 @@ func (h *Hub) localNodeID(hostname string) (string, error) {
 // Close disconnects every node, ends the ssh master connections and closes
 // the store. Node daemons keep running on their machines.
 func (h *Hub) Close() error {
+	if h.relay != nil {
+		h.relay.Close()
+	}
 	h.nodes.Close()
 	saved, err := h.store.Nodes()
 	if err != nil {
@@ -310,7 +319,7 @@ func (h *Hub) Handler() http.Handler {
 	hubv1connect.RegisterUsageServiceHandler(server, usageService{h})
 	hubv1connect.RegisterFleetServiceHandler(server, fleetService{h})
 
-	// Public unauthenticated node enrollment endpoints get a tight 8 KiB body cap.
+	// Keep the enrollment cap except on reconnect, which carries signed roster statements.
 	enrollServer := connect.NewServer()
 	hubv1connect.RegisterNodeEnrollmentServiceHandler(enrollServer, nodeEnrollmentService{m: h.enrollment})
 
@@ -323,7 +332,15 @@ func (h *Hub) Handler() http.Handler {
 	mux := http.NewServeMux()
 	// Most events are a few bytes, which gzip would only delay.
 	connecthttp.Mount(mux, server, connecthttp.WithCompressMinBytes(1<<10))
-	connecthttp.Mount(mux, enrollServer, connecthttp.WithReadMaxBytes(enrollmentReadMaxBytes))
+	connecthttp.Mount(mux, enrollServer,
+		connecthttp.WithReadMaxBytes(enrollmentReadMaxBytes),
+		connecthttp.WithConditionalOptions(func(spec connect.Spec) []connecthttp.Option {
+			if spec.Procedure == hubv1connect.NodeEnrollmentServiceStartNodeConnectProcedure {
+				return []connecthttp.Option{connecthttp.WithReadMaxBytes(entrySyncReadMaxBytes)}
+			}
+			return nil
+		}),
+	)
 	connecthttp.Mount(mux, entryServer, connecthttp.WithReadMaxBytes(entrySyncReadMaxBytes))
 	connecthttp.Mount(mux, passwordServer, connecthttp.WithReadMaxBytes(8<<10))
 	mux.HandleFunc("GET /nodes-connect", h.enrollment.HandleNodeConnect)

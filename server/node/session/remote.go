@@ -4,12 +4,14 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"connectrpc.com/connect/v2"
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
 	"github.com/kheesu/tether/server/internal/ids"
 	"github.com/kheesu/tether/server/internal/l10n"
+	"github.com/kheesu/tether/server/internal/sockpath"
 	"github.com/kheesu/tether/server/node/driver"
 )
 
@@ -60,15 +62,13 @@ func (m *Manager) remoteIn(workspace, worktree string) (*driver.Remote, error) {
 	if cli == "" || root == "" {
 		return nil, connect.Errorf(connect.CodeFailedPrecondition, "this node cannot start the tools for %s", target)
 	}
-	return &driver.Remote{
-		Target: target,
-		Dir:    dir,
-		Tools: []string{cli, "mcp-target",
-			"--target", target,
-			"--root", dir,
-			"--control-dir", filepath.Join(root, "run", "ssh"),
-		},
-	}, nil
+	args := []string{cli, "mcp-target", "--target", target, "--root", dir}
+	if strings.HasPrefix(target, "node:") {
+		args = append(args, "--relay-sock", sockpath.Relay(root))
+	} else {
+		args = append(args, "--control-dir", filepath.Join(root, "run", "ssh"))
+	}
+	return &driver.Remote{Target: target, Dir: dir, Tools: args}, nil
 }
 
 // scratchDir is the directory on this node that an agent of a remote
@@ -101,6 +101,7 @@ func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string)
 	}
 	d := m.driver(id)
 	var worktree string
+	var r *driver.Remote
 	var resume, clientEnv []string
 	if name != "" {
 		s, err := m.Get(name)
@@ -121,6 +122,18 @@ func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string)
 				return connect.NewError(connect.CodeFailedPrecondition, l10n.T("This agent can't resume sessions in a terminal"))
 			}
 			worktree = s.data.WorktreePath
+			remote, err := m.remoteIn(workspace, worktree)
+			if err != nil {
+				return err
+			}
+			if remote != nil {
+				remote.Tools = append(remote.Tools, "--owner", s.data.Name)
+				if s.data.ReadOnly {
+					remote.Tools = append(remote.Tools, "--read-only")
+				}
+				r = remote
+				return nil
+			}
 			if supportsInteractiveServer(d, agent) {
 				// OpenCode ACP runs a private server that cannot accept a TUI.
 				// Switch only an idle session and keep one server for all clients.
@@ -161,10 +174,15 @@ func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string)
 		}); err != nil {
 			return nil, nil, "", nil, err
 		}
+	} else {
+		r, err = m.remoteIn(workspace, "")
 	}
-	r, err := m.remoteIn(workspace, worktree)
 	if err != nil || r == nil {
 		return agent, append(argv, resume...), worktree, clientEnv, err
+	}
+	remote, ok := d.(driver.RemoteInteractive)
+	if !ok || !agent.RemoteWorkspaces {
+		return nil, nil, "", nil, driver.ErrRemoteUnsupported
 	}
 	if name != "" {
 		dir, err = m.scratchDir(name)
@@ -175,12 +193,7 @@ func (m *Manager) InteractiveIn(ctx context.Context, id, workspace, name string)
 	if err != nil {
 		return nil, nil, "", nil, err
 	}
-	if remote, ok := d.(driver.RemoteInteractive); ok && agent.RemoteWorkspaces {
-		argv = remote.InteractiveRemote(r)
-	} else {
-		err = writeSSHInstructions(dir, r)
-	}
-	return agent, append(argv, resume...), dir, clientEnv, err
+	return agent, append(remote.InteractiveRemote(r), resume...), dir, nil, nil
 }
 
 func supportsInteractiveServer(d driver.Driver, agent *nodev1.Agent) bool {

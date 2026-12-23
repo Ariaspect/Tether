@@ -16,13 +16,11 @@ import { StatusBar, TitleBar } from "~/components/ide/WindowBars";
 import { Workbench } from "~/components/ide/Workbench";
 import { useOpenSettings } from "~/components/settings/navigation";
 import { Button } from "~/components/ui/button";
-import { Dialog, DialogDescription, DialogHeader, DialogPanel, DialogPopup, DialogTitle } from "~/components/ui/dialog";
 import { Spinner } from "~/components/ui/spinner";
 import { WorkspaceDialog } from "~/components/WorkspaceDialog";
 import { useIsMobile } from "~/hooks/useMediaQuery";
 import { registerAddWorkspaceOpener, registerProjectPickerOpener, useIdeCommands } from "~/lib/commands";
 import { useSetting } from "~/lib/settings";
-import { cn } from "~/lib/utils";
 import { useAppStore, useNode } from "~/state/store";
 import { toast } from "~/state/toast";
 import { tr } from "~/lib/i18n";
@@ -67,10 +65,8 @@ export function IdeWindow({ place }: { place: IdePlace | undefined }) {
 function DesktopWindow({ place }: { place: IdePlace | undefined }) {
   const navigate = useNavigate();
   const [picking, setPicking] = useState(false);
-  const [adding, setAdding] = useState<{ step: "node" } | { step: "dir"; nodeId: string } | null>(null);
+  const [adding, setAdding] = useState<string | null>(null);
   const statusBarVisible = useSetting("ideStatusBarVisible");
-  const nodes = useAppStore((s) => s.nodes);
-  const nodeOrder = useAppStore((s) => s.nodeOrder);
   const node = useNode(place?.nodeId ?? "");
   const workspace = place && node?.workspaces[place.workspace];
   const live = useAppStore((s) => s.stream === "live");
@@ -85,11 +81,7 @@ function DesktopWindow({ place }: { place: IdePlace | undefined }) {
       toast(tr("No machines online"), tr("Connect at least one machine on the Machines page first."), { tone: "error" });
       return;
     }
-    if (online.length === 1) {
-      setAdding({ step: "dir", nodeId: online[0]! });
-      return;
-    }
-    setAdding({ step: "node" });
+    setAdding(online.find((id) => state.nodes[id]!.node.entryHost) ?? online[0]!);
   };
 
   useEffect(() => registerProjectPickerOpener(() => setPicking(true)), []);
@@ -121,45 +113,12 @@ function DesktopWindow({ place }: { place: IdePlace | undefined }) {
           {statusBarVisible && <StatusBar />}
         </>
       )}
-      {adding?.step === "node" && (
-        <Dialog open onOpenChange={(open) => !open && setAdding(null)}>
-          <DialogPopup className="sm:max-w-sm">
-            <DialogHeader>
-              <DialogTitle>{tr("Choose machine")}</DialogTitle>
-              <DialogDescription>{tr("Choose the machine to open a folder on.")}</DialogDescription>
-            </DialogHeader>
-            <DialogPanel className="flex flex-col gap-1">
-              {nodeOrder.map((id) => {
-                const n = nodes[id]!.node;
-                const online = n.state === NodeState.ONLINE;
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    disabled={!online}
-                    onClick={() => setAdding({ step: "dir", nodeId: id })}
-                    className={cn(
-                      "flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm outline-none transition-colors",
-                      online ? "cursor-pointer hover:bg-accent focus-visible:bg-accent" : "cursor-not-allowed opacity-45",
-                    )}
-                  >
-                    <ServerIcon className="size-4 shrink-0 text-muted-foreground" />
-                    <span className="min-w-0 flex-1 truncate">{n.title}</span>
-                    {!online && <span className="shrink-0 text-muted-foreground text-xs">{tr("Offline")}</span>}
-                  </button>
-                );
-              })}
-            </DialogPanel>
-          </DialogPopup>
-        </Dialog>
-      )}
-      {adding?.step === "dir" && (
+      {adding && (
         <WorkspaceDialog
-          nodeId={adding.nodeId}
-          nodeTitle={nodes[adding.nodeId]!.node.title}
+          nodeId={adding}
           open
           onOpenChange={(open) => !open && setAdding(null)}
-          onCreated={(ws) => openCreated(adding.nodeId, ws)}
+          onCreated={(ws, runner) => openCreated(runner, ws)}
         />
       )}
     </div>

@@ -9,11 +9,6 @@ import (
 	"github.com/kheesu/tether/server/node/target/tools"
 )
 
-// Claude Code's own tools that work on files or run commands, turned off
-// when the workspace is on another machine. TaskOutput and TaskStop stay:
-// they also serve background subagents.
-var localTools = []string{"Bash", "BashOutput", "KillShell", "Read", "Write", "Edit", "MultiEdit", "NotebookEdit", "NotebookRead", "Glob", "Grep", "LS", "LSP"}
-
 // remoteTool is the name Claude gives the remote tool of a built-in.
 func remoteTool(name string) string { return "mcp__" + tools.ServerName + "__" + name }
 
@@ -34,6 +29,9 @@ func mcpConfigArgs(spec driver.Spec) []string {
 		// alwaysLoad keeps the tools in the prompt rather than behind tool
 		// search: they replace the built-ins the agent always has.
 		servers[name] = map[string]any{"type": "stdio", "command": command, "args": args, "alwaysLoad": true}
+	}
+	if spec.Remote != nil {
+		spec.ExtraMCPServers = nil
 	}
 	for _, s := range spec.ExtraMCPServers {
 		if s.Name == "" || s.Command == "" {
@@ -74,7 +72,7 @@ func remoteArgs(spec driver.Spec) []string {
 		allowed = append(allowed, remoteTool(name))
 	}
 	return []string{
-		"--disallowedTools", strings.Join(localTools, ","),
+		"--tools", "", "--strict-mcp-config", "--disable-slash-commands",
 		// Reading needs no approval, as with the built-ins.
 		"--allowedTools", strings.Join(allowed, ","),
 		"--append-system-prompt", r.Prompt(remoteTool("*")),

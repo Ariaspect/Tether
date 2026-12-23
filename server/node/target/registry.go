@@ -1,6 +1,7 @@
 package target
 
 import (
+	"strings"
 	"sync"
 
 	"github.com/kheesu/tether/server/hub/sshx"
@@ -8,7 +9,8 @@ import (
 
 // Registry keeps one open Target per id, so their connections are shared.
 type Registry struct {
-	SSH *sshx.Client
+	RelaySocket string
+	SSH         *sshx.Client
 
 	mu   sync.Mutex
 	open map[string]Target
@@ -28,7 +30,13 @@ func (r *Registry) Get(id string) (Target, error) {
 	if t, ok := r.open[id]; ok {
 		return t, nil
 	}
-	t, err := Open(id, r.SSH)
+	var t Target
+	var err error
+	if strings.HasPrefix(id, "node:") {
+		t, err = OpenNode(id, r.RelaySocket)
+	} else {
+		t, err = Open(id, r.SSH)
+	}
 	if err != nil {
 		return nil, err
 	}

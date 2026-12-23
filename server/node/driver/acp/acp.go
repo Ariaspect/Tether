@@ -95,7 +95,7 @@ func New(a Agent, probeDir, command string) driver.Driver {
 // Agent reports the CLI's version. Probe learns what it offers, and a
 // conversation reports changes to that as driver.Catalog.
 func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
-	agent := &nodev1.Agent{Id: d.agent.ID, Title: d.agent.Title, RemoteWorkspaces: d.agent.ID == "antigravity"}
+	agent := &nodev1.Agent{Id: d.agent.ID, Title: d.agent.Title}
 	path, err := exec.LookPath(d.agent.Command)
 	if err == nil {
 		agent.Path = filepath.ToSlash(path)
@@ -104,6 +104,7 @@ func (d *Driver) Agent(ctx context.Context) *nodev1.Agent {
 	if err != nil {
 		agent.UnavailableReason = proc.Unavailable(d.agent.Command, err)
 	}
+	driver.CheckRemote(agent)
 	return agent
 }
 
@@ -121,14 +122,16 @@ func (d *Driver) InteractiveResumeArgs(handle string) []string {
 }
 
 func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, error) {
-	if d.agent.ID == "opencode" && spec.InteractiveServer {
+	if spec.Remote == nil && d.agent.ID == "opencode" && spec.InteractiveServer {
 		return d.startOpenCode(ctx, spec)
 	}
 	if spec.Remote != nil {
-		// Only agy can be kept to the remote tools so far (see Agent).
-		if d.agent.ID != "antigravity" {
-			return nil, driver.ErrRemoteUnsupported
+		if err := driver.ValidateRemote(d.Agent(ctx), spec.Remote); err != nil {
+			return nil, err
 		}
+		spec.ExtraMCPServers = nil
+	}
+	if spec.Remote != nil && d.agent.ID == "antigravity" {
 		if err := writeAgyRemoteAgent(spec.Cwd, spec.Remote, spec.ExtraMCPServers); err != nil {
 			return nil, err
 		}
@@ -140,7 +143,21 @@ func (d *Driver) Start(ctx context.Context, spec driver.Spec) (driver.Conn, erro
 	skipPermissions := d.agent.ID == "antigravity" && spec.Settings.Mode == antigravitySkipPermissionsMode
 	launchArgs := buildLaunchArgs(d.agent, extraDirs, skipPermissions)
 	if spec.Remote != nil {
-		launchArgs = append(launchArgs, "--agent", agyRemoteAgent)
+		switch d.agent.ID {
+		case "antigravity":
+			extraDirs = nil
+			skipPermissions = false
+			launchArgs = append(buildLaunchArgs(d.agent, nil, false), "--agent", agyRemoteAgent)
+		case "copilot":
+			names := []string{}
+			for _, tool := range tools.Names {
+				names = append(names, "target-"+tool)
+			}
+			launchArgs = append(launchArgs, "--disable-builtin-mcps", "--available-tools")
+			launchArgs = append(launchArgs, names...)
+		case "opencode":
+			env = append(env, "-OPENCODE_CONFIG", "-OPENCODE_PERMISSION", "OPENCODE_DISABLE_PROJECT_CONFIG=true", `OPENCODE_CONFIG_CONTENT={"permission":{"*":"deny","target_*":"ask","target_Read":"allow","target_Glob":"allow","target_Grep":"allow","target_BashOutput":"allow"}}`)
+		}
 	}
 
 	p, err := proc.StartWithEnv(spec.Cwd, env, d.agent.Command, launchArgs...)
@@ -675,6 +692,9 @@ var agyImageTypes = map[string]bool{
 const maxEmbeddedTextBytes = 256 << 10
 
 func (c *conn) buildPrompt(in driver.Input) []any {
+	if c.spec.Remote != nil && c.agentID != "antigravity" {
+		in.Text = c.spec.Remote.Prompt("target MCP") + "\n\n" + in.Text
+	}
 	if len(in.Attachments) == 0 {
 		return []any{textBlock{Type: "text", Text: in.Text}}
 	}
@@ -1010,7 +1030,7 @@ func (c *conn) handlePermission(id json.RawMessage, params json.RawMessage) erro
 		// Only the remote tools may act: anything else would act on this
 		// machine, not the workspace's. Reading there needs no approval, as
 		// with the built-ins.
-		if remote == "" {
+		if remote == "" || (c.spec.ReadOnly && !slices.Contains(tools.ReadOnly, remote)) {
 			c.emitItem(notice(nodev1.NoticeLevel_NOTICE_LEVEL_WARNING, l10n.T("Refused a tool that would run on the hub instead of the workspace's machine:")+" "+firstNonEmpty(call.Title, call.Name)))
 			for _, o := range p.Options {
 				if optionKind(o.Kind) == nodev1.PromptOptionKind_PROMPT_OPTION_KIND_DENY {

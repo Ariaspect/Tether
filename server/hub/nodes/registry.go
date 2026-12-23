@@ -127,6 +127,15 @@ func (r *Registry) entryIdentity() ([]byte, string) {
 
 // Client returns a Connect client talking to node id over its active h2c link.
 func (r *Registry) Client(id string) (*connect.Client, error) {
+	hc, err := r.HTTPClient(id)
+	if err != nil {
+		return nil, err
+	}
+	return connect.NewClient(connecthttp.NewTransport(hc, "http://node")), nil
+}
+
+// HTTPClient returns an *http.Client talking to node id over its active h2c link.
+func (r *Registry) HTTPClient(id string) (*http.Client, error) {
 	r.mu.Lock()
 	n, ok := r.nodes[id]
 	r.mu.Unlock()
@@ -136,7 +145,7 @@ func (r *Registry) Client(id string) (*connect.Client, error) {
 	if !n.online() {
 		return nil, connect.Errorf(connect.CodeUnavailable, l10n.T("%s is offline"), n.title)
 	}
-	return connect.NewClient(connecthttp.NewTransport(&http.Client{Transport: n}, "http://node")), nil
+	return &http.Client{Transport: n}, nil
 }
 
 // NodeMeta carries optional persisted metadata for a node registered with the hub.
@@ -297,7 +306,7 @@ func (r *Registry) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 }
 
 func isProxyForbidden(procedure string) bool {
-	if strings.HasPrefix(procedure, "internal/") {
+	if strings.HasPrefix(procedure, "internal/") || strings.HasPrefix(procedure, "tether.node.v1.TargetService/") {
 		return true
 	}
 	switch "/" + procedure {
@@ -353,4 +362,18 @@ func writeError(w http.ResponseWriter, status int, code, message string) {
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(status)
 	json.NewEncoder(w).Encode(map[string]string{"code": code, "message": message})
+}
+
+// TargetAvailable only consults negotiated state. A reverse node may be on
+// an older build even when its connection is healthy.
+func (r *Registry) TargetAvailable(id string) bool {
+	r.mu.Lock()
+	n := r.nodes[id]
+	r.mu.Unlock()
+	if n == nil {
+		return false
+	}
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	return n.cc != nil && n.info.GetNodeTargets()
 }

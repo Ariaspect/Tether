@@ -7,6 +7,8 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"net"
+	"net/http"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -16,6 +18,9 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect/v2"
+	"connectrpc.com/connect/v2/connecthttp"
+	rpc "github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
 	"github.com/kheesu/tether/server/hub/sshx"
 	"github.com/kheesu/tether/server/internal/sshdtest"
 	"github.com/kheesu/tether/server/node/target"
@@ -23,6 +28,7 @@ import (
 
 func targets(t *testing.T) map[string]func(t *testing.T) target.Target {
 	return map[string]func(t *testing.T) target.Target{
+		"node":  testNodeTarget,
 		"local": func(t *testing.T) target.Target { return target.Local{} },
 		"ssh": func(t *testing.T) target.Target {
 			cfg := sshdtest.Start(t, "", t.TempDir())
@@ -242,5 +248,58 @@ func TestSSHHost(t *testing.T) {
 	r, err = target.Run(ctx, tg, target.ExecSpec{Argv: []string{"cat", "hello.txt"}, Dir: dir})
 	if err != nil || string(r.Stdout) != "hello\n" || len(r.Stderr) != 0 {
 		t.Fatalf("cat: %v stdout %q stderr %q", err, r.Stdout, r.Stderr)
+	}
+}
+
+func testNodeTarget(t *testing.T) target.Target {
+	socket := filepath.Join(t.TempDir(), "t.sock")
+	l, err := net.Listen("unix", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	mux := http.NewServeMux()
+	server := connect.NewServer()
+	rpc.RegisterTargetServiceHandler(server, target.Service{})
+	connecthttp.Mount(mux, server)
+	protocols := new(http.Protocols)
+	protocols.SetUnencryptedHTTP2(true)
+	h := &http.Server{Protocols: protocols, Handler: http.StripPrefix("/test", mux)}
+	go h.Serve(l)
+	t.Cleanup(func() { h.Close() })
+	n, err := target.OpenNode("node:test", socket)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { n.Close() })
+	return n
+}
+
+func TestRelayRandomAccess(t *testing.T) {
+	n := testNodeTarget(t)
+	dir, err := n.FS().MkdirTemp(t.Context(), "relay-")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer n.FS().RemoveAll(t.Context(), dir)
+	root, err := n.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer root.Close()
+	if _, err = root.Open("../outside"); err == nil {
+		t.Fatal("root accepted parent traversal")
+	}
+	data := bytes.Repeat([]byte("abc"), 2<<20)
+	if err = n.FS().WriteFile(t.Context(), filepath.Join(dir, "large"), data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	file, err := root.Open("large")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer file.Close()
+	b := make([]byte, 65538)
+	if _, err = file.ReadAt(b, 65535); err != nil || !bytes.Equal(b, data[:len(b)]) {
+		t.Fatalf("range read %v", err)
 	}
 }

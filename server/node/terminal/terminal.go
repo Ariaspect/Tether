@@ -20,6 +20,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	nodev1 "github.com/kheesu/tether/server/gen/tether/node/v1"
+	rpc "github.com/kheesu/tether/server/gen/tether/node/v1/nodev1connect"
 	"github.com/kheesu/tether/server/internal/ids"
 	"github.com/kheesu/tether/server/node/store"
 
@@ -228,6 +229,7 @@ type Spec struct {
 
 // Remote is a shell on another machine.
 type Remote struct {
+	Relay rpc.TargetServiceClient
 	Title string
 	// Argv is the local command line of the terminal with id.
 	Argv func(id string) ([]string, error)
@@ -254,6 +256,9 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 			return nil, connect.NewError(connect.CodeInvalidArgument, l10n.T("A terminal on another machine opens its login shell; it can't choose a shell or an agent"))
 		}
 		title = spec.Remote.Title
+		if spec.Remote.Relay != nil {
+			break
+		}
 		var err error
 		if argv, err = spec.Remote.Argv(id); err != nil {
 			return nil, connect.NewError(connect.CodeInvalidArgument, err.Error()).WithCause(err)
@@ -281,9 +286,11 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 	if spec.Script != nil {
 		title = spec.Script.Name
 		var err error
-		kind := shellKind(argv[0])
-		if spec.Remote != nil {
-			kind = ShellPOSIX
+		kind := ShellPOSIX
+		if spec.Remote != nil && spec.Remote.Relay != nil && len(spec.Dir) >= 3 && spec.Dir[1:3] == ":/" {
+			kind = ShellPowerShell
+		} else if spec.Remote == nil {
+			kind = shellKind(argv[0])
 		}
 		initialCmd, err = ExpandScriptCommand(spec.Script.Command, spec.Dir, spec.File, spec.Line, kind)
 		if err != nil {
@@ -302,7 +309,12 @@ func (m *Manager) Create(spec Spec) (*nodev1.Terminal, error) {
 
 	// Private endpoints last only for this daemon. Do not persist their
 	// credentials in tmux or pass them as tmux command-line arguments.
-	if m.tmuxBin != "" && m.store != nil && len(spec.PrivateEnv) == 0 {
+	if spec.Remote != nil && spec.Remote.Relay != nil {
+		proc, err = openRelayPTY(spec.Remote.Relay, spec.Dir, ws)
+		if err != nil {
+			return nil, err
+		}
+	} else if m.tmuxBin != "" && m.store != nil && len(spec.PrivateEnv) == 0 {
 		candidate := "tether-" + id
 		exitFile := m.tmuxExitFile(id)
 		_ = os.Remove(exitFile)

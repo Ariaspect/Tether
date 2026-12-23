@@ -52,6 +52,10 @@ message Agent {
   // Whether it can work on a workspace on another machine
   // (Workspace.target): the node keeps it to the tools that act there.
   bool remote_workspaces = 16;
+  // Opt-in experimental MCP support for node targets only. Local built-ins may remain available.
+  bool node_target_mcp = 17;
+  // Reason this installed version cannot run a remote session.
+  string remote_unavailable_reason = 18;
 }
 
 message SlashCommand {

@@ -63,7 +63,9 @@ func isOrchMutationMethod(method string) bool {
 		orch.MethodThreadAnswer,
 		orch.MethodThreadCancel,
 		orch.MethodThreadArchive,
-		orch.MethodThreadWatch:
+		orch.MethodThreadWatch,
+		orch.MethodFilePull,
+		orch.MethodFilePush:
 		return true
 	default:
 		return false
@@ -713,6 +715,13 @@ func (h orchHandler) dispatch(ctx context.Context, claims session.CallerClaims, 
 		}
 		return orch.DiscussStopResponse{OK: true}, nil
 
+	case orch.MethodFileList,
+		orch.MethodFileSearch,
+		orch.MethodFileRead,
+		orch.MethodFilePull,
+		orch.MethodFilePush:
+		return h.dispatchFile(ctx, claims, localID, method, body)
+
 	default:
 		return nil, connect.Errorf(connect.CodeNotFound, "unknown orchestration method %q", method)
 	}
@@ -738,7 +747,7 @@ func convertDiscussionParticipants(list []*nodev1.DiscussionParticipant) []orch.
 func (h orchHandler) localNodeSummary(localID string) orch.NodeSummary {
 	sum := orch.NodeSummary{ID: localID, Title: h.n.info.Hostname, Online: true}
 	for _, ws := range h.n.workspaces.list() {
-		sum.Workspaces = append(sum.Workspaces, orch.WorkspaceSummary{Name: ws.Name, Title: ws.Title, Path: ws.Path})
+		sum.Workspaces = append(sum.Workspaces, orch.WorkspaceSummary{Name: ws.Name, Title: ws.Title, Path: ws.Path, Target: ws.Target})
 	}
 	for _, a := range h.n.sessions.RefreshAgents(context.Background(), false) {
 		if a.UnavailableReason == "" {
@@ -795,6 +804,12 @@ func writeOrchError(w http.ResponseWriter, err error) {
 		status, code = http.StatusConflict, "already_exists"
 	case connect.CodeFailedPrecondition:
 		status, code = http.StatusPreconditionFailed, "failed_precondition"
+	case connect.CodeResourceExhausted:
+		status, code = http.StatusRequestEntityTooLarge, "resource_exhausted"
+	case connect.CodeCanceled:
+		status, code = http.StatusRequestTimeout, "canceled"
+	case connect.CodeDeadlineExceeded:
+		status, code = http.StatusGatewayTimeout, "deadline_exceeded"
 	case connect.CodeUnavailable:
 		status, code = http.StatusServiceUnavailable, "unavailable"
 	}

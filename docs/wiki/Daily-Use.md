@@ -44,8 +44,9 @@ You can open a real interactive shell on any remote Node at any time:
 
 - **Three ways to open**: From a Workspace menu in the sidebar, the **Terminal** button in the **New session** header, or the **Terminal** pane in the right workbench (`` Ctrl+` `` to toggle, `` Ctrl+Shift+` `` for a new terminal). The first two open standalone terminals, listed under their Workspace in the sidebar; terminals opened in the right pane or the IDE's bottom panel stay in that pane and are left out of the sidebar.
 - **tmux persistence**: If `tmux` is installed on the Node host, Tether places terminals inside a dedicated Node tmux session. Long builds, log tails, and interactive programs survive browser disconnects and automatic Node upgrades and reattach automatically. (Without `tmux`, terminals exit when the Node daemon restarts.)
-- Select **Open the original CLI in a terminal** from the session header or sidebar context menu to resume that conversation in the agent’s CLI. The terminal uses the session’s working directory. The sidebar groups it directly below the session, so they move together when the list is sorted. On Linux and macOS with Codex CLI 0.177.4 or later, a Tether-created Codex session shares its App Server with the terminal. Messages sent from either view and streaming replies appear in both. Unsent drafts stay in their own view. If the agent hasn’t assigned a conversation ID yet, send a message in Tether first.
-- With OpenCode 2.x starting at 2.5.1, wait for the current turn and background tasks to finish before opening the CLI. The terminal and Tether then share one local server for that session. Sent messages and streaming replies appear in both views. After you close the last linked terminal, the next web message uses ACP again. Linked OpenCode terminals close when the node restarts.
+- Select **Open the original CLI in a terminal** from the session header or sidebar context menu to resume that conversation in the agent’s CLI. The terminal uses the session’s working directory. The sidebar groups it directly below the session, so they move together when the list is sorted. On Linux and macOS with Codex CLI 0.177.4 or later, a local Tether-created Codex session shares its App Server with the terminal. Messages sent from either view and streaming replies appear in both. Unsent drafts stay in their own view. If the agent hasn’t assigned a conversation ID yet, send a message in Tether first.
+- For local workspaces with OpenCode 2.x starting at 2.5.1, wait for the current turn and background tasks to finish before opening the CLI. The terminal and Tether then share one local server for that session. Sent messages and streaming replies appear in both views. After you close the last linked terminal, the next web message uses ACP again. Linked OpenCode terminals close when the node restarts.
+- For **Run on hub** workspaces, only agents that support a restricted remote CLI can open a terminal. The local Codex and OpenCode sharing modes are disabled for these workspaces.
 
 ---
 
@@ -210,3 +211,19 @@ In the table below, `mod` is `⌘` (Command) on macOS and `Ctrl` on Windows/Linu
 | | `Alt+Enter` | Steer running Turn immediately |
 | | `Esc` (in composer) / double `Esc` (outside) | Stop current Turn |
 | | `Enter` / `Esc` (pending approval, focus outside composer) | Allow once / Deny |
+
+## Run a session on the hub with files on another machine
+
+In **Add workspace**, choose the machine that owns the files. Browse its folders and select **Run on hub** or **Run on [machine]**. The web client remembers your choice in this browser. With no available agents on the destination, the dialog selects the hub if it has a compatible agent. SSH-only hosts keep using the existing SSH connection.
+
+For a connected node, the hub uses its existing link, including reverse connections. The hub needs a local runner on Linux or macOS. Update both nodes and the hub to enable this option. Native Windows destinations need Windows PowerShell and ripgrep on the node's PATH. In Windows sessions, the Bash tool runs PowerShell commands. WSL distributions have separate folders and appear as separate machines.
+
+Choose the machine and workspace in **New session**. The workspace determines which machine supplies the agents. Adding the same directory with both choices creates two independent session histories sharing the same files. Existing SSH workspaces keep using SSH even when the same host appears as a node.
+
+Run on hub uses restricted MCP tools for project operations. Supported CLI versions are Claude Code 2.1.337 and 2.1.355, Antigravity 1.6.1, Codex 0.179.0, OpenCode 1.19.6 and Copilot 1.0.129. Other versions can still run on the machine. An interactive agent terminal requires separate support. SSH-only targets need POSIX sh and SFTP.
+
+Agents read project instructions remotely. Tether does not import repository hooks, skills, settings or MCP servers into the hub. The hub account and its installed CLIs and configuration must be trusted. Review commands before approval.
+
+On updated nodes, MCP shell jobs survive brief link interruptions. The hub tries to reconnect for 90 seconds. Each job retains the last 1 MiB of output. Abandoned jobs expire after two minutes without a poll. A node restart loses the jobs. SSH, older nodes and interactive terminals do not offer this recovery. If a command or write has an unknown outcome, check the destination before repeating it.
+
+The runner keeps session history and terminal attachments. If the node link drops, start a fresh shell after reconnecting. A hub restart can end active remote jobs. Check the destination before repeating a write or a command whose result did not arrive.
