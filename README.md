@@ -86,7 +86,13 @@ bin/tether-hub setup    # guided setup: hub and local node, entry only, backup e
 Or, from a published release:
 
 ```bash
+# Linux & macOS (hub or reverse node)
 curl -fsSL https://github.com/kheesu/Tether/releases/latest/download/setup.sh | sh
+```
+
+```powershell
+# Windows (reverse node, in PowerShell)
+irm https://github.com/kheesu/Tether/releases/latest/download/setup.ps1 | iex
 ```
 
 Then open the hub's URL in a browser (locally, use `localhost`, not `127.0.0.1`), install the Android APK, or choose **Connect to hub** in the Desktop app. Approve the first device's six-digit pairing code on the hub machine with `tether-hub approve <code>`; after that, any signed-in client approves new devices in one click.

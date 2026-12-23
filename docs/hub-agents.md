@@ -29,8 +29,10 @@ items are in the order they can be done.
 | Machines | One machine list | To do; approach B preferred |
 | | Node-first targets | Dropped; see "Scope" |
 | | VPN per machine | To do, after One machine list |
+| | Remote targets and VPNs in the UI | To do, later; cosmetic first |
 | Reach | Push and relay | To do |
-| Agents | pi | To do |
+| Agents | Workspace API for agents | To do |
+| | pi | To do |
 | Original Tether | Its features | To do; ask the user which first |
 
 ### Scope
@@ -238,10 +240,38 @@ the hub" if someone asks for it.
 
 **VPN per machine.** See "VPN per machine" below.
 
+**Remote targets and VPNs in the UI.** Make the second fleet and its
+connections visible and manageable from the clients instead of leaving them
+as SSH config plus a container on the hub: show each SSH target's
+reachability, which VPN profile/container a host depends on and whether it
+is connected or signed out, and let the user start a login helper terminal
+when manual sign-in or OTP is needed. Adding a target/workspace should ask
+for the connection method up front (node, reverse node, SSH target, VPN)
+and keep the target as a first-class object rather than a string in a
+workspace path. The hub's own machine should not look like just another
+remote node: list it as "this hub"/local first, with remote machines
+separate; it can still show its own node, SSH targets and VPNs. This is
+mostly presentation and builds on the machine record from One machine list
+and on VPN profiles; defer it until those exist.
+
 ### To do: other
 
 **Push and relay.** Push notifications without a held connection
 (UnifiedPush), and a relay for hubs without a public address.
+
+**Workspace API for agents.** Let a session list and manage workspaces
+through the orchestration channel: `workspace.list|create|update|delete` in
+`internal/orch`, CLI subcommands under `tether-node workspace ...`, and MCP
+tools `tether_workspace_*`. They call the same node logic as
+`WorkspaceService` (`workspaces.create/update/delete`), so
+`workspace.create` accepts a local path or `host:path` and a
+`ssh:<host>` target; the host must be in `~/.ssh/config` and the remote
+directory reachable, or creation fails as it does from the client. Add
+`target` to `WorkspaceSummary` in `nodes.list` so an agent can tell remote
+workspaces apart. Mutating methods obey `forbidOrchMutation` (read-only
+sessions and Discussion Room participants are refused); consider asking the
+user before `delete`/`update`, as those change where other sessions run.
+Agents still do not get Hub credentials or the owner socket.
 
 **pi.** A driver for the `pi` coding agent: check which headless
 interface it offers (its RPC mode over stdio, or an ACP adapter) and
@@ -517,6 +547,20 @@ machine record of One machine list.
     then goes through it with a `ProxyCommand`;
   - OpenVPN has no rootless mode of its own; fall back to a network
     namespace or a container with a SOCKS proxy.
+- **Vendor clients**: some universities ship their own Linux VPN binary
+  that wants root, routes and DNS. Run it inside a private network
+  namespace or a small container (rootless where the host allows user
+  namespaces, else a systemd unit with `NET_ADMIN` and `/dev/net/tun`) and
+  expose only a SOCKS or TCP forward from that namespace; the machine's
+  SSH uses it through `ProxyCommand`. A small VM is the fallback when the
+  client needs a kernel module or GUI. If the client cannot be driven
+  headlessly or its sign-in needs a browser, keep the laptop-on-VPN hop
+  (`ProxyJump`) as the supported setup. AXGATE's Linux package
+  (`sslvpnd` + `axgate_sslvpn_cui`) is this shape: root install under
+  `/usr/local/axgate`, a TAP device, `udhcpc` and route/DNS rewrites from
+  `/etc/resolv.conf`, plus an interactive CUI with password/OTP/autologin.
+  Give it its own network and mount namespace (or container) and reach the
+  target through a TCP connector or SOCKS proxy run inside that namespace.
 - **Profiles**: stored on the hub (config file, credentials kept apart,
   not readable through the file views), each attached to machines; brought
   up when a connection needs it and torn down when idle; status shown next
