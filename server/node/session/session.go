@@ -2241,8 +2241,10 @@ func (s *Session) scheduleAutoTitleLocked(refinement bool, message string, attac
 			}
 			s.data.TitleGenerating = false
 			triggerImmediateRefine := false
-			if err == nil && res.Title != "" {
-				s.data.Title = res.Title
+			if err == nil {
+				if res.Title != "" {
+					s.data.Title = res.Title
+				}
 				if !refinement && res.NeedsRefinement {
 					if s.data.State == nodev1.SessionState_SESSION_STATE_IDLE && len(ExtractTurns(s.items)) > 0 {
 						triggerImmediateRefine = true

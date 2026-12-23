@@ -4,6 +4,8 @@ package l10n
 
 // zh is the Chinese for the server's English text.
 var zh = map[string]string{
+	"The title generator returned a placeholder": "标题生成器返回了占位标题",
+
 	"Wait for OpenCode to finish its turn and background tasks before opening this session in a terminal": "请等待 OpenCode 完成本轮对话和后台任务后，再在终端中打开此会话",
 	"OpenCode did not open the selected session":                                                          "OpenCode 未能打开所选会话",
 	"The OpenCode event stream closed":                                                                    "OpenCode 事件流已关闭",
